@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RILANCIO_GRANDE, TEMPI_UI } from '../../content';
 import { bidLimit, borrowable, businessById, businessFigures, effectiveLoanPct, minBid, rapidPrice, seatById } from '../../game';
 import type { AskedQuestion, AuctionLot, Content, GameState, Pending, RapidQuiz, SeatState, TurnInfo } from '../../game';
-import { euro, euroConSegno, numero } from '../../lib/formato';
+import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
 import { Avanza } from '../../ui/Avanza';
 import { Dado } from '../../ui/Dado';
 import { Forma } from '../../ui/identita';
@@ -36,11 +36,14 @@ export function PannelloLancio({
   state,
   content,
   seat,
+  gestione,
   onTira,
 }: {
   state: GameState;
   content: Content;
   seat: SeatState;
+  /** true se la squadra può anche fare gestione (ha un'attività). */
+  gestione: boolean;
   onTira: () => void;
 }) {
   const dadi = state.rules.diceCount;
@@ -51,7 +54,9 @@ export function PannelloLancio({
         {dadi === 1 ? 'Tira il dado' : 'Tira i dadi'}
       </button>
       <p className="suggerimento">
-        Prima di tirare potete passare dalla banca.
+        {gestione
+          ? 'Prima di tirare potete passare dalla banca o dalla gestione: prezzi e investimenti.'
+          : 'Prima di tirare potete passare dalla banca.'}
         {state.turnDeadlineMs !== null && ' Allo scadere del tempo i dadi partono da soli.'}
       </p>
     </div>
@@ -198,7 +203,7 @@ export function PannelloDecisione({
               </div>
               <div>
                 <dt>Ogni cliente paga</dt>
-                <dd>{euro(f.servicePrice)}</dd>
+                <dd>{euroPreciso(f.servicePrice)}</dd>
               </div>
               <div>
                 <dt>Ogni cliente costa</dt>
@@ -336,7 +341,7 @@ export function PannelloAsta({
               </div>
               <div>
                 <dt>Ogni cliente paga</dt>
-                <dd>{euro(f.servicePrice)}</dd>
+                <dd>{euroPreciso(f.servicePrice)}</dd>
               </div>
               <div>
                 <dt>Ogni cliente costa</dt>

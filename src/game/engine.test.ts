@@ -6,9 +6,14 @@ import {
   breakEvenCustomers,
   businessById,
   businessFigures,
+  effectiveReceipt,
   elapsedAt,
+  investmentCost,
   minBid,
+  priceSensitivityPct,
   rapidPrice,
+  servicePriceAt,
+  shopOf,
   reduce,
   rollWith,
   taxesOn,
@@ -253,9 +258,9 @@ describe('passaggio dal Via', () => {
     expect(via?.taxLines).toEqual([{ from: 0, to: 3000, ratePct: 23, base: 2100, tax: 483 }]);
     expect(via?.lines).toEqual([
       // bar: 800 clienti × 5 € = 4.000; costi variabili 800 × 2 € = 1.600; costi fissi 900
-      { businessId: 'bar', customers: 800, servicePrice: 5, variableCost: 2, revenue: 4000, variableCosts: 1600, fixedCosts: 900, profit: 1500 },
+      { businessId: 'bar', customers: 800, servicePrice: 5, priceLevel: 0, variableCost: 2, revenue: 4000, variableCosts: 1600, fixedCosts: 900, profit: 1500 },
       // edicola: 300 × 5 € = 1.500; 300 × 2 € = 600; costi fissi 300
-      { businessId: 'edicola', customers: 300, servicePrice: 5, variableCost: 2, revenue: 1500, variableCosts: 600, fixedCosts: 300, profit: 600 },
+      { businessId: 'edicola', customers: 300, servicePrice: 5, priceLevel: 0, variableCost: 2, revenue: 1500, variableCosts: 600, fixedCosts: 300, profit: 600 },
     ]);
     expect(seat(s, 'p1').cash).toBe(12000 + 2417);
     expect(seat(s, 'p1').flows).toMatchObject({ stipendio: 1000, utile: 2100, tasse: -483, interessi: -200 });
@@ -1037,6 +1042,342 @@ describe('quiz a raffica sul prezzo', () => {
     s = reduce(s, { type: 'SKIP_TURN', at: 13_000 }, C);
     expect(s.phase).toBe('riepilogo');
     expect(lotto(s).result).toMatchObject({ winner: 'p2', pct: -5, price: 3800 });
+    ok(s);
+  });
+});
+
+// ───────────────────────── Gestione: prezzi e investimenti (tappa b5) ─────────────────────────
+
+describe('prezzi scelti dal proprietario', () => {
+  /** p1 possiede il Salone (105 clienti × 40 €, costo 10 €, fissi 1.350 €) e il Bar; è il suo turno. */
+  const mia = (over: Partial<GameState['rules']> = {}) => give(newGame('squadre', 2, over), 'p1', 'salone', 'bar');
+  const prezzo = (s: GameState, level: number, at = 1000, businessId = 'salone', seatId = 'p1') =>
+    reduce(s, { type: 'SET_PRICE', at, seatId, businessId, level }, C);
+  const numeri = (s: GameState, id: string) => businessFigures(s, C, businessById(C, id));
+
+  it('a prezzo di listino non cambia niente', () => {
+    expect(numeri(mia(), 'salone')).toMatchObject({ priceLevel: 0, servicePrice: 40, customers: 105, profit: 1800 });
+    expect(shopOf(mia(), 'salone')).toMatchObject({ priceLevel: 0, quality: 0, investments: [] });
+  });
+
+  it('prezzo più alto del 10%: il 15% di clienti in meno', () => {
+    const s = prezzo(mia(), 1);
+    // 105 clienti - 15% = 89; 89 × 44 € = 3.916; costi variabili 89 × 10 € = 890
+    expect(numeri(s, 'salone')).toEqual({
+      priceLevel: 1,
+      customers: 89,
+      servicePrice: 44,
+      variableCost: 10,
+      revenue: 3916,
+      variableCosts: 890,
+      fixedCosts: 1350,
+      profit: 1676,
+    });
+    ok(s);
+  });
+
+  it('prezzo più basso: più clienti; il prezzo può avere i centesimi', () => {
+    expect(numeri(prezzo(mia(), -1), 'salone')).toMatchObject({ servicePrice: 36, customers: 121, revenue: 4356, profit: 1796 });
+    const bar = prezzo(mia(), 1, 1000, 'bar');
+    // Bar: 5 € + 10% = 5,50 €; 800 clienti - 15% = 680
+    expect(numeri(bar, 'bar')).toMatchObject({ servicePrice: 5.5, customers: 680, revenue: 3740, variableCosts: 1360, profit: 1480 });
+    expect(numeri(prezzo(mia(), -2, 1000, 'bar'), 'bar')).toMatchObject({ servicePrice: 4, customers: 1040, profit: 1180 });
+    expect(servicePriceAt(mia().rules, businessById(C, 'bar'), 2)).toBe(6);
+  });
+
+  it('si può vedere che cosa succederebbe con un altro prezzo, senza cambiarlo', () => {
+    const s = mia();
+    expect(businessFigures(s, C, businessById(C, 'salone'), 0, 2)).toMatchObject({ priceLevel: 2, servicePrice: 48, customers: 74 });
+    expect(numeri(s, 'salone').priceLevel).toBe(0);
+  });
+
+  it('rifiuta le scelte non valide', () => {
+    const s = mia();
+    expect(prezzo(s, 3)).toBe(s); // oltre gli scalini ammessi
+    expect(prezzo(s, 0.5)).toBe(s);
+    expect(prezzo(s, 0)).toBe(s); // è già così
+    expect(prezzo(s, 1, 1000, 'edicola')).toBe(s); // non è sua
+    expect(prezzo(s, 1, 1000, 'salone', 'p2')).toBe(s); // non è il suo turno, e non è sua
+    const spento = mia({ features: { ...s.rules.features, ownerPricing: false } });
+    expect(prezzo(spento, 1)).toBe(spento);
+    // In Squadre si fa solo prima del lancio.
+    const lanciato = rollTo(s, {}, 2000);
+    expect(prezzo(lanciato, 1, 3000)).toBe(lanciato);
+  });
+
+  it('il conto del Via usa il prezzo scelto', () => {
+    let s = patch(mia(), (x) => {
+      x.seats[0].position = 23;
+    });
+    s = prezzo(s, 1);
+    s = rollWith(s, C, { p1: [1] }, 2000);
+    const via = outcome(s, 'p1', 'via')?.breakdown;
+    expect(via?.lines[0]).toMatchObject({ businessId: 'salone', priceLevel: 1, servicePrice: 44, customers: 89, profit: 1676 });
+    expect(via?.totalProfit).toBe(1676 + 1500);
+    ok(s);
+  });
+
+  it('anche lo scontrino pagato da chi ci capita segue il prezzo', () => {
+    let s = prezzo(mia(), 2);
+    expect(effectiveReceipt(s, C, businessById(C, 'salone'))).toBe(432); // 360 € + 20%
+    s = run(rollTo(s, {}, 2000), [
+      { type: 'ARRIVE', at: 2100 },
+      { type: 'NEXT', at: 2200 },
+    ]);
+    s = rollTo(s, { p2: tile('salone') }, 3000);
+    expect(outcome(s, 'p2', 'scontrino')).toMatchObject({ amount: 432, ownerId: 'p1' });
+    ok(s);
+  });
+
+  it('nel riepilogo del turno resta l\'ultimo prezzo scelto per ogni attività', () => {
+    let s = prezzo(mia(), 1);
+    s = prezzo(s, 2, 2000);
+    s = prezzo(s, -1, 3000, 'bar');
+    expect(s.preRoll.p1).toEqual([
+      { type: 'prezzo', businessId: 'salone', level: 2 },
+      { type: 'prezzo', businessId: 'bar', level: -1 },
+    ]);
+    s = rollTo(s, {}, 4000);
+    expect(s.turns.p1.outcomes.filter((o) => o.type === 'prezzo')).toHaveLength(2);
+    expect(isUndoable('SET_PRICE')).toBe(true);
+  });
+});
+
+describe('investimenti nelle proprie attività', () => {
+  const mia = (over: Partial<GameState['rules']> = {}) => give(newGame('squadre', 2, over), 'p1', 'salone', 'bar');
+  const investe = (s: GameState, investmentId: string, at = 1000, businessId = 'salone', seatId = 'p1') =>
+    reduce(s, { type: 'INVEST', at, seatId, businessId, investmentId }, C);
+  /** Risponde alla domanda dell'investimento, bene o male. */
+  const risponde = (s: GameState, giusta: boolean, at = 5000, seatId = 'p1') => {
+    const q = s.investing[seatId].question;
+    return reduce(s, { type: 'INVEST_ANSWER', at, seatId, choice: giusta ? q.correct : (q.correct + 1) % q.options.length }, C);
+  };
+  const numeri = (s: GameState, id: string) => businessFigures(s, C, businessById(C, id));
+  const inv = (id: string) => C.investments.find((x) => x.id === id)!;
+
+  it('il costo è una quota del prezzo di listino, arrotondata ai 100 €', () => {
+    const rules = newGame('squadre', 1).rules;
+    expect(investmentCost(rules, businessById(C, 'salone'), inv('insegna'))).toBe(600); // 8% di 7.200 = 576
+    expect(investmentCost(rules, businessById(C, 'salone'), inv('volantini'))).toBe(300); // 4% di 7.200 = 288
+    expect(investmentCost(rules, businessById(C, 'edicola'), inv('volantini'))).toBe(100); // 4% di 3.000 = 120
+  });
+
+  it('si paga subito e arriva una domanda su quell\'investimento; i dadi aspettano', () => {
+    const s = investe(mia(), 'insegna');
+    expect(seat(s, 'p1').cash).toBe(9400);
+    expect(seat(s, 'p1').flows.investimento).toBe(-600);
+    expect(s.investing.p1).toMatchObject({ businessId: 'salone', investmentId: 'insegna', cost: 600, answer: null, deadlineMs: 46_000 });
+    expect(s.investing.p1.question.id.startsWith('inv-')).toBe(true);
+    // Finché la domanda è aperta l'effetto non c'è e non si può tirare.
+    expect(numeri(s, 'salone').customers).toBe(105);
+    expect(reduce(s, { type: 'ROLL', at: 2000 }, C)).toBe(s);
+    expect(rollWith(s, C, { p1: [1] }, 2000)).toBe(s);
+    ok(s);
+  });
+
+  it('la domanda ha il suo tempo: i dadi non partono da soli prima', () => {
+    expect(investe(mia(), 'insegna', 1000).turnDeadlineMs).toBe(60_000);
+    const tardi = investe(mia(), 'insegna', 40_000);
+    expect(tardi.turnDeadlineMs).toBe(85_000);
+    expect(reduce(tardi, { type: 'TIMEOUT', at: 60_000 }, C)).toBe(tardi);
+  });
+
+  it('risposta giusta: effetto pieno', () => {
+    const s = risponde(investe(mia(), 'insegna'), true);
+    expect(shopOf(s, 'salone')).toEqual({
+      priceLevel: 0,
+      quality: -4,
+      customersPct: 20,
+      variableCostPct: 0,
+      fixedCostsPct: 0,
+      investments: [{ id: 'insegna', full: true, cost: 600 }],
+    });
+    // 105 clienti + 20% = 126; 126 × (40 - 10) - 1.350 = 2.430
+    expect(numeri(s, 'salone')).toMatchObject({ customers: 126, profit: 2430 });
+    expect(s.preRoll.p1).toEqual([{ type: 'investimento', businessId: 'salone', investmentId: 'insegna', cost: 600, answered: true, correct: true }]);
+    ok(s);
+    // Ora si può tirare, e l'investimento finisce nel riepilogo del turno.
+    const dopo = reduce(s, { type: 'ROLL', at: 6000 }, C);
+    expect(dopo.phase).toBe('movimento');
+    expect(outcome(dopo, 'p1', 'investimento')).toMatchObject({ cost: 600, correct: true });
+  });
+
+  it('risposta sbagliata: effetto dimezzato, costo intero', () => {
+    const s = risponde(investe(mia(), 'insegna'), false);
+    expect(shopOf(s, 'salone')).toMatchObject({ quality: -2, customersPct: 10, investments: [{ id: 'insegna', full: false, cost: 600 }] });
+    expect(numeri(s, 'salone').customers).toBe(116); // 105 + 10% = 115,5
+    expect(seat(s, 'p1').cash).toBe(9400);
+    ok(s);
+  });
+
+  it('le domande sugli investimenti decidono l\'effetto, non danno punti ragionamento', () => {
+    const s = risponde(investe(mia(), 'insegna'), true);
+    expect(seat(s, 'p1')).toMatchObject({ investAsked: 1, investCorrect: 1, asked: 0, correct: 0 });
+    expect(s.answers).toEqual([expect.objectContaining({ seatId: 'p1', source: 'investimento', answered: true, correct: true, ms: 4000 })]);
+    expect(scoreOf(seat(s, 'p1'), s.rules, C).answerPoints).toBe(0);
+    // Il patrimonio scende del costo: l'investimento rende solo ai prossimi passaggi dal Via.
+    expect(netWorth(seat(s, 'p1'), C)).toBe(netWorth(seat(mia(), 'p1'), C) - 600);
+  });
+
+  it('un investimento per turno, e ognuno una volta sola per attività', () => {
+    let s = risponde(investe(mia(), 'insegna'), true);
+    expect(investe(s, 'volantini', 6000)).toBe(s); // già investito in questo turno
+    expect(investe(s, 'volantini', 6000, 'bar')).toBe(s);
+    // Due turni dopo tocca di nuovo a p1.
+    s = run(rollTo(s, {}, 7000), [
+      { type: 'ARRIVE', at: 7100 },
+      { type: 'NEXT', at: 7200 },
+      { type: 'SKIP_TURN', at: 7300 },
+    ]);
+    expect(s.active).toEqual(['p1']);
+    expect(investe(s, 'insegna', 8000)).toBe(s); // già fatto su questa attività
+    const sulBar = investe(s, 'insegna', 8000, 'bar');
+    expect(sulBar.investing.p1).toMatchObject({ businessId: 'bar', cost: 500 });
+    const altro = risponde(investe(s, 'volantini', 8000), true, 9000);
+    expect(shopOf(altro, 'salone')).toMatchObject({ customersPct: 30, quality: -6 });
+    expect(shopOf(altro, 'salone').investments.map((x) => x.id)).toEqual(['insegna', 'volantini']);
+    ok(altro);
+  });
+
+  it('rifiuta gli investimenti non validi', () => {
+    const s = mia();
+    expect(investe(s, 'inesistente')).toBe(s);
+    expect(investe(s, 'insegna', 1000, 'edicola')).toBe(s); // non è sua
+    expect(investe(s, 'insegna', 1000, 'salone', 'p2')).toBe(s);
+    const spento = mia({ features: { ...s.rules.features, investments: false } });
+    expect(investe(spento, 'insegna')).toBe(spento);
+    // Servono i contanti: chi non li ha passa prima dalla banca.
+    const povero = reduce(s, { type: 'ADJUST_CASH', at: 10, seatId: 'p1', delta: -9500 }, C);
+    expect(investe(povero, 'insegna')).toBe(povero);
+    const conPrestito = reduce(povero, { type: 'BANK', at: 500, seatId: 'p1', amount: 1000 }, C);
+    expect(investe(conPrestito, 'insegna').investing.p1).toBeDefined();
+    // Nessuna risposta senza domanda, e mai due risposte.
+    expect(reduce(s, { type: 'INVEST_ANSWER', at: 1000, seatId: 'p1', choice: 0 }, C)).toBe(s);
+    const fatto = risponde(investe(s, 'insegna'), true);
+    expect(reduce(fatto, { type: 'INVEST_ANSWER', at: 6000, seatId: 'p1', choice: 0 }, C)).toBe(fatto);
+    const aperto = investe(s, 'insegna');
+    expect(reduce(aperto, { type: 'INVEST_ANSWER', at: 2000, seatId: 'p1', choice: 7 }, C)).toBe(aperto);
+    // Con la domanda aperta non si cambiano i prezzi.
+    expect(reduce(aperto, { type: 'SET_PRICE', at: 2000, seatId: 'p1', businessId: 'salone', level: 1 }, C)).toBe(aperto);
+  });
+
+  it('tempo scaduto con la domanda aperta: effetto dimezzato e i dadi partono da soli', () => {
+    const s = reduce(investe(mia(), 'insegna', 30_000), { type: 'TIMEOUT', at: 75_000 }, C);
+    expect(s.phase).toBe('movimento');
+    expect(s.turns.p1.auto).toBe(true);
+    expect(outcome(s, 'p1', 'investimento')).toMatchObject({ answered: false, correct: false, cost: 600 });
+    expect(shopOf(s, 'salone')).toMatchObject({ customersPct: 10, investments: [{ id: 'insegna', full: false, cost: 600 }] });
+    expect(s.answers[0]).toMatchObject({ source: 'investimento', answered: false });
+    ok(s);
+  });
+
+  it('la domanda scade dopo il tempo di una decisione: effetto dimezzato, poi si può tirare', () => {
+    const aperto = investe(mia(), 'insegna', 1000);
+    expect(reduce(aperto, { type: 'TIMEOUT', at: 45_000 }, C)).toBe(aperto);
+    const s = reduce(aperto, { type: 'TIMEOUT', at: 46_000 }, C);
+    expect(s.phase).toBe('lancio');
+    expect(s.investing.p1.answer).toMatchObject({ choice: null, correct: false });
+    expect(shopOf(s, 'salone').investments).toEqual([{ id: 'insegna', full: false, cost: 600 }]);
+    expect(reduce(s, { type: 'TIMEOUT', at: 47_000 }, C)).toBe(s);
+    expect(reduce(s, { type: 'ROLL', at: 48_000 }, C).phase).toBe('movimento');
+    ok(s);
+  });
+
+  it('salta turno con la domanda aperta: vale come non risposta', () => {
+    const s = reduce(investe(mia(), 'insegna'), { type: 'SKIP_TURN', at: 3000 }, C);
+    expect(s.active).toEqual(['p2']);
+    expect(s.investing).toEqual({});
+    expect(shopOf(s, 'salone').investments).toEqual([{ id: 'insegna', full: false, cost: 600 }]);
+    ok(s);
+  });
+
+  it('qualità: alzando il prezzo si perdono meno clienti', () => {
+    let s = risponde(investe(mia(), 'esperto'), true);
+    expect(shopOf(s, 'salone')).toMatchObject({ quality: 12, fixedCostsPct: 10 });
+    expect(priceSensitivityPct(s.rules, shopOf(s, 'salone'))).toBe(3);
+    s = reduce(s, { type: 'SET_PRICE', at: 6000, seatId: 'p1', businessId: 'salone', level: 2 }, C);
+    // 105 clienti - 2 × 3% = 99; 99 × 48 € = 4.752; variabili 990; fissi 1.350 + 10% = 1.485
+    expect(numeri(s, 'salone')).toMatchObject({ customers: 99, servicePrice: 48, revenue: 4752, variableCosts: 990, fixedCosts: 1485, profit: 2277 });
+    // Senza qualità lo stesso prezzo farebbe perdere il 30% dei clienti.
+    expect(businessFigures(mia(), C, businessById(C, 'salone'), 0, 2).profit).toBeLessThan(1800);
+    ok(s);
+  });
+
+  it('quantità: più clienti, ma più attenti al prezzo; la sensibilità non scende sotto zero', () => {
+    const s = risponde(investe(mia(), 'insegna'), true);
+    expect(priceSensitivityPct(s.rules, shopOf(s, 'salone'))).toBe(19);
+    expect(priceSensitivityPct(s.rules, { ...shopOf(s, 'salone'), quality: 40 })).toBe(0);
+  });
+
+  it('macchinari: costi variabili più bassi', () => {
+    const s = risponde(investe(mia(), 'macchinari', 1000, 'bar'), true);
+    // Bar: 800 clienti + 10% = 880; variabili 880 × 2 € = 1.760, meno il 20% = 1.408
+    expect(numeri(s, 'bar')).toMatchObject({ customers: 880, revenue: 4400, variableCosts: 1408, profit: 2092 });
+    // Lo sconto del fornitore si somma a quello dei macchinari.
+    expect(businessFigures(s, C, businessById(C, 'bar'), 30).variableCosts).toBe(880);
+  });
+
+  it('si può annullare un investimento fatto per sbaglio', () => {
+    expect(isUndoable('INVEST')).toBe(true);
+    expect(isUndoable('INVEST_ANSWER')).toBe(true);
+  });
+});
+
+describe('gestione in modalità Individuale: dal proprio telefono, senza fermare il round', () => {
+  const mie = () => give(give(newGame('individuale', 3), 'p1', 'salone'), 'p2', 'bar');
+  const investe = (s: GameState, seatId: string, businessId: string, investmentId: string, at: number) =>
+    reduce(s, { type: 'INVEST', at, seatId, businessId, investmentId }, C);
+  const giusta = (s: GameState, seatId: string, at: number) =>
+    reduce(s, { type: 'INVEST_ANSWER', at, seatId, choice: s.investing[seatId].question.correct }, C);
+
+  it('ognuno gestisce le proprie attività mentre il round va avanti', () => {
+    let s = investe(mie(), 'p1', 'salone', 'insegna', 1000);
+    s = investe(s, 'p2', 'bar', 'volantini', 1500);
+    // I dadi non aspettano nessuno.
+    s = rollTo(s, {}, 2000);
+    expect(s.phase).toBe('movimento');
+    s = giusta(s, 'p1', 3000);
+    expect(shopOf(s, 'salone').customersPct).toBe(20);
+    expect(outcome(s, 'p1', 'investimento')).toMatchObject({ correct: true });
+    // Anche i prezzi si cambiano in qualsiasi momento.
+    s = reduce(s, { type: 'SET_PRICE', at: 3500, seatId: 'p1', businessId: 'salone', level: -1 }, C);
+    expect(shopOf(s, 'salone').priceLevel).toBe(-1);
+    expect(s.turns.p1.outcomes.some((o) => o.type === 'prezzo')).toBe(true);
+    ok(s);
+  });
+
+  it('un investimento per round; una domanda ancora aperta resta anche nel round dopo', () => {
+    let s = investe(mie(), 'p1', 'salone', 'insegna', 1000);
+    s = giusta(s, 'p1', 2000);
+    expect(investe(s, 'p1', 'salone', 'volantini', 2500)).toBe(s);
+    s = investe(s, 'p2', 'bar', 'volantini', 3000);
+    s = run(rollTo(s, {}, 4000), [
+      { type: 'ARRIVE', at: 4100 },
+      { type: 'NEXT', at: 4200 },
+    ]);
+    expect(s.round).toBe(2);
+    // p1 ha chiuso il suo: può investire di nuovo. p2 ha ancora la domanda aperta.
+    expect(s.investing.p1).toBeUndefined();
+    expect(s.investing.p2.answer).toBeNull();
+    expect(investe(s, 'p1', 'salone', 'volantini', 5000).investing.p1).toBeDefined();
+    expect(investe(s, 'p2', 'bar', 'insegna', 5000)).toBe(s);
+    ok(s);
+  });
+
+  it('la domanda scade da sola dopo il tempo per decidere', () => {
+    let s = investe(mie(), 'p2', 'bar', 'volantini', 1000);
+    expect(s.investing.p2.deadlineMs).toBe(31_000);
+    // Una risposta arrivata tardi vale come non data.
+    const tardi = giusta(s, 'p2', 40_000);
+    expect(shopOf(tardi, 'bar').investments).toEqual([{ id: 'volantini', full: false, cost: 200 }]);
+    // Chi non risponde affatto: la domanda si chiude al cambio di round.
+    s = run(rollTo(s, {}, 2000), [
+      { type: 'ARRIVE', at: 2100 },
+      { type: 'NEXT', at: 35_000 },
+    ]);
+    expect(s.investing.p2).toBeUndefined();
+    expect(shopOf(s, 'bar').investments).toEqual([{ id: 'volantini', full: false, cost: 200 }]);
+    expect(seat(s, 'p2').investAsked).toBe(1);
     ok(s);
   });
 });

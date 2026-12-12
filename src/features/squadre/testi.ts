@@ -1,8 +1,8 @@
 // Trasforma quello che è successo nel turno in frasi brevi da mostrare nel riepilogo.
 
-import { businessById, seatById } from '../../game';
-import type { Content, GameState, Outcome } from '../../game';
-import { euro } from '../../lib/formato';
+import { businessById, seatById, servicePriceAt } from '../../game';
+import type { Content, GameState, Investment, Outcome } from '../../game';
+import { euro, euroPreciso } from '../../lib/formato';
 
 export interface RigaEsito {
   testo: string;
@@ -41,6 +41,27 @@ export function righeAsta(state: GameState, content: Content): RigaEsito[] {
     }
   }
   return righe;
+}
+
+/**
+ * Gli effetti di un investimento, uno per voce: "Clienti +20%", "Qualità -4".
+ * "quota" è la parte che resta (100 = effetto pieno, 50 = dimezzato).
+ */
+export function effettiInvestimento(inv: Investment, quota = 100): string[] {
+  const parte = (n: number) => Math.trunc((n * quota) / 100);
+  const conSegno = (n: number, unita = '') => `${n > 0 ? '+' : ''}${n}${unita}`;
+  const voci: Array<[string, number, string]> = [
+    ['Clienti', parte(inv.customersPct), '%'],
+    ['Costi variabili', parte(inv.variableCostPct), '%'],
+    ['Costi fissi', parte(inv.fixedCostsPct), '%'],
+    ['Qualità', parte(inv.quality), ''],
+  ];
+  return voci.filter(([, n]) => n !== 0).map(([nome, n, unita]) => `${nome} ${conSegno(n, unita)}`);
+}
+
+/** "listino", "+10%", "-20%": lo scalino di prezzo detto a parole. */
+export function etichettaPrezzo(pct: number): string {
+  return pct === 0 ? 'listino' : `${pct > 0 ? '+' : ''}${pct}%`;
 }
 
 export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaEsito | null {
@@ -105,6 +126,25 @@ export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaE
       return o.amount > 0
         ? { testo: `Banca: prestito di ${euro(o.amount)}`, importo: o.amount }
         : { testo: `Banca: rimborso di ${euro(-o.amount)}`, importo: o.amount };
+    case 'prezzo': {
+      const b = businessById(content, o.businessId);
+      const pct = o.level * state.rules.priceStepPct;
+      return {
+        testo: `Nuovo prezzo per ${b.name}: ${etichettaPrezzo(pct)}`,
+        nota: `Ogni cliente paga ${euroPreciso(servicePriceAt(state.rules, b, o.level))}. Vale dal prossimo passaggio dal Via.`,
+      };
+    }
+    case 'investimento': {
+      const b = businessById(content, o.businessId);
+      const inv = content.investments.find((x) => x.id === o.investmentId);
+      return {
+        testo: `Investimento su ${b.name}: ${inv?.name ?? o.investmentId}`,
+        nota: o.correct
+          ? 'Risposta giusta: effetto pieno.'
+          : `${o.answered ? 'Risposta sbagliata' : 'Tempo scaduto'}: effetto dimezzato.`,
+        importo: -o.cost,
+      };
+    }
     case 'sosta':
       return { testo: 'Sosta libera: un turno tranquillo' };
   }

@@ -7,6 +7,7 @@ import { euro } from '../../lib/formato';
 import { Forma } from '../../ui/identita';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from './Finale';
+import { DialogoGestione } from './Gestione';
 import { MenuDocente } from './MenuDocente';
 import {
   DialogoBanca,
@@ -30,6 +31,8 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const [menu, setMenu] = useState(false);
   // La banca si apre con il pulsante in alto; resta legata al momento in cui è stata aperta.
   const [banca, setBanca] = useState<string | null>(null);
+  // La gestione (prezzi e investimenti) si apre allo stesso modo, solo prima del lancio.
+  const [gestione, setGestione] = useState<string | null>(null);
   // Durante l'animazione la pedina di turno è disegnata su una casella "di passaggio".
   const [passaggio, setPassaggio] = useState<{ chiave: string; casella: number } | null>(null);
 
@@ -40,9 +43,14 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   // I timer del turno: prima del lancio (allo scadere i dadi partono da soli), durante la
   // decisione (chi non ha deciso passa), all'asta (aggiudicata) e nel quiz a raffica (prezzo
   // fissato). Per il motore sono la stessa azione: TIMEOUT.
+  // Con una domanda d'investimento aperta il conto alla rovescia è il suo.
+  const investimento = state.phase === 'lancio' ? state.investing[state.active[0]] : undefined;
+  const domandaAperta = investimento !== undefined && investimento.answer === null;
   const scadenza =
     state.phase === 'lancio'
-      ? state.turnDeadlineMs
+      ? domandaAperta
+        ? investimento.deadlineMs
+        : state.turnDeadlineMs
       : state.phase === 'decisione'
         ? state.decisionDeadlineMs
         : (state.phase === 'asta' || state.phase === 'raffica') && state.auction
@@ -61,6 +69,11 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, state.clock.paused, scadenza, state.clock.lastAt, dispatch]);
+
+  // Una domanda aperta (per esempio dopo aver ricaricato la pagina) riapre da sola la gestione.
+  useEffect(() => {
+    if (domandaAperta) setGestione(chiaveTurno);
+  }, [domandaAperta, chiaveTurno]);
 
   if (state.phase === 'finita') return <Finale partita={partita} />;
 
@@ -86,7 +99,9 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const primaOfferta = state.phase === 'asta' && !state.auction?.lots[0]?.leader;
   const secondiTotali =
     state.phase === 'lancio'
-      ? state.rules.turnSeconds
+      ? domandaAperta
+        ? state.rules.decisionSeconds
+        : state.rules.turnSeconds
       : state.phase === 'asta'
         ? primaOfferta
           ? state.rules.decisionSeconds
@@ -113,10 +128,22 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   // La banca è aperta solo nel proprio turno, prima del lancio e durante le decisioni.
   const bancaAperta = state.phase === 'lancio' || state.phase === 'decisione';
   const chiaveBanca = `${chiaveTurno}/${state.phase}`;
+  // La gestione: prima del lancio, per chi ha almeno un'attività. Con la domanda aperta non si chiude.
+  const { ownerPricing, investments } = state.rules.features;
+  const gestioneAperta = state.phase === 'lancio' && (ownerPricing || investments) && seat.businesses.length > 0;
+  const mostraGestione = gestioneAperta && (gestione === chiaveTurno || domandaAperta);
 
   let corpo;
   if (state.phase === 'lancio') {
-    corpo = <PannelloLancio state={state} content={content} seat={seat} onTira={() => dispatch({ type: 'ROLL' })} />;
+    corpo = (
+      <PannelloLancio
+        state={state}
+        content={content}
+        seat={seat}
+        gestione={gestioneAperta}
+        onTira={() => dispatch({ type: 'ROLL' })}
+      />
+    );
   } else if (state.phase === 'movimento' && turn) {
     corpo = (
       <PannelloMovimento
@@ -182,6 +209,14 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
                   €
                 </span>
                 Banca
+              </button>
+            )}
+            {gestioneAperta && (
+              <button type="button" className="pulsante secondario pulsante-banca" onClick={() => setGestione(chiaveTurno)}>
+                <span className="pulsante-banca-glifo" aria-hidden="true">
+                  %
+                </span>
+                Gestione
               </button>
             )}
             {secondiRimasti !== null && (
@@ -299,6 +334,18 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
 
       {bancaAperta && banca === chiaveBanca && !inPausa && !menu && (
         <DialogoBanca state={state} content={content} seat={seat} dispatch={dispatch} onChiudi={() => setBanca(null)} />
+      )}
+
+      {mostraGestione && !inPausa && !menu && (
+        <DialogoGestione
+          key={chiaveTurno}
+          state={state}
+          content={content}
+          seat={seat}
+          secondi={secondiRimasti}
+          dispatch={dispatch}
+          onChiudi={() => setGestione(null)}
+        />
       )}
 
       {menu && <MenuDocente partita={partita} onChiudi={() => setMenu(false)} />}

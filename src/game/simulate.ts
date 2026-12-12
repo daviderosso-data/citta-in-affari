@@ -3,7 +3,7 @@
 // e stimare quanto dura una partita reale con un modello dei tempi.
 
 import type { Action, Content, GameState, Pending, Rules, SeatId } from './types';
-import { bidLimit, borrowable, businessById, createGame, minBid, reduce } from './engine';
+import { bidLimit, borrowable, businessById, createGame, investmentCost, minBid, reduce, shopOf } from './engine';
 import { rand, randInt, type HasRng } from './rng';
 
 /** Stima dei tempi reali, in secondi. I valori stanno in src/content/regole.ts. */
@@ -24,6 +24,12 @@ export interface TimingModel {
   busta: [number, number];
   /** Quiz a raffica: secondi per ogni risposta. */
   raffica: [number, number];
+  /** Probabilità che chi possiede un'attività faccia gestione (prezzo o investimento) nel suo turno (0-1). */
+  gestione: number;
+  /** Gestione: secondi per scegliere un nuovo prezzo. */
+  prezzo: [number, number];
+  /** Gestione: secondi per scegliere un investimento, prima della sua domanda. */
+  investimento: [number, number];
 }
 
 export interface SimOptions {
@@ -74,6 +80,32 @@ function botBank(r: HasRng, state: GameState, seatId: SeatId, at: number): Actio
   }
   if (canBorrow > 0) return { type: 'BANK', at, seatId, amount: (1 + randInt(r, canBorrow)) * step };
   return null;
+}
+
+/** Una mossa di gestione a caso su una propria attività: un nuovo prezzo oppure un investimento. */
+function botManage(r: HasRng, state: GameState, content: Content, seatId: SeatId, at: number): Action | null {
+  const seat = state.seats.find((x) => x.id === seatId)!;
+  const { rules } = state;
+  if (seat.businesses.length === 0 || state.investing[seatId]?.answer === null) return null;
+  const businessId = seat.businesses[randInt(r, seat.businesses.length)];
+  if (rules.features.investments && !state.investing[seatId] && rand(r) < 0.6) {
+    const b = businessById(content, businessId);
+    const done = shopOf(state, businessId).investments.map((x) => x.id);
+    const possible = content.investments.filter((i) => !done.includes(i.id) && investmentCost(rules, b, i) <= seat.cash);
+    if (possible.length > 0) return { type: 'INVEST', at, seatId, businessId, investmentId: possible[randInt(r, possible.length)].id };
+  }
+  if (!rules.features.ownerPricing) return null;
+  const levels: number[] = [];
+  for (let l = -rules.priceLevels; l <= rules.priceLevels; l++) if (l !== shopOf(state, businessId).priceLevel) levels.push(l);
+  return levels.length > 0 ? { type: 'SET_PRICE', at, seatId, businessId, level: levels[randInt(r, levels.length)] } : null;
+}
+
+/** La risposta di un bot alla domanda del suo investimento. */
+function botInvestAnswer(r: HasRng, state: GameState, seatId: SeatId, at: number, skill: number): Action {
+  const q = state.investing[seatId].question;
+  if (rand(r) < skill) return { type: 'INVEST_ANSWER', at, seatId, choice: q.correct };
+  const wrong = q.options.map((_, i) => i).filter((i) => i !== q.correct);
+  return { type: 'INVEST_ANSWER', at, seatId, choice: wrong[randInt(r, wrong.length)] };
 }
 
 /** La mossa (casuale) di un bot per la decisione che ha davanti. */
@@ -141,8 +173,26 @@ export function simulateGame(opts: SimOptions): SimResult {
         else bankMs = Math.max(bankMs, ms);
         run({ ...action, at: rules.mode === 'squadre' ? at : turnStart + timing.cambioTurno * 1000 });
       }
-      at += bankMs + timing.lancio * 1000;
-      const deadline = turnStart + rules.turnSeconds * 1000;
+      at += bankMs;
+      // Gestione: prezzi e investimenti sulle proprie attività.
+      for (const id of state.active) {
+        if (rand(r) >= timing.gestione) continue;
+        const action = botManage(r, state, content, id, at);
+        if (!action) continue;
+        if (rules.mode !== 'squadre') {
+          // Dal telefono, mentre il round va avanti: non costa tempo a nessuno.
+          run(action);
+          continue;
+        }
+        at += between(r, action.type === 'INVEST' ? timing.investimento : timing.prezzo);
+        run({ ...action, at });
+        if (action.type !== 'INVEST' || !state.investing[id]) continue;
+        at += between(r, timing.domanda);
+        // Se intanto scade il tempo del turno, la domanda si chiude da sola con il lancio automatico.
+        if (state.turnDeadlineMs === null || at < state.turnDeadlineMs) run(botInvestAnswer(r, state, id, at, skill));
+      }
+      at += timing.lancio * 1000;
+      const deadline = state.turnDeadlineMs ?? Infinity;
       if (rules.turnSeconds > 0 && at >= deadline) {
         // Troppo lenti: i dadi partono da soli.
         at = deadline;
@@ -152,6 +202,10 @@ export function simulateGame(opts: SimOptions): SimResult {
       }
     } else if (state.phase === 'movimento') {
       // Il conto del Via si legge: in Squadre uno alla volta, in Individuale tutti insieme.
+      // Individuale: chi ha investito risponde dal telefono mentre le pedine si muovono (qualcuno se ne dimentica).
+      for (const id of Object.keys(state.investing)) {
+        if (state.investing[id].answer === null && rand(r) < 0.9) run(botInvestAnswer(r, state, id, at, skill));
+      }
       const passed = state.active.some((id) => state.turns[id]?.passedVia);
       if (passed) at += timing.via * 1000;
       run({ type: 'ARRIVE', at });

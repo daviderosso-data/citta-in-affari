@@ -21,6 +21,10 @@ export {
   bidLimit,
   minBid,
   rapidPrice,
+  shopOf,
+  priceSensitivityPct,
+  servicePriceAt,
+  investmentCost,
 } from './engine';
 export { netWorth, businessValue, scoreOf, ranking } from './scoring';
 export type { Score, RankRow } from './scoring';

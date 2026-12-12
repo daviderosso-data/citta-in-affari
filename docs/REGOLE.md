@@ -111,7 +111,47 @@ Con *Prezzo pieno* non c'è nemmeno la domanda: si compra subito al prezzo di li
 
 ### Attività di un altro giocatore
 
-Chi ci arriva paga lo **scontrino** al proprietario. Sulla propria attività non si paga niente.
+Chi ci arriva paga lo **scontrino** al proprietario. Sulla propria attività non si paga niente. Lo scontrino segue il prezzo scelto dal proprietario: con il prezzo a +20% anche lo scontrino sale del 20%.
+
+## Gestire le proprie attività: prezzi e investimenti
+
+Chi possiede almeno un'attività trova in alto, accanto a Banca, il pulsante **Gestione**. Si usa nel proprio turno, **prima di tirare i dadi** (in modalità Individuale: dal proprio telefono, in qualsiasi momento, senza fermare gli altri). Tutte le scelte valgono **dal prossimo passaggio dal Via**.
+
+### Il prezzo
+
+Il proprietario sceglie fra 5 prezzi: **-20%, -10%, listino, +10%, +20%**. Cambiare prezzo non costa niente e si può rifare a ogni turno.
+
+- Prezzo più alto: ogni cliente paga di più, ma **i clienti diminuiscono**. A ogni 10% di prezzo in più si perde il **15% dei clienti**.
+- Prezzo più basso: a ogni 10% in meno arriva il 15% di clienti in più.
+- La **qualità** dell'attività (un numero che parte da 0) cambia questa percentuale: con qualità +10 si perde solo il 5% dei clienti a ogni scalino; con qualità -4 se ne perde il 19%.
+
+Prima di confermare, lo schermo mostra la **previsione**: clienti, incasso, costi e utile a giro con il prezzo di adesso e con quello nuovo.
+
+Esempio (Salone: 105 clienti, 40 € a cliente, costo 10 € a cliente, costi fissi 1.350 €): a listino l'utile è 1.800 €. A +10% i clienti scendono a 89 e l'utile a 1.676 €. Con il Dipendente esperto (qualità +12, costi fissi +10%) e il prezzo a +20% i clienti sono 99 e l'utile sale a 2.277 €.
+
+Senza qualità alzare il prezzo conviene di rado. È la lezione: **il prezzo si alza quando il cliente è disposto a pagarlo**.
+
+### Gli investimenti
+
+**Uno per turno**, e ogni investimento **una volta sola** per attività. Si paga subito in contanti (chi non li ha passa prima dalla banca). Il costo è una percentuale del prezzo di listino dell'attività, arrotondata ai 100 €.
+
+Dopo aver pagato arriva una **domanda di calcolo su quell'investimento** (45 secondi in Squadre, 30 in Individuale):
+
+- risposta **giusta**: effetto pieno;
+- risposta **sbagliata** o tempo scaduto: effetto **dimezzato**. Il costo resta intero.
+
+| Investimento | Famiglia | Costo | Effetto pieno |
+|---|---|---|---|
+| Dipendente esperto | qualità | 6% del listino | qualità +12, costi fissi +10% |
+| Campagna social | qualità | 6% | qualità +4, clienti +10% |
+| Locale rinnovato | qualità | 7% | qualità +10 |
+| Nuova insegna | quantità | 8% | clienti +20%, qualità -4 |
+| Volantini e offerte | quantità | 4% | clienti +10%, qualità -2 |
+| Macchinari più veloci | quantità | 10% | clienti +10%, costi variabili -20%, qualità -2 |
+
+Gli investimenti in **qualità** rendono solo se poi si alza il prezzo. Quelli in **quantità** portano clienti subito, ma li rendono più attenti al prezzo. Con la risposta giusta un investimento si ripaga in circa un giro; con la risposta sbagliata in due.
+
+Le percentuali di eventi di mercato, sconto del fornitore, prezzo e investimenti **si sommano** fra loro.
 
 ## Il passaggio dal Via
 
@@ -201,7 +241,7 @@ Nel primo giro non ci sono eventi. Poi, ogni volta che la pedina più avanti com
 
 ## Come si svolge un turno
 
-1. **Prima del lancio** si può passare dalla banca. C'è un tempo massimo scelto dal docente (60 secondi in Squadre): allo scadere **i dadi partono da soli**.
+1. **Prima del lancio** si può passare dalla banca e dalla gestione (un nuovo prezzo, un investimento). C'è un tempo massimo scelto dal docente (60 secondi in Squadre): allo scadere **i dadi partono da soli**. Chi ha appena investito ha comunque tutto il tempo della domanda.
 2. **Lancio** dei dadi e movimento della pedina. Se si passa dal Via, si fa il conto del giro.
 3. **Decisione** sulla casella di arrivo, entro il tempo del timer. Chi non decide in tempo **passa**: nessuno sconto dal fornitore, penale sull'imprevisto.
 4. Se la casella è un'attività libera: **asta** fra tutti e **quiz a raffica** di chi la vince.
@@ -224,7 +264,7 @@ Tutte le attività libere toccate nel round vanno all'asta insieme, in busta chi
 La partita finisce, sempre a round completato:
 
 - quando la pedina più avanti ha completato il **numero massimo di giri**, oppure
-- quando scade il **tempo massimo** (45 minuti): si completa il round in corso e ci si ferma, qualunque sia il giro raggiunto.
+- quando scade il **tempo massimo** (43 minuti in Squadre, 45 in Individuale): si completa il round in corso e ci si ferma, qualunque sia il giro raggiunto.
 
 Il docente può anche terminare la partita in qualsiasi momento.
 
@@ -235,7 +275,7 @@ Il docente può anche terminare la partita in qualsiasi momento.
 **Punteggio** = punti patrimonio + punti ragionamento
 
 - **Punti patrimonio** = patrimonio netto ÷ capitale iniziale × 100. Chi parte con 10.000 € e finisce con 14.500 € fa 145 punti. Non si va mai sotto zero.
-- **Punti ragionamento** = 10 punti per ogni risposta corretta (imprevisti, fornitore e, con l'asta spenta, domande d'acquisto). Le risposte del quiz a raffica **non danno punti**: il loro premio è il prezzo più basso.
+- **Punti ragionamento** = 10 punti per ogni risposta corretta (imprevisti, fornitore e, con l'asta spenta, domande d'acquisto). Le risposte del quiz a raffica e le domande sugli investimenti **non danno punti**: il loro premio è il prezzo più basso o l'effetto pieno.
 
 Esempio: patrimonio netto 14.500 € e 7 risposte corrette = 145 + 70 = **215 punti**.
 
@@ -294,3 +334,16 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 39. **"Salta il turno" durante un'asta la annulla** (l'attività resta libera, nessuno paga); durante il quiz a raffica lo chiude e si paga con la percentuale accumulata fin lì.
 40. **Nessuno può permettersi la base d'asta:** l'asta non parte nemmeno e l'attività resta libera.
 41. **Giri massimi: 3 in Squadre, 6 in Individuale.** Ogni asta con quiz dura circa un minuto. Con 4 giri la partita a Squadre arriverebbe a 45,8 minuti di media, chiusa quasi sempre dal tempo; con 3 giri dura in media 37 minuti (massimo 45). In Individuale con 6 giri dura in media 42 minuti. Il docente può alzare i giri dalle impostazioni: resta comunque il limite di 45 minuti.
+42. **La qualità è un numero solo per attività.** Gli investimenti in qualità lo alzano, quelli in quantità lo abbassano. Si toglie dalla percentuale di clienti persi a ogni scalino di prezzo (15%): è il modo più semplice per dire "la qualità attenua la perdita di clienti, la quantità abbassa il prezzo che i clienti accettano". La percentuale non scende sotto zero.
+43. **Le percentuali si sommano** (evento, fornitore, prezzo, investimenti), come già succedeva per evento e fornitore. I clienti si arrotondano all'unità, l'incasso all'euro.
+44. **Prezzi con i centesimi.** Il Bar a +10% costa 5,50 € a cliente. Si scrive "5,50 €"; tutti gli altri importi restano interi.
+45. **Lo schermo mostra la previsione dell'utile** per il prezzo che si sta provando. Fare il conto a mano in un minuto alla LIM non è realistico; la decisione resta alla squadra. Se preferisci che lo calcolino loro, si può nascondere la riga dell'utile.
+46. **Le domande sugli investimenti non danno punti ragionamento,** come il quiz a raffica: altrimenti converrebbe investire solo per i 10 punti. Decidono l'effetto (pieno o dimezzato). Le risposte restano registrate per i risultati (tappa e).
+47. **Un investimento è un costo, non aumenta il valore dell'attività.** Nel patrimonio netto l'attività resta al prezzo di listino: l'investimento si ripaga solo con gli utili ai passaggi dal Via. Investire all'ultimo giro quindi fa perdere punti: è voluto ("un investimento ha bisogno di tempo").
+48. **Per investire servono i contanti.** Nessun prestito automatico come all'asta: chi non li ha passa prima dalla banca, nello stesso turno.
+49. **La domanda dell'investimento ha il suo tempo** (il "tempo per decidere"). Se serve, il tempo per tirare i dadi si allunga fino alla fine della domanda. Tempo scaduto o "Salta il turno" con la domanda aperta: effetto dimezzato.
+50. **Le domande usano i numeri di listino dell'attività,** anche se il prezzo è stato cambiato o ci sono altri investimenti: così restano calcoli puliti.
+51. **In Individuale la gestione non ferma il round:** ognuno la fa dal proprio telefono mentre gli altri giocano, un investimento per round. Per questo non allunga la partita. (L'interfaccia arriva con la tappa d; il motore è già pronto e provato.)
+52. **Timer di default a 43 minuti in Squadre.** La partita si chiude a fine round: con la gestione un round può durare 6-7 minuti, e con il timer a 45 qualche partita simulata superava i 50. Con 43 il massimo simulato è 47,4 minuti (49,5 se quasi tutte le squadre fanno gestione a ogni turno).
+53. **Nelle impostazioni la gestione ha tre posizioni:** prezzi e investimenti, solo prezzi, spenta. "Solo investimenti" non è offerto (la qualità senza prezzi non avrebbe effetto); nel motore i due interruttori restano separati.
+54. **I numeri di prezzi e investimenti sono da tarare in classe** (`src/content/regole.ts` e `src/content/investimenti.ts`): 15% di clienti per scalino, costi fra il 4% e il 10% del listino, effetto dimezzato a chi sbaglia.

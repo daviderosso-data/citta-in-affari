@@ -14,10 +14,12 @@ export interface FeatureFlags {
   auction: boolean;
   /** Dopo l'asta, chi vince fa il quiz a raffica che abbassa o alza il prezzo. Vale solo con l'asta. */
   rapidQuiz: boolean;
-  // Livello 2
+  /** Il proprietario sceglie il prezzo dei servizi: i clienti reagiscono al prezzo e alla qualità. */
   ownerPricing: boolean;
+  /** Investimenti nelle proprie attività, con una domanda: giusta effetto pieno, sbagliata dimezzato. */
+  investments: boolean;
+  // Livello 2
   employees: boolean;
-  upgrades: boolean;
   // Livello 3
   vat: boolean;
   undeclaredWork: boolean;
@@ -70,6 +72,19 @@ export interface Rules {
   rapidStepPct: number;
   /** Quiz a raffica: sconto o sovrapprezzo massimo, in punti percentuali. */
   rapidMaxPct: number;
+  /** Prezzi: scalini sopra e sotto il listino che il proprietario può scegliere (2 = da -2 a +2). */
+  priceLevels: number;
+  /** Prezzi: quanto cambia il prezzo a ogni scalino, in percentuale. */
+  priceStepPct: number;
+  /**
+   * Prezzi: clienti persi a ogni scalino in su (o guadagnati a ogni scalino in giù), in percentuale.
+   * I punti qualità dell'attività si tolgono da questo numero.
+   */
+  priceCustomersPct: number;
+  /** Investimenti: il costo è arrotondato a questo taglio. */
+  investStep: number;
+  /** Investimenti: quota dell'effetto che resta a chi sbaglia la domanda (50 = metà). */
+  investWrongPct: number;
   /** Imprevisto: premio per la risposta corretta. */
   chanceBonus: number;
   /** Imprevisto: penale per la risposta sbagliata o non data. */
@@ -140,6 +155,31 @@ export interface SupplierQuestion extends Question {
   discountPct: number;
 }
 
+export type InvestmentFamily = 'qualita' | 'quantita';
+
+/**
+ * Un investimento che il proprietario può fare in una sua attività, una volta sola per attività.
+ * Gli effetti sono quelli pieni (risposta giusta alla domanda); le percentuali si sommano
+ * a quelle degli eventi di mercato.
+ */
+export interface Investment {
+  id: string;
+  name: string;
+  /** Qualità: i clienti accettano prezzi più alti. Quantità: più clienti, ma più attenti al prezzo. */
+  family: InvestmentFamily;
+  text: string;
+  /** Costo in percentuale del prezzo di listino dell'attività. */
+  costPct: number;
+  /** Clienti in più, in percentuale. */
+  customersPct: number;
+  /** Variazione dei costi variabili, in percentuale (negativa = risparmio). */
+  variableCostPct: number;
+  /** Variazione dei costi fissi, in percentuale. */
+  fixedCostsPct: number;
+  /** Punti qualità: positivi con gli investimenti in qualità, negativi con quelli in quantità. */
+  quality: number;
+}
+
 export type EventEffect =
   | { kind: 'costiFissi'; pct: number; tag?: string }
   | { kind: 'costiVariabili'; pct: number; tag?: string }
@@ -169,6 +209,9 @@ export interface Content {
   rapidQuestions: Question[];
   /** Domande di calcolo sulla scheda di un'attività (all'acquisto). */
   purchaseQuestions: (business: Business, discountPct: number) => Question[];
+  investments: Investment[];
+  /** Domande di calcolo su un investimento in una certa attività ("cost" è già arrotondato). */
+  investmentQuestions: (investment: Investment, business: Business, cost: number) => Question[];
 }
 
 // ───────────────────────── Stato della partita ─────────────────────────
@@ -184,6 +227,7 @@ export type FlowKind =
   | 'scontrinoPagato'
   | 'scontrinoIncassato'
   | 'acquisto'
+  | 'investimento'
   | 'prestito'
   | 'rimborso'
   /** Premio o penale della domanda dell'imprevisto. */
@@ -221,6 +265,9 @@ export interface SeatState {
   /** Quiz a raffica: risposte date e risposte corrette. Cambiano il prezzo, non danno punti. */
   rapidAsked: number;
   rapidCorrect: number;
+  /** Domande sugli investimenti: decidono l'effetto (pieno o dimezzato), non danno punti. */
+  investAsked: number;
+  investCorrect: number;
   /** Patrimonio netto: alla partenza e poi a ogni passaggio dal Via. */
   netWorthByLap: number[];
 }
@@ -243,7 +290,36 @@ export interface Answer {
   ms: number;
 }
 
-export type QuestionSource = 'acquisto' | 'imprevisto' | 'fornitore' | 'raffica';
+export type QuestionSource = 'acquisto' | 'imprevisto' | 'fornitore' | 'raffica' | 'investimento';
+
+// ───────────────────────── Gestione: prezzi e investimenti ─────────────────────────
+
+/** Le scelte del proprietario su una sua attività. Chi non ha mai toccato niente non ha la voce. */
+export interface ShopState {
+  /** Scalino di prezzo scelto: 0 = listino, positivo = più caro, negativo = più economico. */
+  priceLevel: number;
+  /** Punti qualità accumulati con gli investimenti (possono essere negativi). */
+  quality: number;
+  /** Somma degli effetti degli investimenti fatti, in percentuale. */
+  customersPct: number;
+  variableCostPct: number;
+  fixedCostsPct: number;
+  /** Investimenti fatti: "full" è false se la domanda è stata sbagliata (effetto dimezzato). */
+  investments: Array<{ id: string; full: boolean; cost: number }>;
+}
+
+/** L'investimento del turno: già pagato, con la domanda aperta oppure già chiusa. */
+export interface InvestPending {
+  businessId: string;
+  investmentId: string;
+  cost: number;
+  question: AskedQuestion;
+  questionShownMs: number;
+  /** Momento in cui la domanda scade da sola (vale come risposta non data). */
+  deadlineMs: number;
+  /** null finché la domanda è aperta. */
+  answer: Answer | null;
+}
 
 /** Decisione in sospeso di una pedina nel turno corrente. */
 export type Pending =
@@ -342,7 +418,10 @@ export interface AuctionState {
 /** I numeri di un'attività in un giro, con gli eventi di mercato già applicati. */
 export interface BusinessFigures {
   customers: number;
+  /** Prezzo pagato da un cliente, con lo scalino scelto dal proprietario (può avere i centesimi). */
   servicePrice: number;
+  /** Scalino di prezzo in vigore (0 = listino). */
+  priceLevel: number;
   /** Costo variabile per cliente (valore di listino). */
   variableCost: number;
   /** clienti × prezzo. */
@@ -417,6 +496,10 @@ export type Outcome =
     }
   /** Operazione in banca: amount > 0 prestito, amount < 0 rimborso. */
   | { type: 'banca'; amount: number }
+  /** Il proprietario ha cambiato lo scalino di prezzo di una sua attività. */
+  | { type: 'prezzo'; businessId: string; level: number }
+  /** Investimento fatto prima del lancio: "correct" decide se l'effetto è pieno o dimezzato. */
+  | { type: 'investimento'; businessId: string; investmentId: string; cost: number; answered: boolean; correct: boolean }
   | { type: 'sosta' };
 
 export interface TurnInfo {
@@ -445,7 +528,7 @@ export interface AnswerRecord {
 
 /**
  * Fasi di un turno:
- * lancio (banca, poi i dadi; allo scadere partono da soli) -> movimento (animazione di dado
+ * lancio (gestione: banca, prezzi, un investimento; poi i dadi, che allo scadere partono da soli) -> movimento (animazione di dado
  * e pedine, conto del Via) -> decisione (timer) -> asta (se qualcuno è arrivato su un'attività
  * libera) -> raffica (quiz di chi ha vinto) -> riepilogo.
  */
@@ -475,6 +558,13 @@ export interface GameState {
   preRoll: Record<SeatId, Outcome[]>;
   /** Aste del turno o del round in corso, con il loro esito (null se non ce ne sono). */
   auction: AuctionState | null;
+  /** Prezzi e investimenti scelti dai proprietari, per attività. */
+  shops: Record<string, ShopState>;
+  /**
+   * L'investimento fatto in questo turno (Squadre) o round (Individuale) da ogni pedina: uno al massimo.
+   * In Individuale una domanda ancora aperta resta anche nel round successivo, fino alla sua scadenza.
+   */
+  investing: Record<SeatId, InvestPending>;
   decks: { chance: string[]; supplier: string[]; events: string[]; rapid: string[] };
   clock: {
     /** Tempo di gioco trascorso, pause escluse. */
@@ -501,6 +591,15 @@ export type Action =
   | { type: 'ANSWER'; at: number; seatId: SeatId; choice: number }
   /** Banca, sempre aperta nel proprio turno: amount > 0 prestito, amount < 0 rimborso. */
   | { type: 'BANK'; at: number; seatId: SeatId; amount: number }
+  /**
+   * Gestione: il proprietario sceglie lo scalino di prezzo di una sua attività.
+   * In Squadre si fa prima del lancio, nel proprio turno; in Individuale in qualsiasi momento,
+   * dal proprio telefono, senza fermare gli altri.
+   */
+  | { type: 'SET_PRICE'; at: number; seatId: SeatId; businessId: string; level: number }
+  /** Gestione: si paga un investimento e arriva la sua domanda. Uno per turno (o per round). */
+  | { type: 'INVEST'; at: number; seatId: SeatId; businessId: string; investmentId: string }
+  | { type: 'INVEST_ANSWER'; at: number; seatId: SeatId; choice: number }
   /** Offerta all'asta. Al rialzo deve superare l'offerta più alta; in busta chiusa è una sola. */
   | { type: 'BID'; at: number; seatId: SeatId; businessId: string; amount: number }
   /** Busta chiusa: la pedina rinuncia a fare offerte in questo round. */

@@ -8,9 +8,10 @@ export const LIVELLO_1: FeatureFlags = {
   // Attività libere all'asta, e quiz a raffica sul prezzo per chi vince.
   auction: true,
   rapidQuiz: true,
-  ownerPricing: false,
+  // Gestione prima del lancio: prezzo scelto dal proprietario e investimenti con domanda.
+  ownerPricing: true,
+  investments: true,
   employees: false,
-  upgrades: false,
   vat: false,
   undeclaredWork: false,
   taxPool: false,
@@ -49,6 +50,14 @@ const COMUNI = {
   // Quiz a raffica: -5% sul prezzo per ogni risposta giusta, +5% per ogni sbagliata, al massimo 25%.
   rapidStepPct: 5,
   rapidMaxPct: 25,
+  // Prezzi: 5 scalini (da -20% a +20% sul listino). Ogni scalino sposta il 15% dei clienti,
+  // meno i punti qualità dell'attività.
+  priceLevels: 2,
+  priceStepPct: 10,
+  priceCustomersPct: 15,
+  // Investimenti: costo arrotondato ai 100 €; chi sbaglia la domanda ottiene metà dell'effetto.
+  investStep: 100,
+  investWrongPct: 50,
   // Imprevisto: domanda difficile. Giusta: premio. Sbagliata o non data: penale.
   chanceBonus: 500,
   chanceMalus: 300,
@@ -63,6 +72,9 @@ export function regoleDefault(mode: Mode): Rules {
       ...COMUNI,
       mode,
       diceCount: 2,
+      // Il timer chiude a fine round: con la gestione (prezzi, investimenti) un round può durare
+      // 6-7 minuti, quindi qui scatta 2 minuti prima per restare sotto i 50.
+      maxMinutes: 43,
       maxLaps: 3,
       decisionSeconds: 45,
       turnSeconds: 60,
@@ -118,6 +130,12 @@ export interface StimaTempi {
   busta: [number, number];
   /** Quiz a raffica: secondi per ogni risposta. */
   raffica: [number, number];
+  /** Probabilità che chi possiede un'attività faccia gestione nel suo turno (0-1). */
+  gestione: number;
+  /** Secondi per scegliere un nuovo prezzo. */
+  prezzo: [number, number];
+  /** Secondi per scegliere un investimento (la domanda che segue usa i tempi di "domanda"). */
+  investimento: [number, number];
 }
 
 export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
@@ -136,6 +154,10 @@ export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
     busta: [8, 18],
     // Alla LIM la squadra legge ad alta voce e si consulta: più lenta di chi gioca da solo.
     raffica: [4, 9],
+    // Gestione: una squadra su quattro, quando ha un'attività, cambia un prezzo o investe.
+    gestione: 0.25,
+    prezzo: [8, 20],
+    investimento: [10, 25],
   },
   individuale: {
     cambioTurno: 0,
@@ -150,6 +172,10 @@ export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
     rilancio: [2, 5],
     busta: [8, 18],
     raffica: [3, 8],
+    // Dal telefono, mentre il round va avanti: non allunga la partita.
+    gestione: 0.3,
+    prezzo: [5, 15],
+    investimento: [8, 20],
   },
 };
 

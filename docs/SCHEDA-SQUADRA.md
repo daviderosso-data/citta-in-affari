@@ -24,6 +24,21 @@ Utile per giro = incasso - costi variabili - costi fissi.
 
 ---
 
+## Prezzi e investimenti
+
+Compilate una riga ogni volta che cambiate un prezzo o fate un investimento (pulsante Gestione).
+
+| Attività | Che cosa abbiamo fatto (nuovo prezzo o investimento) | Costo | Utile per giro prima | Utile per giro dopo |
+|---|---|---:|---:|---:|
+| | | € | € | € |
+| | | € | € | € |
+| | | € | € | € |
+| | | € | € | € |
+
+Un investimento si ripaga in: costo ÷ (utile dopo - utile prima) giri.
+
+---
+
 ## Il conto del giro
 
 Compilate una colonna ogni volta che passate dal Via. **Prima fate il calcolo voi, poi controllate sullo schermo.**
@@ -81,4 +96,6 @@ Fate una crocetta per ogni domanda.
 1. Quale attività ci ha reso di più? Perché?
 2. Quanti interessi abbiamo pagato in tutto? Il prestito ci è convenuto?
 3. Quale calcolo abbiamo sbagliato più spesso?
-4. Che cosa faremmo di diverso nella prossima partita?
+4. Abbiamo alzato o abbassato un prezzo? Che cosa è successo ai clienti e all'utile?
+5. Il nostro investimento si è ripagato prima della fine della partita?
+6. Che cosa faremmo di diverso nella prossima partita?

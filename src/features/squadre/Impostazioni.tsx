@@ -18,6 +18,13 @@ const COME_SI_COMPRA: Array<{ id: Acquisto; nome: string }> = [
   { id: 'pieno', nome: 'Prezzo pieno' },
 ];
 
+type Gestione = 'tutto' | 'prezzi' | 'niente';
+const QUALE_GESTIONE: Array<{ id: Gestione; nome: string }> = [
+  { id: 'tutto', nome: 'Prezzi e investimenti' },
+  { id: 'prezzi', nome: 'Solo prezzi' },
+  { id: 'niente', nome: 'Spenta' },
+];
+
 /** "90" diventa "1 min 30 s": il tempo dopo il quale i dadi partono da soli. */
 function durata(secondi: number): string {
   const min = Math.floor(secondi / 60);
@@ -44,6 +51,14 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
       ...r,
       purchaseQuestions: scelta === 'domanda',
       features: { ...r.features, auction: scelta === 'asta', rapidQuiz: scelta === 'asta' },
+    }));
+
+  // Gestione delle attività prima del lancio: prezzo scelto dal proprietario e investimenti.
+  const qualeGestione: Gestione = regole.features.investments ? 'tutto' : regole.features.ownerPricing ? 'prezzi' : 'niente';
+  const scegliGestione = (scelta: Gestione) =>
+    setRegole((r) => ({
+      ...r,
+      features: { ...r.features, ownerPricing: scelta !== 'niente', investments: scelta === 'tutto' },
     }));
 
   const avvia = () => {
@@ -124,7 +139,8 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
             min={10}
             max={60}
             passo={5}
-            onCambia={(n) => regola('maxMinutes', n)}
+            // Il valore di partenza (43) non è un multiplo di 5: i pulsanti tornano sui multipli.
+            onCambia={(n) => regola('maxMinutes', n > regole.maxMinutes ? Math.floor(n / 5) * 5 : Math.ceil(n / 5) * 5)}
             etichetta="Durata massima in minuti"
             mostra={(n) => `${n} minuti`}
           />
@@ -205,6 +221,22 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
             />
           </div>
         )}
+        <div className="regola">
+          <span>Gestione attività</span>
+          <div className="quante quante-strette" role="group" aria-label="Che cosa possono gestire i proprietari">
+            {QUALE_GESTIONE.map((scelta) => (
+              <button
+                key={scelta.id}
+                type="button"
+                className={qualeGestione === scelta.id ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                aria-pressed={qualeGestione === scelta.id}
+                onClick={() => scegliGestione(scelta.id)}
+              >
+                {scelta.nome}
+              </button>
+            ))}
+          </div>
+        </div>
         <button type="button" className="pulsante primario enorme" onClick={avvia}>
           Avvia la partita
         </button>

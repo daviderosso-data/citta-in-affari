@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { businessById, ownerOf } from '../game';
+import { businessById, effectiveReceipt, ownerOf } from '../game';
 import type { Content, GameState, SeatId, TileKind } from '../game';
 import { euro } from '../lib/formato';
 import { Forma, identita } from './identita';
@@ -76,7 +76,7 @@ export function Tabellone({
                 {owner ? (
                   <>
                     <span className="casella-proprietario">{owner.name}</span>
-                    <span>Paghi {euro(b.receipt)}</span>
+                    <span>Paghi {euro(effectiveReceipt(state, content, b))}</span>
                   </>
                 ) : (
                   <span className="casella-prezzo">{euro(b.price)}</span>

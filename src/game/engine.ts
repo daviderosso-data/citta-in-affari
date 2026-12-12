@@ -14,6 +14,7 @@ import type {
   EventEffect,
   FlowKind,
   GameState,
+  Investment,
   MarketEvent,
   Pending,
   Question,
@@ -22,6 +23,7 @@ import type {
   SeatId,
   SeatInit,
   SeatState,
+  ShopState,
   TaxLine,
   TurnInfo,
   ViaBreakdown,
@@ -38,6 +40,7 @@ const FLOW_KINDS: FlowKind[] = [
   'scontrinoPagato',
   'scontrinoIncassato',
   'acquisto',
+  'investimento',
   'prestito',
   'rimborso',
   'imprevisto',
@@ -63,6 +66,8 @@ export function createGame(rules: Rules, seats: SeatInit[], content: Content, se
     sharedQuestions: {},
     preRoll: {},
     auction: null,
+    shops: {},
+    investing: {},
     decks: { chance: [], supplier: [], events: [], rapid: [] },
     clock: { elapsedMs: 0, lastAt: at, paused: false },
     turnDeadlineMs: null,
@@ -97,6 +102,8 @@ function newSeat(init: SeatInit, index: number, rules: Rules): SeatState {
     asked: 0,
     rapidAsked: 0,
     rapidCorrect: 0,
+    investAsked: 0,
+    investCorrect: 0,
     netWorthByLap: [],
   };
 }
@@ -146,20 +153,70 @@ function withPct(amount: number, pct: number): number {
   return Math.round((amount * (100 + pct)) / 100);
 }
 
+const NESSUNA_SCELTA: ShopState = {
+  priceLevel: 0,
+  quality: 0,
+  customersPct: 0,
+  variableCostPct: 0,
+  fixedCostsPct: 0,
+  investments: [],
+};
+
+/** Prezzo e investimenti scelti dal proprietario per un'attività (valori neutri se non ha toccato niente). */
+export function shopOf(s: GameState, businessId: string): ShopState {
+  return s.shops[businessId] ?? NESSUNA_SCELTA;
+}
+
 /**
- * I numeri di un'attività per il giro in corso, con l'evento di mercato applicato.
+ * Sensibilità al prezzo: la percentuale di clienti che si sposta a ogni scalino di prezzo.
+ * Parte dal valore delle regole e scende con i punti qualità (sale con gli investimenti in quantità).
+ */
+export function priceSensitivityPct(rules: Rules, shop: ShopState): number {
+  return Math.max(0, Math.min(100, rules.priceCustomersPct - shop.quality));
+}
+
+/** Prezzo pagato da un cliente a un certo scalino (arrotondato al centesimo). */
+export function servicePriceAt(rules: Rules, b: Business, level: number): number {
+  return Math.round(b.servicePrice * (100 + level * rules.priceStepPct)) / 100;
+}
+
+/** Costo di un investimento in una certa attività: una quota del prezzo di listino, arrotondata. */
+export function investmentCost(rules: Rules, b: Business, inv: Investment): number {
+  const step = rules.investStep;
+  return Math.max(step, Math.round((b.price * inv.costPct) / 100 / step) * step);
+}
+
+/**
+ * I numeri di un'attività per il giro in corso, con l'evento di mercato applicato e con
+ * le scelte del proprietario (scalino di prezzo, investimenti). Le percentuali si sommano.
  * Incasso = clienti × prezzo. Utile = incasso - costi variabili - costi fissi.
  * "supplierPct" è lo sconto del fornitore del proprietario sui costi variabili (0 = nessuno).
+ * "priceLevel" serve all'interfaccia per mostrare che cosa succederebbe con un altro prezzo.
  */
-export function businessFigures(s: GameState, content: Content, b: Business, supplierPct = 0): BusinessFigures {
+export function businessFigures(
+  s: GameState,
+  content: Content,
+  b: Business,
+  supplierPct = 0,
+  priceLevel?: number,
+): BusinessFigures {
   const ev = activeEvent(s, content);
-  const customers = Math.max(0, withPct(b.customers, eventPct(ev, 'clienti', b)));
-  const revenue = customers * b.servicePrice;
-  const variableCosts = Math.max(0, withPct(customers * b.variableCost, eventPct(ev, 'costiVariabili', b) - supplierPct));
-  const fixedCosts = withPct(b.fixedCosts, eventPct(ev, 'costiFissi', b));
+  const shop = shopOf(s, b.id);
+  const level = priceLevel ?? shop.priceLevel;
+  // Prezzo più alto, meno clienti; prezzo più basso, più clienti.
+  const pricePct = -level * priceSensitivityPct(s.rules, shop);
+  const customers = Math.max(0, withPct(b.customers, eventPct(ev, 'clienti', b) + shop.customersPct + pricePct));
+  const servicePrice = servicePriceAt(s.rules, b, level);
+  const revenue = Math.round(customers * servicePrice);
+  const variableCosts = Math.max(
+    0,
+    withPct(customers * b.variableCost, eventPct(ev, 'costiVariabili', b) - supplierPct + shop.variableCostPct),
+  );
+  const fixedCosts = Math.max(0, withPct(b.fixedCosts, eventPct(ev, 'costiFissi', b) + shop.fixedCostsPct));
   return {
     customers,
-    servicePrice: b.servicePrice,
+    servicePrice,
+    priceLevel: level,
     variableCost: b.variableCost,
     revenue,
     variableCosts,
@@ -201,8 +258,10 @@ export function taxesOn(s: GameState, content: Content, profit: number): { lines
   return { lines, taxes: lines.reduce((sum, l) => sum + l.tax, 0) };
 }
 
+/** Lo scontrino pagato da chi capita sull'attività: segue l'evento e il prezzo scelto dal proprietario. */
 export function effectiveReceipt(s: GameState, content: Content, b: Business): number {
-  return withPct(b.receipt, eventPct(activeEvent(s, content), 'scontrini', b));
+  const pricePct = shopOf(s, b.id).priceLevel * s.rules.priceStepPct;
+  return Math.max(0, withPct(b.receipt, eventPct(activeEvent(s, content), 'scontrini', b) + pricePct));
 }
 
 export function effectiveLoanPct(s: GameState, content: Content): number {
@@ -311,10 +370,12 @@ function startTurn(s: GameState): void {
   s.turns = {};
   s.preRoll = {};
   s.auction = null;
+  // Nuovo turno, nuovo investimento possibile. Resta solo una domanda ancora aperta (Individuale).
+  for (const [id, p] of Object.entries(s.investing)) if (p.answer !== null) delete s.investing[id];
   s.sharedQuestions = {};
   s.decisionStartMs = null;
   s.decisionDeadlineMs = null;
-  // Prima del lancio c'è tempo per la banca; poi i dadi partono da soli.
+  // Prima del lancio c'è tempo per la gestione (banca, prezzi, un investimento); poi i dadi partono da soli.
   s.turnDeadlineMs = s.rules.turnSeconds > 0 ? s.clock.elapsedMs + s.rules.turnSeconds * 1000 : null;
   s.phase = 'lancio';
 }
@@ -326,6 +387,7 @@ function finish(s: GameState, reason: GameState['endReason']): void {
   s.turns = {};
   s.preRoll = {};
   s.auction = null;
+  s.investing = {};
   s.sharedQuestions = {};
   s.turnDeadlineMs = null;
   s.decisionStartMs = null;
@@ -856,9 +918,149 @@ function cancelAuction(s: GameState): void {
   settleAuction(s);
 }
 
+// ───────────────────────── Gestione: prezzi e investimenti ─────────────────────────
+
+/**
+ * Chi può fare gestione adesso, e solo sulle proprie attività.
+ * Squadre (uno schermo solo): la squadra di turno, prima del lancio.
+ * Individuale (un telefono a testa): chiunque, in qualsiasi momento, senza fermare il round.
+ */
+function manager(s: GameState, seatId: SeatId, businessId: string): SeatState | null {
+  if (s.phase === 'finita' || !s.active.includes(seatId)) return null;
+  if (sequential(s) && s.phase !== 'lancio') return null;
+  const seat = seatById(s, seatId);
+  return seat && seat.businesses.includes(businessId) ? seat : null;
+}
+
+/** Turni in sequenza su uno schermo solo: la gestione fa parte del turno e ferma i dadi. */
+function sequential(s: GameState): boolean {
+  return s.rules.mode === 'squadre';
+}
+
+function ensureShop(s: GameState, businessId: string): ShopState {
+  if (!s.shops[businessId]) s.shops[businessId] = { ...NESSUNA_SCELTA, investments: [] };
+  return s.shops[businessId];
+}
+
+/** C'è una domanda d'investimento ancora aperta? (Finché è aperta non si tirano i dadi.) */
+function investmentOpen(s: GameState, seatId?: SeatId): boolean {
+  return Object.entries(s.investing).some(([id, p]) => p.answer === null && (seatId === undefined || id === seatId));
+}
+
+/** Aggiunge una voce al riepilogo della pedina: a quello del turno in corso, o a quello del prossimo lancio. */
+function note(s: GameState, seatId: SeatId, outcome: GameState['preRoll'][SeatId][number]): void {
+  const turn = s.turns[seatId];
+  if (turn) turn.outcomes.push(outcome);
+  else s.preRoll[seatId] = [...(s.preRoll[seatId] ?? []), outcome];
+}
+
+/** Il proprietario sceglie lo scalino di prezzo: vale dal prossimo conto del Via e per gli scontrini. */
+function setPrice(s: GameState, seatId: SeatId, businessId: string, level: number): boolean {
+  if (!s.rules.features.ownerPricing || !manager(s, seatId, businessId) || investmentOpen(s, seatId)) return false;
+  if (!Number.isInteger(level) || Math.abs(level) > s.rules.priceLevels) return false;
+  const shop = ensureShop(s, businessId);
+  if (shop.priceLevel === level) return false;
+  shop.priceLevel = level;
+  // Nel riepilogo resta solo l'ultima scelta fatta per ogni attività.
+  const altra = (o: GameState['preRoll'][SeatId][number]) => !(o.type === 'prezzo' && o.businessId === businessId);
+  if (s.preRoll[seatId]) s.preRoll[seatId] = s.preRoll[seatId].filter(altra);
+  const turn = s.turns[seatId];
+  if (turn) turn.outcomes = turn.outcomes.filter(altra);
+  note(s, seatId, { type: 'prezzo', businessId, level });
+  return true;
+}
+
+/**
+ * Investimento: si paga subito e arriva una domanda di calcolo su quell'investimento.
+ * Uno per turno, e ogni investimento una volta sola per attività.
+ */
+function invest(s: GameState, content: Content, seatId: SeatId, businessId: string, investmentId: string): boolean {
+  const seat = manager(s, seatId, businessId);
+  if (!s.rules.features.investments || !seat || s.investing[seatId]) return false;
+  const inv = content.investments.find((x) => x.id === investmentId);
+  if (!inv || shopOf(s, businessId).investments.some((x) => x.id === investmentId)) return false;
+  const b = businessById(content, businessId);
+  const cost = investmentCost(s.rules, b, inv);
+  // Servono i contanti: chi non li ha passa prima dalla banca.
+  if (seat.cash < cost) return false;
+  const list = content.investmentQuestions(inv, b, cost);
+  if (list.length === 0) return false;
+  const now = s.clock.elapsedMs;
+  moveCash(seat, -cost, 'investimento');
+  s.investing[seatId] = {
+    businessId,
+    investmentId,
+    cost,
+    question: askQuestion(s, list[randInt(s, list.length)]),
+    questionShownMs: now,
+    deadlineMs: now + s.rules.decisionSeconds * 1000,
+    answer: null,
+  };
+  // La domanda ha il suo tempo: in Squadre i dadi non partono da soli prima che sia finito.
+  if (sequential(s) && s.turnDeadlineMs !== null) s.turnDeadlineMs = Math.max(s.turnDeadlineMs, s.investing[seatId].deadlineMs);
+  return true;
+}
+
+/** Chiude la domanda dell'investimento: effetto pieno se giusta, ridotto se sbagliata o non data. */
+function settleInvestment(s: GameState, content: Content, seatId: SeatId, choice: number | null): void {
+  const p = s.investing[seatId];
+  const seat = seatById(s, seatId);
+  const inv = p ? content.investments.find((x) => x.id === p.investmentId) : undefined;
+  if (!p || !seat || !inv || p.answer !== null) return;
+  const correct = choice !== null && choice === p.question.correct;
+  p.answer = { choice, correct, ms: s.clock.elapsedMs - p.questionShownMs };
+  const part = (n: number) => (correct ? n : Math.trunc((n * s.rules.investWrongPct) / 100));
+  const shop = ensureShop(s, p.businessId);
+  shop.quality += part(inv.quality);
+  shop.customersPct += part(inv.customersPct);
+  shop.variableCostPct += part(inv.variableCostPct);
+  shop.fixedCostsPct += part(inv.fixedCostsPct);
+  shop.investments.push({ id: inv.id, full: correct, cost: p.cost });
+  // Come per il quiz a raffica: la risposta decide l'effetto, non dà punti ragionamento.
+  seat.investAsked += 1;
+  if (correct) seat.investCorrect += 1;
+  s.answers.push({
+    seatId,
+    round: s.round,
+    source: 'investimento',
+    questionId: p.question.id,
+    topic: p.question.topic,
+    answered: choice !== null,
+    correct,
+    ms: p.answer.ms,
+  });
+  note(s, seatId, {
+    type: 'investimento',
+    businessId: p.businessId,
+    investmentId: inv.id,
+    cost: p.cost,
+    answered: choice !== null,
+    correct,
+  });
+}
+
+function investAnswer(s: GameState, content: Content, seatId: SeatId, choice: number): boolean {
+  const p = s.investing[seatId];
+  if (!p || p.answer !== null || !validChoice(p.question, choice)) return false;
+  // Una risposta arrivata a tempo scaduto vale come non data.
+  settleInvestment(s, content, seatId, s.clock.elapsedMs > p.deadlineMs ? null : choice);
+  return true;
+}
+
+/**
+ * Chiude le domande d'investimento rimaste aperte: valgono come non risposte.
+ * "all" = tutte (tempo del turno scaduto, turno saltato); altrimenti solo quelle già scadute.
+ */
+function closeInvestments(s: GameState, content: Content, all: boolean): void {
+  for (const [id, p] of Object.entries(s.investing)) {
+    if (p.answer === null && (all || s.clock.elapsedMs >= p.deadlineMs)) settleInvestment(s, content, id, null);
+  }
+}
+
 // ───────────────────────── Avanzamento ─────────────────────────
 
 function advance(s: GameState, content: Content): void {
+  closeInvestments(s, content, sequential(s));
   if (s.rules.mode === 'squadre' && s.turnIndex + 1 < s.seats.length) {
     s.turnIndex += 1;
     startTurn(s);
@@ -902,7 +1104,7 @@ export function reduce(state: GameState, action: Action, content: Content): Game
 
 /** Come ROLL, ma con i dadi decisi da chi chiama. Serve ai test e alla simulazione guidata. */
 export function rollWith(state: GameState, content: Content, dice: Record<SeatId, number[]>, at: number): GameState {
-  if (state.phase !== 'lancio' || state.clock.paused) return state;
+  if (state.phase !== 'lancio' || state.clock.paused || (sequential(state) && investmentOpen(state))) return state;
   const s = structuredClone(state);
   tick(s, at);
   doRoll(s, content, dice);
@@ -926,9 +1128,16 @@ function apply(s: GameState, a: Action, content: Content): boolean {
 
   switch (a.type) {
     case 'ROLL':
-      if (s.phase !== 'lancio') return false;
+      // In Squadre, con una domanda d'investimento aperta prima si risponde, poi si tira.
+      if (s.phase !== 'lancio' || (sequential(s) && investmentOpen(s))) return false;
       rollDice(s, content, false);
       return true;
+    case 'SET_PRICE':
+      return setPrice(s, a.seatId, a.businessId, a.level);
+    case 'INVEST':
+      return invest(s, content, a.seatId, a.businessId, a.investmentId);
+    case 'INVEST_ANSWER':
+      return investAnswer(s, content, a.seatId, a.choice);
     case 'ARRIVE':
       if (s.phase !== 'movimento') return false;
       arrive(s, content);
@@ -951,8 +1160,13 @@ function apply(s: GameState, a: Action, content: Content): boolean {
       return rapidAnswer(s, content, a.seatId, a.choice);
     case 'TIMEOUT':
       if (s.phase === 'lancio') {
+        // Una domanda d'investimento scaduta si chiude da sola (vale come non risposta).
+        const open = Object.values(s.investing).filter((p) => p.answer === null).length;
+        closeInvestments(s, content, false);
+        const closed = Object.values(s.investing).filter((p) => p.answer === null).length < open;
         // Tempo scaduto prima del lancio: i dadi partono da soli.
-        if (s.turnDeadlineMs === null || s.clock.elapsedMs < s.turnDeadlineMs) return false;
+        if (s.turnDeadlineMs === null || s.clock.elapsedMs < s.turnDeadlineMs) return closed;
+        closeInvestments(s, content, sequential(s));
         rollDice(s, content, true);
         return true;
       }
@@ -1101,8 +1315,6 @@ function bank(s: GameState, seatId: SeatId, amount: number): boolean {
     moveCash(seat, -repay, 'rimborso');
   }
   const outcome = { type: 'banca' as const, amount };
-  const turn = s.turns[seatId];
-  if (turn) turn.outcomes.push(outcome);
-  else s.preRoll[seatId] = [...(s.preRoll[seatId] ?? []), outcome];
+  note(s, seatId, outcome);
   return true;
 }

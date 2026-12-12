@@ -46,6 +46,9 @@ describe('simulazione di partite complete con mosse casuali', () => {
         [{ purchaseQuestions: false }, {}],
         [{ startingCash: 1000, salary: 0 }, { buyProb: 1 }], // tutti poveri: prestiti obbligatori
         [{ decisionSeconds: 5 }, {}], // quasi tutti fuori tempo
+        [{ features: { ...regoleDefault(mode).features, ownerPricing: false } }, {}], // solo investimenti
+        [{ features: { ...regoleDefault(mode).features, investments: false } }, {}], // solo prezzi
+        [{ priceLevels: 4, priceCustomersPct: 30, investWrongPct: 0 }, { skill: 0.2 }], // prezzi estremi
         [{ turnSeconds: 5 }, {}], // i dadi partono sempre da soli
         [{ turnSeconds: 0 }, {}], // nessun limite prima del lancio
         [{ chanceMalus: 4000, startingCash: 3000 }, { skill: 0 }], // penali pesanti: prestiti obbligatori
@@ -76,7 +79,7 @@ describe('durata stimata con i parametri di default', () => {
   const PARTITE = 120;
 
   for (const mode of ['squadre', 'individuale'] as Mode[]) {
-    it(`${mode} al completo: in media sotto i 45 minuti, mai oltre i 50`, () => {
+    it(`${mode} al completo: in media sotto i 45 minuti, mai oltre i 50`, { timeout: 30_000 }, () => {
       const minuti: number[] = [];
       for (let seed = 1; seed <= PARTITE; seed++) {
         minuti.push(partita(mode, MAX_PEDINE[mode], seed * 31 + 5).minutes);
@@ -88,11 +91,11 @@ describe('durata stimata con i parametri di default', () => {
       expect(media).toBeGreaterThan(20);
     });
 
-    it(`${mode}: anche senza limite di giri il timer chiude entro i 50 minuti`, () => {
+    it(`${mode}: anche senza limite di giri il timer chiude entro i 50 minuti`, { timeout: 30_000 }, () => {
       for (let seed = 1; seed <= 40; seed++) {
         const res = partita(mode, MAX_PEDINE[mode], seed * 13 + 1, { maxLaps: 999 });
         expect(res.state.endReason).toBe('tempo');
-        expect(res.minutes).toBeGreaterThanOrEqual(45);
+        expect(res.minutes).toBeGreaterThanOrEqual(regoleDefault(mode).maxMinutes);
         expect(res.minutes).toBeLessThan(50);
       }
     });
@@ -111,6 +114,10 @@ describe('durata stimata con i parametri di default', () => {
         bancaPrimaDelLancio: 0.5,
         rilancio: [rules.auctionSeconds * 0.6, rules.auctionSeconds * 0.9] as [number, number],
         busta: [rules.auctionSeconds * 0.8, rules.auctionSeconds * 1.2] as [number, number],
+        // Quasi tutti fanno gestione, e ci mettono tanto.
+        gestione: 0.6,
+        prezzo: [15, 30] as [number, number],
+        investimento: [20, 35] as [number, number],
         riepilogo: 10,
         via: 60,
       };

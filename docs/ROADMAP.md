@@ -13,7 +13,7 @@ Ogni sotto-tappa segue il metodo di sempre: prima motore e test, poi simulazione
 | **b2** ✅ fatta. Nuovo modello economico e conto del Via | Ogni attività ha clienti per giro, prezzo del servizio, costo variabile per cliente e costi fissi. Conto del Via completo (incassi, costi variabili, costi fissi, investimenti, perdite, tasse) per tutte le attività. Tasse progressive a scaglioni fino al 43%. Al Via nessun timer e nessun avanzamento automatico. Grafico del punto di pareggio sulla scheda dell'attività. | 7, 4c |
 | **b3** ✅ fatta. Nuovo tabellone e nuovo turno | Imprevisti nei 4 angoli, via banche e domande bonus, 4 attività nuove (16 in tutto). Imprevisto = domanda difficile con bonus o malus. Fornitore = risposta giusta abbassa i costi variabili di tutte le attività del 10, 20 o 30%. Banca sempre disponibile nel proprio turno. Durata massima del turno scelta dal docente: allo scadere i dadi partono da soli. | 2, 3, 4, 8 |
 | **b4** ✅ fatta. Asta e quiz a raffica | Un'attività libera non si compra più direttamente: parte un'asta. Chi vince risponde a domande una dopo l'altra per un tempo scelto dal docente (30-60 secondi): ogni risposta giusta -5% sul prezzo, ogni sbagliata +5%. | 5, 6 |
-| **b5** Investimenti e prezzi | Investimenti nelle proprie attività, presentati come quiz. Prezzo dei servizi scelto dal proprietario, con clienti che reagiscono a prezzo, qualità e quantità. | 4a, 4b |
+| **b5** ✅ fatta. Investimenti e prezzi | Investimenti nelle proprie attività, presentati come quiz. Prezzo dei servizi scelto dal proprietario, con clienti che reagiscono a prezzo, qualità e quantità. | 4a, 4b |
 | **c, d, e** | Come prima, ma sulle regole nuove: i preset del docente comprendono i nuovi parametri; in Individuale asta, quiz e gestione avvengono sui telefoni. | |
 | **f** Grafica | Illustrazioni create con Gemini (attività, carte, pedine) e poi 3D. Le illustrazioni delle attività si possono anticipare dopo la b3, quando il tabellone è definitivo: farle prima vorrebbe dire rifarle. | 1 |
 | **g** | Deploy completo, come prima. | |
@@ -44,6 +44,8 @@ Oggi un turno a Squadre dura in media circa 30 secondi e in 45 minuti si fanno 5
 
 **Misura dopo la tappa b4** (200 partite simulate). Ogni asta con quiz a raffica da 30 secondi costa circa un minuto. A Squadre, con 4 giri, la partita arriva a 45,8 minuti di media (massimo 49,9) e finisce quasi sempre per tempo: i giri massimi di default sono scesi a **3 in Squadre** (37,4 minuti di media, massimo 45,1; 13 attività vendute su 16, pagate in media il 73% del listino; a squadra 2-3 domande "lunghe" e 14 risposte nel quiz a raffica) e a **6 in Individuale** (42,3 minuti, massimo 46,2; tutte le 16 attività vendute). Con il quiz da 60 secondi a Squadre si sale a 41,3 minuti. Con 3 giri l'ultima squadra passa dal Via solo 2 volte: per la tappa b5 (investimenti e prezzi, che mostrano i loro effetti al Via) resta aperta la scelta fra partita breve e partita su due lezioni.
 
+**Misura dopo la tappa b5** (200 partite simulate). A Squadre la gestione si fa alla LIM prima del lancio e costa tempo: un cambio di prezzo 10-20 secondi, un investimento con la sua domanda 30-60 secondi. Se una squadra su quattro fa gestione nel suo turno, la partita da 3 giri passa da 37,4 a **41,3 minuti di media (massimo 47,4)**, con circa un investimento e 3 prezzi cambiati a partita per squadra. Il timer di default è sceso a **43 minuti** perché, chiudendo a fine round, con 45 qualche partita superava i 50; se quasi tutte le squadre fanno gestione a ogni turno la media sale a 45 minuti (massimo 49,5) e la partita finisce per tempo più che per giri. In Individuale la gestione si fa dal telefono mentre il round va avanti e non allunga la partita: **42,1 minuti** (massimo 46,0), 5 investimenti a testa. Resta vero che con 3 giri un investimento fatto tardi non fa in tempo a ripagarsi: da verificare in classe se serve la partita su due lezioni.
+
 Ogni sotto-tappa aggiorna la simulazione (`npm run simula`) con i nuovi tempi, prima di disegnare le schermate. Se i giri restano pochi, le leve sono:
 
 - asta e quiz corti (20-30 secondi), tetto al turno di 2 minuti;
@@ -56,7 +58,7 @@ Ogni sotto-tappa aggiorna la simulazione (`npm run simula`) con i nuovi tempi, p
 - Domande difficili per gli Imprevisti (a più passaggi): **scritte 18, da rivedere** (`src/content/domandeImprevisto.ts`).
 - Domande per i Fornitori su tre livelli di difficoltà: **scritte 18, da rivedere** (`src/content/domandeFornitore.ts`).
 - Schede delle 16 attività con clienti, prezzo, costo variabile e costi fissi: **fatte, da rivedere** le 4 nuove (Pasticceria, Centro unghie, Cocktail bar, Profumeria).
-- Catalogo degli investimenti, con le varianti per tipo di attività.
+- Catalogo degli investimenti: **scritti 6, da rivedere** (`src/content/investimenti.ts`), uguali per tutte le attività; le varianti per tipo di attività (per esempio "super parrucchiere" solo per il Salone) sono rimandate. Le domande sono generate dai numeri dell'attività (5 tipi).
 
 ## Livello 2: gestire l'attività
 
@@ -64,7 +66,7 @@ Ogni sotto-tappa aggiorna la simulazione (`npm run simula`) con i nuovi tempi, p
 |---|---|---|
 | Prezzi decisi dai proprietari | `ownerPricing` | **Anticipato alla tappa b5** (vedi sopra) |
 | Dipendenti | `employees` | Assumere aumenta incasso e costi fissi: quando conviene? In parte anticipato come investimento ("super parrucchiere") |
-| Miglioramenti | `upgrades` | **Anticipato alla tappa b5** come investimenti |
+| Miglioramenti | `investments` | **Anticipato alla tappa b5** come investimenti |
 
 ## Livello 3: fisco e contratti
 

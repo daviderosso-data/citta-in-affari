@@ -5,6 +5,7 @@ import { DOMANDE_IMPREVISTO } from './domandeImprevisto';
 import { DOMANDE_FORNITORE } from './domandeFornitore';
 import { domandeAcquisto } from './domandeAcquisto';
 import { DOMANDE_RAFFICA } from './domandeRaffica';
+import { INVESTIMENTI, domandeInvestimento } from './investimenti';
 
 /** Mazzo generico dell'MVP. I mazzi "bar" e "salone" si aggiungeranno qui. */
 export const MAZZO_GENERICO: Content = {
@@ -16,6 +17,8 @@ export const MAZZO_GENERICO: Content = {
   events: EVENTI,
   rapidQuestions: DOMANDE_RAFFICA,
   purchaseQuestions: domandeAcquisto,
+  investments: INVESTIMENTI,
+  investmentQuestions: domandeInvestimento,
 };
 
 export const MAZZI: Record<string, Content> = {

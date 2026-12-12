@@ -449,7 +449,7 @@ ul {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 14px;
   height: 86px;
   padding: 0 22px;
   border-bottom: 3px solid var(--inchiostro);
@@ -463,11 +463,17 @@ ul {
   min-width: 0;
 }
 
+.di-turno > div {
+  min-width: 0;
+}
+
 .di-turno-nome {
   display: block;
   font-size: 30px;
   line-height: 1.1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pannello-luogo {
@@ -941,9 +947,9 @@ ul {
 .pulsante.pulsante-banca {
   flex: none;
   min-height: 64px;
-  padding: 0 22px 0 12px;
-  gap: 12px;
-  font-size: 24px;
+  padding: 0 16px 0 10px;
+  gap: 9px;
+  font-size: 23px;
 }
 
 .pulsante-banca-glifo {
@@ -1168,12 +1174,13 @@ ul {
 }
 
 .conto-tabella {
+  width: 100%;
   background: none;
   border-radius: 0;
 }
 
 .conto-tabella th {
-  padding: 4px 10px 8px;
+  padding: 4px 6px 8px;
   font-size: 17px;
   font-weight: 700;
   color: var(--tenue);
@@ -1181,7 +1188,7 @@ ul {
 }
 
 .conto-tabella td {
-  padding: 8px 10px;
+  padding: 8px 6px;
   font-size: 24px;
   font-weight: 700;
   line-height: 1.15;
@@ -1190,8 +1197,16 @@ ul {
 }
 
 .conto-tabella td .etichetta {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 400;
+  /* Di norma sta su una riga; va a capo solo se la tabella non ci starebbe. */
+  white-space: normal;
+}
+
+/* Il nome può andare a capo: le colonne dei numeri non devono mai uscire dal foglio. */
+.conto-tabella td.sinistra {
+  width: 150px;
+  padding-left: 0;
 }
 
 .conto-nome .etichetta {
@@ -1231,7 +1246,7 @@ ul {
 
 /* Tante attività: righe più strette, pur di restare in una schermata senza scroll */
 .conto-fitto td {
-  padding: 3px 10px;
+  padding: 3px 6px;
   font-size: 20px;
 }
 
@@ -1776,7 +1791,7 @@ input[type='text']:focus {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 74px;
+  min-height: 68px;
   border-top: 2px solid var(--linea);
   font-size: 24px;
   font-weight: 700;
@@ -1792,8 +1807,13 @@ input[type='text']:focus {
 }
 
 .regola .pulsante.scelta {
-  min-height: 72px;
+  min-height: 64px;
   padding: 0 20px;
+}
+
+.regola .pulsante.tondo {
+  min-height: 64px;
+  width: 64px;
 }
 
 .regola .quante {
@@ -1806,6 +1826,7 @@ input[type='text']:focus {
 
 .impostazioni-regole .enorme {
   margin-top: auto;
+  min-height: 96px;
 }
 
 /* ───────────── Schermata finale ───────────── */
@@ -2015,4 +2036,274 @@ td.totale {
   .pulsante:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* ───────────── Gestione: prezzi e investimenti ───────────── */
+
+.dialogo.gestione {
+  width: 1460px;
+  padding: 24px 32px 26px;
+  gap: 16px;
+}
+
+.gestione-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding-bottom: 14px;
+  border-bottom: 3px solid var(--inchiostro);
+}
+
+.gestione-titolo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gestione-attivita {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.gestione-attivita .pulsante.tondo {
+  min-height: 64px;
+  width: 64px;
+  padding-bottom: 6px;
+}
+
+.gestione-nome {
+  width: 330px;
+  text-align: center;
+}
+
+.gestione-nome strong {
+  display: block;
+  font-size: 32px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gestione-cifra {
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gestione-cifra strong {
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.gestione-urgente strong,
+.gestione-urgente .etichetta {
+  color: var(--negativo);
+  font-weight: 700;
+}
+
+.gestione-corpo {
+  display: flex;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.gestione-prezzo,
+.gestione-investimenti {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gestione-prezzo {
+  flex: 0 0 600px;
+}
+
+.gestione-corpo > section:only-child {
+  flex: 1;
+}
+
+.gestione h3 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.gestione-livelli {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gestione-livelli .pulsante {
+  flex-direction: column;
+  gap: 0;
+  min-height: 92px;
+  padding: 4px 2px;
+  line-height: 1.15;
+}
+
+.gestione-livello {
+  font-size: 23px;
+}
+
+.gestione-livello-prezzo {
+  font-size: 19px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.gestione-in-uso {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.gestione-confronto {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gestione-confronto th {
+  padding: 2px 0 4px;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--tenue);
+  text-align: right;
+}
+
+.gestione-confronto td {
+  padding: 6px 0;
+  border-top: 2px solid var(--piazza-scura);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gestione-confronto .sinistra {
+  text-align: left;
+}
+
+.gestione-confronto td:nth-child(2) {
+  width: 150px;
+}
+
+.gestione-confronto .gestione-nuovo {
+  width: 170px;
+  font-weight: 700;
+}
+
+.gestione-confronto tr:last-child td {
+  border-top: 3px solid var(--inchiostro);
+  font-weight: 700;
+}
+
+.gestione-regola,
+.gestione-nota {
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--tenue);
+}
+
+.gestione-regola strong {
+  color: var(--inchiostro);
+}
+
+.gestione-nota {
+  min-height: 3.75em;
+}
+
+.gestione-prezzo > .pulsante.primario,
+.gestione-investimenti > .pulsante.primario {
+  margin-top: auto;
+  padding: 0 16px;
+  font-size: 23px;
+}
+
+.gestione-carte {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pulsante.gestione-carta {
+  justify-content: space-between;
+  min-height: 84px;
+  padding: 6px 14px;
+  gap: 10px;
+  text-align: left;
+}
+
+.gestione-carta-testo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gestione-carta-nome {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.gestione-carta-effetti {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.gestione-carta-costo {
+  flex: none;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gestione-azioni {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.gestione-azioni .pulsante.grande {
+  min-height: 76px;
+}
+
+.dialogo.gestione-domanda {
+  width: 1180px;
+  gap: 18px;
+}
+
+.gestione-domanda .gestione-titolo h2 {
+  font-size: 34px;
+}
+
+.gestione-domanda .domanda-testo {
+  margin: 0;
+  min-height: 150px;
+  font-weight: 700;
+}
+
+.gestione-esito {
+  padding: 12px 18px;
+  border: 3px solid var(--inchiostro);
+  border-radius: 14px;
+  background: var(--piazza);
+}
+
+.gestione-esito strong {
+  font-size: 28px;
+}
+
+.gestione-esito .etichetta {
+  font-size: 18px;
 }

@@ -59,6 +59,22 @@ export function checkInvariants(s: GameState, content: Content): string[] {
     if (seat.rapidCorrect > seat.rapidAsked) errors.push(`[${seat.name}] quiz a raffica: più risposte corrette che domande`);
   }
 
+  // Gestione: prezzi dentro gli scalini ammessi, ogni investimento una volta sola per attività.
+  for (const [id, shop] of Object.entries(s.shops)) {
+    const what = `[gestione ${id}]`;
+    if (!content.businesses.some((b) => b.id === id)) errors.push(`${what} attività inesistente`);
+    if (!owned.has(id)) errors.push(`${what} scelte su un'attività senza proprietario`);
+    if (!Number.isInteger(shop.priceLevel) || Math.abs(shop.priceLevel) > s.rules.priceLevels) errors.push(`${what} scalino di prezzo non valido: ${shop.priceLevel}`);
+    if (new Set(shop.investments.map((x) => x.id)).size !== shop.investments.length) errors.push(`${what} investimento fatto due volte`);
+  }
+  for (const [id, p] of Object.entries(s.investing)) {
+    if (p.answer === null && s.rules.mode === 'squadre' && s.phase !== 'lancio') errors.push(`[${id}] domanda d'investimento aperta fuori dalla gestione`);
+    if (owned.get(p.businessId) !== id) errors.push(`[${id}] investimento su un'attività non sua`);
+  }
+  for (const seat of s.seats) {
+    if (seat.investCorrect > seat.investAsked) errors.push(`[${seat.name}] investimenti: più risposte corrette che domande`);
+  }
+
   if (s.phase !== 'finita') {
     if (s.active.length === 0) errors.push('Nessuna pedina attiva a partita in corso');
     if (s.rules.mode === 'squadre' && s.active.length !== 1) errors.push('In modalità Squadre deve giocare una pedina alla volta');

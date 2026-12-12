@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { TEMPI_UI } from '../../content';
 import { businessById } from '../../game';
 import type { Content, MarketEvent, SeatState, ViaBreakdown, ViaLine } from '../../game';
-import { euro, euroConSegno, numero } from '../../lib/formato';
+import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Forma } from '../../ui/identita';
 
@@ -50,6 +50,15 @@ function Importo({ valore }: { valore: number }) {
 }
 
 /** Dati per il grafico del pareggio, con gli effetti dell'evento già dentro. */
+/**
+ * Di quanto i costi variabili si scostano da "clienti × costo per cliente", in percentuale:
+ * sconto del fornitore, investimenti ed eventi di mercato messi insieme.
+ */
+function variazioneVariabili(l: ViaLine): number {
+  const pieni = l.customers * l.variableCost;
+  return pieni > 0 ? Math.round((l.variableCosts / pieni - 1) * 100) : 0;
+}
+
 function datiPareggio(l: ViaLine) {
   return {
     customers: l.customers,
@@ -150,14 +159,14 @@ export function ContoVia({
                       </td>
                       <td>
                         <span className="etichetta">
-                          {numero(l.customers)} clienti × {euro(l.servicePrice)}
+                          {numero(l.customers)} clienti × {euroPreciso(l.servicePrice)}
                         </span>
                         {euro(l.revenue)}
                       </td>
                       <td>
                         <span className="etichetta">
-                          {v.supplierDiscountPct > 0
-                            ? `${numero(l.customers)} × ${euro(l.variableCost)} - ${v.supplierDiscountPct}%`
+                          {variazioneVariabili(l) !== 0
+                            ? `${numero(l.customers)} × ${euro(l.variableCost)} ${variazioneVariabili(l) > 0 ? '+' : '-'} ${Math.abs(variazioneVariabili(l))}%`
                             : `${numero(l.customers)} clienti × ${euro(l.variableCost)}`}
                         </span>
                         {euro(l.variableCosts)}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAZZO_GENERICO as C, regoleDefault } from './index';
 import type { Business, Question, TileKind } from '../game/types';
 import { DOMANDE_BONUS } from './domandeBonus';
-import { euro } from '../lib/formato';
+import { euro, euroPreciso } from '../lib/formato';
 
 /** Utile per giro di un'attività: incasso - costi variabili - costi fissi. */
 function utileDi(b: Business): number {
@@ -143,6 +143,63 @@ describe('domande', () => {
   });
 });
 
+describe('investimenti', () => {
+  it('catalogo: almeno 3 in qualità e 3 in quantità, con effetti pari (la metà è un numero intero)', () => {
+    expect(new Set(C.investments.map((i) => i.id)).size).toBe(C.investments.length);
+    const qualita = C.investments.filter((i) => i.family === 'qualita');
+    const quantita = C.investments.filter((i) => i.family === 'quantita');
+    expect(qualita.length).toBeGreaterThanOrEqual(3);
+    expect(quantita.length).toBeGreaterThanOrEqual(3);
+    // Qualità: punti positivi. Quantità: più clienti e punti negativi.
+    qualita.forEach((i) => expect(i.quality, i.id).toBeGreaterThan(0));
+    quantita.forEach((i) => {
+      expect(i.quality, i.id).toBeLessThan(0);
+      expect(i.customersPct, i.id).toBeGreaterThan(0);
+    });
+    for (const i of C.investments) {
+      for (const n of [i.quality, i.customersPct, i.variableCostPct, i.fixedCostsPct]) expect(Math.abs(n % 2), i.id).toBe(0);
+      expect(i.costPct, i.id).toBeGreaterThan(0);
+      expect(i.costPct, i.id).toBeLessThanOrEqual(10);
+      expect(i.text.length, i.id).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it('domande: almeno una per ogni investimento in ogni attività, ben formate e senza numeri con la virgola strani', () => {
+    const rules = regoleDefault('squadre');
+    for (const b of C.businesses) {
+      for (const inv of C.investments) {
+        const costo = Math.max(rules.investStep, Math.round((b.price * inv.costPct) / 100 / rules.investStep) * rules.investStep);
+        const domande = C.investmentQuestions(inv, b, costo);
+        expect(domande.length, `${inv.id}/${b.id}`).toBeGreaterThanOrEqual(1);
+        domande.forEach(controllaDomanda);
+        for (const q of domande) {
+          expect(q.id.startsWith('inv-'), q.id).toBe(true);
+          expect(q.text.length, q.id).toBeLessThanOrEqual(230);
+        }
+      }
+    }
+  });
+
+  it('le risposte giuste sono calcolate dalla scheda dell\'attività', () => {
+    const salone = C.businesses.find((b) => b.id === 'salone')!;
+    const insegna = C.investments.find((i) => i.id === 'insegna')!;
+    const domande = C.investmentQuestions(insegna, salone, 600);
+    // 105 clienti + 20% = 126
+    const clienti = domande.find((q) => q.id.startsWith('inv-clienti'))!;
+    expect(clienti.options[clienti.correct]).toBe('126');
+    // 21 clienti in più × (40 - 10) € = 630 € a giro; in 2 giri 1.260 €, meno 600 € di costo
+    const rientro = domande.find((q) => q.id.startsWith('inv-rientro'))!;
+    expect(rientro.options[rientro.correct]).toBe(`+${euro(660)}`);
+    const bar = C.businesses.find((b) => b.id === 'bar')!;
+    const locale = C.investments.find((i) => i.id === 'locale')!;
+    const prezzo = C.investmentQuestions(locale, bar, 600).find((q) => q.id.startsWith('inv-prezzo'))!;
+    expect(prezzo.options[prezzo.correct]).toBe(euroPreciso(6));
+    expect(euroPreciso(5.5)).toBe(`5,50${' '}€`);
+    expect(euroPreciso(1234.5)).toBe(`1.234,50${' '}€`);
+    expect(euroPreciso(44)).toBe(euro(44));
+  });
+});
+
 describe('eventi', () => {
   it('almeno 8 eventi di mercato; le etichette usate esistono davvero', () => {
     expect(C.events.length).toBeGreaterThanOrEqual(8);
@@ -159,9 +216,10 @@ describe('regole di default', () => {
   it('rispettano i valori del regolamento', () => {
     const squadre = regoleDefault('squadre');
     const individuale = regoleDefault('individuale');
+    expect(squadre.maxMinutes).toBe(43);
+    expect(individuale.maxMinutes).toBe(45);
     for (const r of [squadre, individuale]) {
       expect(r).toMatchObject({
-        maxMinutes: 45,
         startingCash: 10000,
         salary: 1000,
         taxRatePct: 20,
@@ -173,7 +231,10 @@ describe('regole di default', () => {
         chanceMalus: 300,
         level: 1,
       });
-      const { progressiveTax, auction, rapidQuiz, ...futuri } = r.features;
+      const { progressiveTax, auction, rapidQuiz, ownerPricing, investments, ...futuri } = r.features;
+      expect(ownerPricing).toBe(true);
+      expect(investments).toBe(true);
+      expect(r).toMatchObject({ priceLevels: 2, priceStepPct: 10, priceCustomersPct: 15, investStep: 100, investWrongPct: 50 });
       expect(progressiveTax).toBe(true);
       expect(auction).toBe(true);
       expect(rapidQuiz).toBe(true);

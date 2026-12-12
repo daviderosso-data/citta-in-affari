@@ -22,7 +22,7 @@ src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi,
 src/lib/       utilità pure (formato "1.000 €", salvataggio nel browser)
 src/feedback/  (tappa e) commenti finali generati da regole
 src/net/       (tappa c-d) Supabase: host, client giocatore, salvataggio
-src/features/  schermate. Oggi: squadre/ (impostazioni, schermo LIM, pannelli, menu docente, finale).
+src/features/  schermate. Oggi: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale).
                Dalla tappa c: admin, sala d'attesa, giocatore, risultati
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico
 src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
@@ -42,9 +42,11 @@ docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 ## Motore in breve
 
 - Modello di un'attività: `customers`, `servicePrice`, `variableCost`, `fixedCosts`. `businessFigures(state, content, b)` restituisce i numeri del giro con l'evento applicato; `breakEvenCustomers` il punto di pareggio; `taxesOn` le tasse a scaglioni (`rules.taxBrackets`, interruttore `features.progressiveTax`).
-- Fasi del turno: `lancio` (gestione: banca; `turnDeadlineMs`, allo scadere `TIMEOUT` tira i dadi da solo) → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `asta` → `raffica` → `riepilogo` → prossimo turno/round, oppure `finita`.
+- Fasi del turno: `lancio` (gestione: banca, prezzi, un investimento; `turnDeadlineMs`, allo scadere `TIMEOUT` tira i dadi da solo) → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `asta` → `raffica` → `riepilogo` → prossimo turno/round, oppure `finita`.
 - Asta (`features.auction`): un'attività libera toccata nel round diventa un lotto in `state.auction.lots`, aperto a tutte le pedine. Squadre = `'rialzo'` (`BID` fa ripartire `auction.deadlineMs`; prima offerta con `decisionSeconds`, poi `auctionSeconds`), Individuale = `'busta'` (una `BID` o `AUCTION_PASS` a testa). `AUCTION_END` chiude subito; `TIMEOUT` vale solo a scadenza passata. Limiti: `auctionBase`, `minBid`, `bidLimit` (contanti + prestito possibile).
 - Quiz a raffica (`features.rapidQuiz`, solo con l'asta): `RAPID_ANSWER` su `content.rapidQuestions`, ±`rapidStepPct` fino a ±`rapidMaxPct`, prezzo = `rapidPrice(offerta, pct)`. Le risposte finiscono in `seat.rapidAsked/rapidCorrect` e **non** in `seat.correct` (niente punti). Esito in `lot.result`; `state.auction` si azzera a inizio turno.
+- Prezzi (`features.ownerPricing`): `SET_PRICE` sceglie lo scalino (`rules.priceLevels`, `priceStepPct`); a ogni scalino si sposta `priceCustomersPct` di clienti, meno la qualità dell'attività (`priceSensitivityPct`). Le scelte per attività stanno in `state.shops[businessId]` (`shopOf`); `businessFigures(…, supplierPct, priceLevel?)` le applica (percentuali sommate a evento e fornitore) e con `priceLevel` fa la previsione per un altro prezzo. `servicePrice` può avere i centesimi (`euroPreciso`); `effectiveReceipt` segue il prezzo.
+- Investimenti (`features.investments`): `INVEST` paga `investmentCost` (causale `investimento`) e apre una domanda da `content.investmentQuestions` in `state.investing[seatId]`; `INVEST_ANSWER` applica l'effetto pieno o ridotto (`rules.investWrongPct`). Uno per turno (per round in Individuale), ognuno una volta per attività. Risposte in `seat.investAsked/investCorrect`, **niente punti**. Squadre: solo in `lancio`, `ROLL` bloccato finché la domanda è aperta, `TIMEOUT` la chiude a `deadlineMs`. Individuale: in qualsiasi fase, senza fermare il round; una domanda aperta si chiude al cambio di round.
 - Con `features.auction` spento resta il vecchio acquisto: offerta Compra/Passa e domanda con sconto (`purchaseQuestions`).
 - Tabellone: `content.board[0]` è il Via; la UI lo disegna a metà del lato sinistro (`POSTO_DEL_VIA` in `src/ui/Tabellone.tsx`), così i 4 angoli sono Imprevisti.
 - Imprevisto: domanda da `content.chanceQuestions`, premio `rules.chanceBonus` o penale `rules.chanceMalus`. Fornitore: `SupplierQuestion.discountPct` → `seat.supplierDiscountPct` (resta il migliore), applicato ai costi variabili al prossimo `settleVia` e poi azzerato.
@@ -88,16 +90,19 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Stile:** sfondo chiaro "piazza", inchiostro blu scuro, giallo segnaletica per l'azione principale e per chi è di turno; tenda a righe sulle attività (grigia se libera, colore del proprietario se venduta); conto del Via stampato come uno scontrino. Un solo carattere: Atkinson Hyperlegible.
 - **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore.
 - **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
-- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v4`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v5`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
 - **Conto del Via** (`ContoVia.tsx`): copre il tabellone ma lascia visibile la colonna laterale; nessun timer, nessun avanzamento automatico.
 - **Grafici:** due serie al massimo, nome scritto a fine linea, colori verificati per i daltonici (`src/ui/GraficoPareggio.tsx`). Niente hover: i valori si leggono toccando il grafico.
-- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v4`).
+- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v5`).
+- **Gestione** (`src/features/squadre/Gestione.tsx`): dialogo aperto dal pulsante in alto prima del lancio; prezzo con previsione "adesso / nuovo prezzo", carte degli investimenti, domanda ed esito. Con una domanda aperta non si chiude.
 - **Mai mostrare la risposta prima del tempo:** nei testi che accompagnano una domanda non compare nessun numero calcolato (per esempio il prezzo scontato).
 
 ## Decisioni prese
 
 - Dadi: 2 in Squadre, 1 in Individuale (`rules.diceCount`). Con 1 dado in Squadre si fanno 2 o 3 giri in 45 minuti.
 - Giri massimi di default: 3 in Squadre, 6 in Individuale (dalla tappa b4; prima 4 e 7), per restare sotto i 45 minuti con asta e quiz a raffica.
+- Timer di default: 43 minuti in Squadre (dalla tappa b5: la gestione allunga i round e la partita chiude a fine round), 45 in Individuale.
+- Prezzi e investimenti: la qualità è un solo numero per attività; un investimento è un costo e non aumenta il valore dell'attività nel patrimonio; le sue domande non danno punti. In Individuale la gestione non ferma il round.
 - Asta: base 50% del listino, rilanci da 200 € (`RILANCIO_GRANDE` = 5 rilanci), nessun vantaggio per chi è arrivato sulla casella. Le risposte del quiz a raffica cambiano il prezzo ma non danno punti.
 - Il tempo massimo del turno (`rules.turnSeconds`) vale solo prima del lancio; decisioni e conto del Via hanno le loro regole.
 - Punteggio = patrimonio netto ÷ capitale iniziale × 100 + 10 punti per risposta corretta. La velocità non dà punti.
@@ -106,7 +111,7 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 
 ## Revisione delle regole (dicembre 2026)
 
-Dopo la tappa b il docente ha chiesto asta, quiz a raffica, investimenti, prezzi, tasse progressive e un nuovo tabellone. Il piano (tappe b2-b5), le interpretazioni scelte e il rischio sulla durata sono in `docs/ROADMAP.md`, prima sezione. **Finché una sotto-tappa non è fatta, `docs/REGOLE.md` e il codice descrivono ancora le regole vecchie.** Ogni novità ha un interruttore in `rules.features`.
+Dopo la tappa b il docente ha chiesto asta, quiz a raffica, investimenti, prezzi, tasse progressive e un nuovo tabellone. Il piano (tappe b2-b5), le interpretazioni scelte e il rischio sulla durata sono in `docs/ROADMAP.md`, prima sezione. Le sotto-tappe b2-b5 sono tutte fatte: `docs/REGOLE.md` e il codice descrivono le regole nuove. Ogni novità ha un interruttore in `rules.features`.
 
 ## Fuori dall'MVP
 
@@ -119,7 +124,7 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] b2) nuovo modello economico (clienti, prezzo, costi variabili), conto del Via completo, tasse progressive, punto di pareggio
 - [x] b3) nuovo tabellone (imprevisti negli angoli, 16 attività, niente banche e domande bonus), imprevisto e fornitore a quiz, banca sempre disponibile, tempo massimo del turno
 - [x] b4) asta per comprare e quiz a raffica sul prezzo
-- [ ] b5) investimenti e prezzi scelti dal proprietario
+- [x] b5) investimenti e prezzi scelti dal proprietario
 - [ ] c) database, login admin, creazione partita, sala d'attesa
 - [ ] d) modalità Individuale multi-dispositivo
 - [ ] e) risultati, commento finale, classifiche
