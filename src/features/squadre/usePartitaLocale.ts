@@ -24,6 +24,8 @@ interface Salvataggio {
   state: GameState;
   history: HistoryEntry[];
   squadre: Squadra[];
+  /** La partita nel database, se è stata creata dall'area docente (serve a salvare i risultati). */
+  gameId?: string;
 }
 
 /** Un'azione senza l'orario: lo aggiunge l'host. */
@@ -34,6 +36,7 @@ export interface PartitaLocale {
   state: GameState;
   content: Content;
   squadre: Squadra[];
+  gameId: string | null;
   dispatch: (azione: Azione) => void;
   annulla: () => void;
   puoAnnullare: boolean;
@@ -50,7 +53,7 @@ function caricaSalvataggio(): Salvataggio | null {
 
 export function usePartitaLocale(): {
   partita: PartitaLocale | null;
-  nuova: (squadre: Squadra[], regole: Rules) => void;
+  nuova: (squadre: Squadra[], regole: Rules, gameId?: string) => void;
 } {
   const [salvataggio, setSalvataggio] = useState<Salvataggio | null>(caricaSalvataggio);
 
@@ -59,7 +62,7 @@ export function usePartitaLocale(): {
     else cancella(CHIAVE);
   }, [salvataggio]);
 
-  const nuova = useCallback((squadre: Squadra[], regole: Rules) => {
+  const nuova = useCallback((squadre: Squadra[], regole: Rules, gameId?: string) => {
     const seme = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
     const state = createGame(
       regole,
@@ -68,7 +71,7 @@ export function usePartitaLocale(): {
       seme,
       Date.now(),
     );
-    setSalvataggio({ v: 1, state, history: [], squadre });
+    setSalvataggio({ v: 1, state, history: [], squadre, gameId });
   }, []);
 
   const dispatch = useCallback((azione: Azione) => {
@@ -99,6 +102,7 @@ export function usePartitaLocale(): {
       state: salvataggio.state,
       content: mazzo(salvataggio.state.rules.deckId),
       squadre: salvataggio.squadre,
+      gameId: salvataggio.gameId ?? null,
       dispatch,
       annulla,
       puoAnnullare: salvataggio.history.length > 0,

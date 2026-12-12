@@ -1,0 +1,402 @@
+// La sala d'attesa sulla lavagna: codice e QR per entrare, pedine e nickname di chi è entrato.
+// Si vedono solo i nickname. Toccando un nickname il docente può rinominare, spostare, togliere.
+
+import { useCallback, useEffect, useState } from 'react';
+import { vai } from '../../lib/percorso';
+import {
+  aggiornaStudente,
+  aggiungiMembro,
+  cambiaStato,
+  cancellaPartita,
+  elencoMembri,
+  elencoStudenti,
+  espelliMembro,
+  leggiPartita,
+  messaggioDocente,
+  rinominaPedina,
+  spostaMembro,
+  type MembroDocente,
+} from '../../net/docente';
+import { usePubblico } from '../../net/pubblico';
+import type { MembroPubblico, PartitaDb, PedinaPubblica, PubblicoAttesa, Studente } from '../../net/tipi';
+import { CodiceQR } from '../../ui/CodiceQR';
+import { Forma } from '../../ui/identita';
+import { Palco, schermoIntero } from '../../ui/Palco';
+import type { AvviaSquadre } from './AreaDocente';
+
+type Dialogo =
+  | { tipo: 'membro'; membro: MembroPubblico; pedina: PedinaPubblica }
+  | { tipo: 'aggiungi'; pedina: PedinaPubblica }
+  | { tipo: 'squadra'; pedina: PedinaPubblica }
+  | { tipo: 'annulla' };
+
+export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre: AvviaSquadre }) {
+  const [partita, setPartita] = useState<PartitaDb | null | undefined>(undefined);
+  const pubblico = usePubblico<PubblicoAttesa | { fase: 'in_corso' | 'finita' }>(id, true);
+  const [membri, setMembri] = useState<MembroDocente[]>([]);
+  const [studenti, setStudenti] = useState<Studente[]>([]);
+  const [dialogo, setDialogo] = useState<Dialogo | null>(null);
+  const [errore, setErrore] = useState('');
+  const [occupato, setOccupato] = useState(false);
+
+  useEffect(() => {
+    leggiPartita(id).then(setPartita, (e) => setErrore(messaggioDocente(e)));
+  }, [id]);
+
+  const classe = partita?.class_id;
+  const ricarica = useCallback(async () => {
+    if (!classe) return;
+    try {
+      const [m, s] = await Promise.all([elencoMembri(id), elencoStudenti(classe)]);
+      setMembri(m);
+      setStudenti(s);
+    } catch (e) {
+      setErrore(messaggioDocente(e));
+    }
+  }, [id, classe]);
+  // A ogni cambiamento della sala d'attesa si rilegge chi c'è dietro ogni nickname.
+  useEffect(() => void ricarica(), [ricarica, pubblico]);
+
+  const prova = async (azione: () => Promise<unknown>) => {
+    setErrore('');
+    setOccupato(true);
+    try {
+      await azione();
+      setDialogo(null);
+      await ricarica();
+    } catch (e) {
+      setErrore(messaggioDocente(e));
+    } finally {
+      setOccupato(false);
+    }
+  };
+
+  if (partita === undefined || pubblico === undefined)
+    return (
+      <Palco>
+        <div className="sala sala-vuota">
+          <p className="testo-grande">{errore || 'Apro la sala d\'attesa…'}</p>
+        </div>
+      </Palco>
+    );
+
+  if (partita === null || pubblico === null || pubblico.fase !== 'attesa')
+    return (
+      <Palco>
+        <div className="sala sala-vuota">
+          <p className="testo-grande">
+            {partita === null || pubblico === null ? 'Questa partita non esiste più.' : 'Questa partita è già stata avviata.'}
+          </p>
+          <button type="button" className="pulsante grande" onClick={() => vai('/docente')}>
+            Torna all'area docente
+          </button>
+        </div>
+      </Palco>
+    );
+
+  const pedine = pubblico.pedine;
+  const squadre = partita.mode === 'squadre';
+  const entrati = pedine.reduce((n, p) => n + p.membri.length, 0);
+  const indirizzo = `${window.location.origin}/g/${partita.code}`;
+  const sito = window.location.host;
+  const nomeDi = (p: PedinaPubblica) => p.nome || `Squadra ${p.posizione + 1}`;
+  const fuori = studenti.filter((s) => !membri.some((m) => m.student_id === s.id));
+
+  const inizia = () =>
+    prova(async () => {
+      if (!squadre) return;
+      await cambiaStato(partita.id, 'in_corso');
+      onAvviaSquadre(
+        pedine.map((p) => ({ id: p.id, name: nomeDi(p), members: p.membri.map((m) => m.nickname).join(', ') })),
+        partita.rules,
+        partita.id,
+      );
+    });
+
+  return (
+    <Palco>
+      <div className="sala">
+        <header className="sala-testa">
+          <div>
+            <h1>Sala d'attesa</h1>
+            <p>{squadre ? 'Partita a squadre' : 'Partita individuale'}</p>
+          </div>
+          <div className="sala-testa-azioni">
+            <button type="button" className="pulsante secondario" onClick={schermoIntero}>
+              Schermo intero
+            </button>
+            <button type="button" className="pulsante secondario" onClick={() => setDialogo({ tipo: 'annulla' })}>
+              Annulla partita
+            </button>
+          </div>
+        </header>
+
+        <aside className="sala-ingresso">
+          <p className="sala-passo">Inquadra il codice con il telefono</p>
+          <CodiceQR testo={indirizzo} lato={330} etichetta={`Codice QR per entrare nella partita ${partita.code}`} />
+          <p className="sala-passo">
+            oppure apri <strong>{sito}</strong> e scrivi
+          </p>
+          <p className="sala-codice" aria-label={`Codice ${partita.code.split('').join(' ')}`}>
+            {partita.code}
+          </p>
+        </aside>
+
+        <section className={squadre ? 'sala-pedine a-squadre' : 'sala-pedine'}>
+          {pedine.length === 0 && <p className="sala-nessuno">Ancora nessuno. Chi entra compare qui.</p>}
+          {pedine.map((p) => (
+            <article key={p.id} className="sala-pedina">
+              <header>
+                <Forma indice={p.posizione} size={squadre ? 52 : 40} />
+                {squadre ? (
+                  <button type="button" className="sala-nome" onClick={() => setDialogo({ tipo: 'squadra', pedina: p })}>
+                    {nomeDi(p)}
+                  </button>
+                ) : (
+                  <span className="etichetta">{p.membri.length > 1 ? 'Coppia' : 'Giocatore'}</span>
+                )}
+                {squadre && <span className="conta">{p.membri.length}</span>}
+              </header>
+              <ul>
+                {p.membri.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" className="pulsante sala-nick" onClick={() => setDialogo({ tipo: 'membro', membro: m, pedina: p })}>
+                      {m.nickname}
+                    </button>
+                  </li>
+                ))}
+                {squadre && (
+                  <li>
+                    <button type="button" className="pulsante sala-nick sala-piu" disabled={fuori.length === 0} onClick={() => setDialogo({ tipo: 'aggiungi', pedina: p })}>
+                      + Aggiungi
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </article>
+          ))}
+        </section>
+
+        <footer className="sala-piede">
+          <p>
+            <strong className="sala-quanti">{entrati}</strong> {entrati === 1 ? 'entrato' : 'entrati'}
+            {errore && (
+              <span className="avviso-palco" role="alert">
+                {errore}
+              </span>
+            )}
+          </p>
+          {squadre ? (
+            <button type="button" className="pulsante primario enorme" disabled={occupato} onClick={() => void inizia()}>
+              Inizia la partita
+            </button>
+          ) : (
+            <button type="button" className="pulsante primario enorme" disabled>
+              Inizia (dalla tappa d)
+            </button>
+          )}
+        </footer>
+
+        {dialogo?.tipo === 'membro' && (
+          <DialogoMembro
+            membro={dialogo.membro}
+            pedina={dialogo.pedina}
+            pedine={pedine}
+            squadre={squadre}
+            nomeDi={nomeDi}
+            occupato={occupato}
+            errore={errore}
+            onChiudi={() => setDialogo(null)}
+            onRinomina={(nickname) =>
+              prova(async () => {
+                const studente = membri.find((m) => m.id === dialogo.membro.id)?.student_id;
+                if (studente) await aggiornaStudente(studente, { nickname });
+              })
+            }
+            onSposta={(pedina) => prova(() => spostaMembro(dialogo.membro.id, pedina))}
+            onTogli={() => prova(() => espelliMembro(dialogo.membro.id))}
+          />
+        )}
+
+        {dialogo?.tipo === 'aggiungi' && (
+          <div className="velo">
+            <div className="dialogo">
+              <h2>Aggiungi a {nomeDi(dialogo.pedina)}</h2>
+              <p className="testo-medio">Per chi non usa il telefono. Tocca un nickname della classe.</p>
+              <div className="sala-scelte">
+                {fuori.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="pulsante scelta"
+                    disabled={occupato}
+                    onClick={() => void prova(() => aggiungiMembro(partita.id, dialogo.pedina.id, s.id))}
+                  >
+                    {s.nickname}
+                  </button>
+                ))}
+              </div>
+              {errore && <p className="avviso-palco">{errore}</p>}
+              <div className="dialogo-azioni">
+                <button type="button" className="pulsante secondario" onClick={() => setDialogo(null)}>
+                  Chiudi
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {dialogo?.tipo === 'squadra' && (
+          <DialogoNome
+            titolo="Nome della squadra"
+            valore={nomeDi(dialogo.pedina)}
+            max={18}
+            occupato={occupato}
+            onChiudi={() => setDialogo(null)}
+            onSalva={(nome) => prova(() => rinominaPedina(dialogo.pedina.id, nome))}
+          />
+        )}
+
+        {dialogo?.tipo === 'annulla' && (
+          <div className="velo">
+            <div className="dialogo">
+              <h2>Annullare la partita?</h2>
+              <p className="testo-medio">La sala d'attesa si chiude e il codice non vale più. Gli studenti restano nella classe.</p>
+              <div className="dialogo-azioni">
+                <button type="button" className="pulsante secondario" onClick={() => setDialogo(null)}>
+                  Indietro
+                </button>
+                <button
+                  type="button"
+                  className="pulsante pericolo"
+                  disabled={occupato}
+                  onClick={() =>
+                    void prova(async () => {
+                      await cancellaPartita(partita.id);
+                      vai('/docente', true);
+                    })
+                  }
+                >
+                  Annulla la partita
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </Palco>
+  );
+}
+
+function DialogoMembro({
+  membro,
+  pedina,
+  pedine,
+  squadre,
+  nomeDi,
+  occupato,
+  errore,
+  onChiudi,
+  onRinomina,
+  onSposta,
+  onTogli,
+}: {
+  membro: MembroPubblico;
+  pedina: PedinaPubblica;
+  pedine: PedinaPubblica[];
+  squadre: boolean;
+  nomeDi: (p: PedinaPubblica) => string;
+  occupato: boolean;
+  errore: string;
+  onChiudi: () => void;
+  onRinomina: (nickname: string) => void;
+  onSposta: (pedina: string) => void;
+  onTogli: () => void;
+}) {
+  const [nickname, setNickname] = useState(membro.nickname);
+  const altre = pedine.filter((p) => p.id !== pedina.id);
+  return (
+    <div className="velo">
+      <div className="dialogo sala-dialogo">
+        <h2>{membro.nickname}</h2>
+        <form
+          className="sala-rinomina"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (nickname.trim().length >= 2 && nickname.trim() !== membro.nickname) onRinomina(nickname);
+          }}
+        >
+          <label>
+            <span className="etichetta">Cambia nickname (per esempio se non è adatto)</span>
+            <input type="text" value={nickname} maxLength={16} onChange={(e) => setNickname(e.target.value)} />
+          </label>
+          <button type="submit" className="pulsante" disabled={occupato || nickname.trim().length < 2 || nickname.trim() === membro.nickname}>
+            Rinomina
+          </button>
+        </form>
+        {altre.length > 0 && (
+          <div>
+            <span className="etichetta">{squadre ? 'Sposta in un\'altra squadra' : 'Metti in coppia con'}</span>
+            <div className="sala-scelte">
+              {altre.map((p) => (
+                <button key={p.id} type="button" className="pulsante scelta" disabled={occupato} onClick={() => onSposta(p.id)}>
+                  <Forma indice={p.posizione} size={32} />
+                  {squadre ? nomeDi(p) : p.membri.map((m) => m.nickname).join(' + ')}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {errore && <p className="avviso-palco">{errore}</p>}
+        <div className="dialogo-azioni">
+          <button type="button" className="pulsante pericolo" disabled={occupato} onClick={onTogli}>
+            Togli dalla partita
+          </button>
+          <button type="button" className="pulsante secondario" onClick={onChiudi}>
+            Chiudi
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DialogoNome({
+  titolo,
+  valore,
+  max,
+  occupato,
+  onChiudi,
+  onSalva,
+}: {
+  titolo: string;
+  valore: string;
+  max: number;
+  occupato: boolean;
+  onChiudi: () => void;
+  onSalva: (nome: string) => void;
+}) {
+  const [nome, setNome] = useState(valore);
+  return (
+    <div className="velo">
+      <form
+        className="dialogo"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (nome.trim()) onSalva(nome);
+        }}
+      >
+        <h2>{titolo}</h2>
+        <input type="text" value={nome} maxLength={max} aria-label={titolo} onChange={(e) => setNome(e.target.value)} />
+        <div className="dialogo-azioni">
+          <button type="button" className="pulsante secondario" onClick={onChiudi}>
+            Indietro
+          </button>
+          <button type="submit" className="pulsante primario" disabled={occupato || !nome.trim()}>
+            Salva
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

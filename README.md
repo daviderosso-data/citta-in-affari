@@ -10,7 +10,13 @@ Regolamento completo: [docs/REGOLE.md](docs/REGOLE.md).
 
 ## Stato del progetto
 
-Il lavoro procede per tappe. Oggi sono pronti il **motore di gioco** (regole, calcoli, simulazione) con i suoi test e la **modalità Squadre** giocabile su un solo schermo, senza database. Login del docente, sala d'attesa e modalità Individuale arrivano con le tappe successive: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md).
+Il lavoro procede per tappe: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md). Oggi sono pronti:
+
+- il **motore di gioco** (regole, calcoli, simulazione) con i suoi test;
+- la **modalità Squadre** su un solo schermo, giocabile anche senza database ("partita veloce");
+- il **database**: accesso del docente, classi e studenti, creazione della partita, ingresso degli studenti da link, QR o codice, sala d'attesa.
+
+Senza le variabili di Supabase l'app mostra solo la partita veloce a squadre, come prima.
 
 ## Avvio in locale
 
@@ -72,15 +78,56 @@ Tutti i contenuti stanno in `src/content/`:
 
 Dopo ogni modifica lancia `npm test`: i test controllano anche che i contenuti siano coerenti (per esempio che ogni domanda abbia 4 risposte diverse).
 
-## Configurazione di Supabase
+## Area docente e sala d'attesa in locale
 
-Servirà dalla tappa c (database, login admin, sala d'attesa). I passaggi verranno aggiunti qui. In breve:
+Serve [Docker Desktop](https://www.docker.com/products/docker-desktop/) acceso: il database gira sul tuo computer, non tocca niente online.
 
-1. Creare un progetto Supabase in **regione europea**.
-2. Copiare `.env.example` in `.env.local` e inserire URL e chiave `anon`.
-3. Applicare le migrazioni SQL della cartella `supabase/migrations/`.
+1. Copia `supabase/seed.example.sql` in `supabase/seed.sql` e scegli le due password di prova (il file non finisce su GitHub).
+2. Accendi il database:
 
-La chiave `service_role` non va mai messa nel codice né nei file del repository.
+```bash
+npx supabase start
+```
+
+3. Copia `.env.example` in `.env.local` e scrivi l'indirizzo e la chiave `anon` del database locale. Li stampa questo comando:
+
+```bash
+npx supabase status
+```
+
+4. Avvia l'app con `npm run dev` e apri http://localhost:5173.
+
+Come provare:
+
+- **Docente:** "Area docente" → entra con `docente@citta.test` e la password scelta nel punto 1 → "Nuova partita" → "Apri la sala d'attesa".
+- **Studente:** apri in un'altra finestra (meglio stretta, come un telefono) l'indirizzo `http://localhost:5173/g/CODICE` con il codice che vedi nella sala d'attesa, scegli un nickname e una squadra.
+- **Tanti studenti insieme:** `npm run finti -- CODICE 12` fa entrare 12 giocatori finti.
+- Tocca un nickname nella sala d'attesa per rinominarlo, spostarlo o toglierlo. In Squadre, "Inizia la partita" apre la partita sulla lavagna.
+
+Per ripartire da zero: `npx supabase db reset`. Per spegnere: `npx supabase stop`.
+
+## Mettere online il database (Supabase)
+
+Questi passaggi li fai tu una volta sola, perché riguardano il tuo account:
+
+1. Su [supabase.com](https://supabase.com) crea un progetto in una **regione europea** (per esempio Francoforte).
+2. In **Authentication → Sign In / Providers** spegni "Allow new users to sign up": gli account dei docenti si creano solo dal pannello.
+3. In **Authentication → Users → Add user** crea il tuo account docente (email e password; spunta "Auto Confirm User").
+4. Applica lo schema: collega la cartella al progetto e invia le migrazioni.
+
+```bash
+npx supabase link
+```
+
+```bash
+npx supabase db push
+```
+
+5. In **Project Settings → API** copia l'URL del progetto e la chiave `anon` (pubblica). Su Railway, in **Variables**, aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e rilancia il deploy.
+
+La chiave `service_role` non serve all'app e non va mai messa nel codice, nei file del repository o su Railway. Il file `supabase/seed.sql` è solo per il database locale: `db push` non lo carica.
+
+Schema, regole di sicurezza e limiti noti: [docs/DATABASE.md](docs/DATABASE.md).
 
 ## Deploy su Railway
 
@@ -89,7 +136,7 @@ Il progetto è già predisposto: [railway.json](railway.json) dice a Railway di 
 1. Pubblicare il codice su un repository GitHub (anche privato).
 2. Su [railway.com](https://railway.com): **New Project → Deploy from GitHub repo** e scegliere il repository.
 3. Nel servizio creato: **Settings → Networking → Generate Domain** per ottenere l'indirizzo pubblico.
-4. Dalla tappa c: in **Variables** aggiungere `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e rilanciare il deploy (le variabili `VITE_` vengono lette durante la build).
+4. Per usare il database: in **Variables** aggiungere `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e rilanciare il deploy (le variabili `VITE_` vengono lette durante la build).
 
 Da quel momento ogni `git push` sul ramo principale aggiorna il sito da solo.
 

@@ -13,21 +13,26 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 | `npm run simula` | Simula centinaia di partite e stampa durata e giri stimati |
 | `npm run build` | Controllo dei tipi + build di produzione in `dist/` |
 | `npm start` | Serve `dist/` (è il comando usato da Railway) |
+| `npx supabase start` / `stop` | Accende o spegne il database locale (serve Docker; porte 55321-55329) |
+| `npx supabase db reset` | Svuota il database locale, riapplica le migrazioni e carica `supabase/seed.sql` |
+| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo database locale) |
 
 ## Struttura
 
 ```
 src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts)
 src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
-src/lib/       utilità pure (formato "1.000 €", salvataggio nel browser)
+src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine)
 src/feedback/  (tappa e) commenti finali generati da regole
-src/net/       (tappa c-d) Supabase: host, client giocatore, salvataggio
-src/features/  schermate. Oggi: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale).
-               Dalla tappa c: admin, sala d'attesa, giocatore, risultati
+src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica.
+               database.test.ts prova la sicurezza sul database locale (si salta se è spento)
+src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale),
+               home/, giocatore/ (telefono: ingresso e sala d'attesa),
+               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico
 src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
-scripts/       simula.ts
-supabase/migrations/  (tappa c) SQL versionato
+scripts/       simula.ts, entra-finti.ts
+supabase/migrations/  SQL versionato, una migrazione per tappa; config.toml per il database locale
 docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 ```
 
@@ -60,9 +65,11 @@ docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 
 Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il database fa da bacheca: i giocatori scrivono in `game_actions` tramite funzione controllata; l'host riceve via Realtime, applica, salva `game_state` (completo, solo admin) e pubblica `game_public` (solo nickname e numeri; risposta corretta visibile solo a domanda chiusa). Riconnessione: token casuale nel browser, nel database solo la sua impronta. La modalità Squadre gira tutta sul PC dell'admin.
 
+Fatto con la tappa c: i giocatori non leggono nessuna tabella, nemmeno `game_public`: usano la funzione `stato_pubblico(id)`, riletta ogni 3 secondi (`src/net/pubblico.ts`), più un "campanello" Realtime (`partita:<id>`, evento `rileggi`) che non porta dati. In sala d'attesa `game_public` la scrive il database con dei trigger. Le pagine si scelgono dall'indirizzo (`src/lib/percorso.ts`): `/`, `/squadre`, `/g/CODICE`, `/docente/...`. Senza variabili `VITE_SUPABASE_*` (`src/net/config.ts`) l'app è solo la partita veloce a squadre. Una partita a squadre creata dall'area docente gira sul motore locale con gli id delle pedine del database come `seatId` e `gameId` nel salvataggio.
+
 ## Database in sintesi (dettagli in docs/DATABASE.md)
 
-`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_state`, `game_public`, `game_actions`, `seat_results`, `answers`. RLS: i giocatori leggono solo `game_public`; tutto il resto passa da funzioni.
+`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public`, `blocked_words`; da fare `game_state`, `game_actions` (tappa d), `seat_results`, `answers` (tappa e). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`). Le funzioni di servizio stanno nello schema `interno`, non esposto.
 
 ## Vincoli
 
@@ -78,7 +85,8 @@ Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il d
 - In ogni schermata visibile ad altri compare solo il nickname, anche nell'elenco "scegli il tuo nome". Nome e cognome li vede solo l'admin.
 - Filtro sui nickname offensivi; l'admin può rinominare o espellere dalla sala d'attesa.
 - Progetto Supabase in regione europea. Funzioni admin per esportare e cancellare definitivamente studente o classe.
-- Mai chiavi segrete nel codice o nei commit (solo `.env.local`, ignorato da git).
+- Mai chiavi segrete nel codice o nei commit (solo `.env.local`, ignorato da git). Anche `supabase/seed.sql` (password di prova locali) è ignorato: nel repository c'è `seed.example.sql`.
+- Le pagine fuori dal palco (telefono, area docente) hanno gli stili in `src/pagine.css`, in px veri. La pagina della classe è l'unica con nomi e cognomi.
 
 ## Deploy
 
@@ -125,7 +133,7 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] b3) nuovo tabellone (imprevisti negli angoli, 16 attività, niente banche e domande bonus), imprevisto e fornitore a quiz, banca sempre disponibile, tempo massimo del turno
 - [x] b4) asta per comprare e quiz a raffica sul prezzo
 - [x] b5) investimenti e prezzi scelti dal proprietario
-- [ ] c) database, login admin, creazione partita, sala d'attesa
+- [x] c) database, login admin, creazione partita, sala d'attesa
 - [ ] d) modalità Individuale multi-dispositivo
 - [ ] e) risultati, commento finale, classifiche
 - [ ] f) grafica: illustrazioni create con Gemini, poi animazioni 3D

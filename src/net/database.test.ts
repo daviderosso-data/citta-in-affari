@@ -1,0 +1,268 @@
+// Verifica della sicurezza del database, su un Supabase LOCALE (npx supabase start).
+// Se il database locale non è acceso, o l'indirizzo configurato non è locale, i test si
+// saltano: non toccano mai il database online.
+
+import { readFileSync } from 'node:fs';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { regoleDefault } from '../content';
+
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '';
+const chiave = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
+const locale = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url);
+
+/** Le password dei due docenti di prova stanno solo in supabase/seed.sql (ignorato da git). */
+function passwordDiProva(email: string): string | null {
+  try {
+    const seed = readFileSync(new URL('../../supabase/seed.sql', import.meta.url), 'utf8');
+    return new RegExp(`--\\s+${email.replace('.', '\\.')} / (\\S+)`).exec(seed)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const pw1 = passwordDiProva('docente@citta.test');
+const pw2 = passwordDiProva('altro@citta.test');
+
+async function acceso(): Promise<boolean> {
+  if (!locale || !chiave || !pw1 || !pw2) return false;
+  try {
+    const r = await fetch(`${url}/auth/v1/health`, { headers: { apikey: chiave }, signal: AbortSignal.timeout(1500) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+const pronto = await acceso();
+const nuovo = () => createClient(url, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
+const token = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)', () => {
+  let anon: SupabaseClient;
+  let docente: SupabaseClient;
+  let altro: SupabaseClient;
+  let classe: string;
+
+  async function partita(mode: 'squadre' | 'individuale', seatsMax: number, squadre: string[] = []) {
+    const { data, error } = await docente
+      .from('games')
+      .insert({ class_id: classe, mode, rules: regoleDefault(mode), seats_max: seatsMax })
+      .select('id, code, status')
+      .single();
+    expect(error).toBeNull();
+    if (squadre.length > 0) {
+      const r = await docente.from('game_seats').insert(squadre.map((name, position) => ({ game_id: data!.id, position, name })));
+      expect(r.error).toBeNull();
+    }
+    return data as { id: string; code: string; status: string };
+  }
+
+  const entra = (codice: string, nickname: string, t: string, extra: Record<string, unknown> = {}) =>
+    anon.rpc('entra_in_partita', { p_codice: codice, p_nickname: nickname, p_nome: '', p_cognome: '', p_token: t, ...extra });
+
+  beforeAll(async () => {
+    anon = nuovo();
+    docente = nuovo();
+    altro = nuovo();
+    expect((await docente.auth.signInWithPassword({ email: 'docente@citta.test', password: pw1! })).error).toBeNull();
+    expect((await altro.auth.signInWithPassword({ email: 'altro@citta.test', password: pw2! })).error).toBeNull();
+    // Una classe nuova a ogni esecuzione: i test non dipendono da quelli precedenti.
+    const nome = `Test ${Date.now()}`;
+    const c = await docente.from('classes').insert({ name: nome }).select('id').single();
+    expect(c.error).toBeNull();
+    classe = c.data!.id;
+    const s = await docente.from('students').insert([
+      { class_id: classe, nickname: 'Leo', first_name: 'Leonardo', last_name: 'Segretissimo' },
+      { class_id: classe, nickname: 'Sara', first_name: 'Sara', last_name: 'Riservatini' },
+      { class_id: classe, nickname: 'Mati', first_name: 'Matilde', last_name: 'Nascostelli' },
+    ]);
+    expect(s.error).toBeNull();
+  });
+
+  it('chi non ha fatto l\'accesso non legge e non scrive nessuna tabella', async () => {
+    for (const tabella of ['admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members', 'game_public', 'blocked_words']) {
+      const { data, error } = await anon.from(tabella).select('*').limit(5);
+      expect(error !== null || (data ?? []).length === 0, `lettura di ${tabella}`).toBe(true);
+    }
+    expect((await anon.from('students').insert({ class_id: classe, nickname: 'Intruso', first_name: 'x', last_name: 'y' })).error).not.toBeNull();
+    expect((await anon.from('classes').insert({ name: 'Intrusa' })).error).not.toBeNull();
+    const cancellati = await anon.from('students').delete().eq('class_id', classe).select('id');
+    expect(cancellati.error !== null || (cancellati.data ?? []).length === 0).toBe(true);
+    expect((await docente.from('students').select('id').eq('class_id', classe)).data).toHaveLength(3);
+  });
+
+  it('non ci si può registrare da soli come docente', async () => {
+    const { data, error } = await nuovo().auth.signUp({ email: `intruso${Date.now()}@citta.test`, password: token() });
+    expect(error !== null || data.session === null).toBe(true);
+    expect(error).not.toBeNull();
+  });
+
+  it('un docente non vede e non tocca i dati di un altro docente', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    expect((await altro.from('classes').select('id').eq('id', classe)).data).toHaveLength(0);
+    expect((await altro.from('students').select('id').eq('class_id', classe)).data).toHaveLength(0);
+    expect((await altro.from('games').select('id').eq('id', g.id)).data).toHaveLength(0);
+    expect((await altro.from('game_public').select('game_id').eq('game_id', g.id)).data).toHaveLength(0);
+    expect((await altro.from('game_seats').select('id').eq('game_id', g.id)).data).toHaveLength(0);
+    // Non può nemmeno creare una partita sulla classe di un altro, né aggiungerci studenti.
+    expect((await altro.from('games').insert({ class_id: classe, mode: 'squadre', rules: {}, seats_max: 2 })).error).not.toBeNull();
+    expect((await altro.from('students').insert({ class_id: classe, nickname: 'Spia', first_name: 'a', last_name: 'b' })).error).not.toBeNull();
+    expect((await altro.from('classes').update({ name: 'Rubata' }).eq('id', classe).select('id')).data).toHaveLength(0);
+    expect((await altro.from('students').delete().eq('class_id', classe).select('id')).data).toHaveLength(0);
+  });
+
+  it('il codice della partita lo sceglie il database: 6 caratteri senza lettere ambigue', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    expect(g.code).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+    expect(g.status).toBe('attesa');
+    expect((await anon.rpc('trova_partita', { p_codice: 'ZZZZZZ' })).data).toBeNull();
+    const trovata = await anon.rpc('trova_partita', { p_codice: ` ${g.code.toLowerCase()} ` });
+    expect(trovata.data).toEqual({ game_id: g.id, modo: 'squadre', stato: 'attesa' });
+  });
+
+  it('"scegli il tuo nome" mostra solo i nickname; la vista pubblica non contiene nomi e cognomi', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    const elenco = await anon.rpc('elenco_nickname', { p_codice: g.code });
+    expect(elenco.data).toEqual(['Leo', 'Mati', 'Sara']);
+
+    const t = token();
+    const io = await entra(g.code, 'leo', t);
+    expect(io.error).toBeNull();
+    expect(io.data).toMatchObject({ game_id: g.id, nickname: 'Leo', modo: 'squadre', stato: 'attesa' });
+    expect(Object.keys(io.data).sort()).toEqual(['game_id', 'member_id', 'modo', 'nickname', 'seat_id', 'stato']);
+
+    // Chi è entrato sparisce dall'elenco dei nomi da scegliere.
+    expect((await anon.rpc('elenco_nickname', { p_codice: g.code })).data).toEqual(['Mati', 'Sara']);
+
+    const pubblico = await anon.rpc('stato_pubblico', { p_game: g.id });
+    const testo = JSON.stringify(pubblico.data);
+    expect(testo).toContain('Leo');
+    for (const riservato of ['Leonardo', 'Segretissimo', 'Riservatini', 'Nascostelli', t]) expect(testo).not.toContain(riservato);
+    expect(pubblico.data.fase).toBe('attesa');
+    expect(pubblico.data.pedine.map((p: { nome: string }) => p.nome)).toEqual(['Rossi', 'Blu']);
+    // Senza l'identificativo giusto non si legge niente.
+    expect((await anon.rpc('stato_pubblico', { p_game: crypto.randomUUID() })).data).toBeNull();
+  });
+
+  it('nel database finisce solo l\'impronta del token; con il token si ritrova la pedina', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    const t = token();
+    const io = await entra(g.code, 'Sara', t);
+    const righe = await docente.from('game_members').select('token_hash').eq('id', io.data.member_id);
+    expect(righe.data![0].token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(righe.data![0].token_hash).not.toBe(t);
+
+    // Stesso telefono: stessa pedina, anche riprovando a entrare.
+    expect((await entra(g.code, 'Sara', t)).data.member_id).toBe(io.data.member_id);
+    expect((await anon.rpc('riprendi_partita', { p_codice: g.code, p_token: t })).data.member_id).toBe(io.data.member_id);
+    expect((await anon.rpc('riprendi_partita', { p_codice: g.code, p_token: token() })).data).toBeNull();
+    // Un altro telefono non può prendere lo stesso nickname.
+    expect((await entra(g.code, 'Sara', token())).error?.message).toContain('nickname_occupato');
+    // Token troppo corto.
+    expect((await entra(g.code, 'Mati', 'corto')).error?.message).toContain('token_non_valido');
+  });
+
+  it('chi è nuovo deve scrivere nome e cognome; il nickname viene controllato', async () => {
+    const g = await partita('individuale', 9);
+    expect((await entra(g.code, 'Nuovo', token())).error?.message).toContain('dati_mancanti');
+    expect((await entra(g.code, 'x', token())).error?.message).toContain('nickname_non_valido');
+    expect((await entra(g.code, 'troppo lungo per un nickname', token())).error?.message).toContain('nickname_non_valido');
+    expect((await entra(g.code, '<b>ciao</b>', token())).error?.message).toContain('nickname_non_valido');
+    expect((await entra(g.code, 'M3rd4', token(), { p_nome: 'A', p_cognome: 'B' })).error?.message).toContain('nickname_non_ammesso');
+    expect((await entra('ZZZZZZ', 'Leo', token())).error?.message).toContain('partita_non_trovata');
+
+    const io = await entra(g.code, '  Pippo   99 ', token(), { p_nome: ' Filippo ', p_cognome: 'Inventato' });
+    expect(io.error).toBeNull();
+    expect(io.data.nickname).toBe('Pippo 99');
+    // Il docente vede nome e cognome; lo studente resta nella classe per le prossime partite.
+    const studente = await docente.from('students').select('nickname, first_name, last_name').eq('class_id', classe).eq('nickname', 'Pippo 99');
+    expect(studente.data).toEqual([{ nickname: 'Pippo 99', first_name: 'Filippo', last_name: 'Inventato' }]);
+    await docente.from('students').delete().eq('class_id', classe).eq('nickname', 'Pippo 99');
+  });
+
+  it('Individuale: una pedina a testa, poi ci si mette in coppia', async () => {
+    const g = await partita('individuale', 2);
+    const a = await entra(g.code, 'Leo', token());
+    const b = await entra(g.code, 'Sara', token());
+    const c = await entra(g.code, 'Mati', token());
+    expect(new Set([a.data.seat_id, b.data.seat_id]).size).toBe(2);
+    expect([a.data.seat_id, b.data.seat_id]).toContain(c.data.seat_id);
+    const pubblico = (await anon.rpc('stato_pubblico', { p_game: g.id })).data;
+    expect(pubblico.pedine).toHaveLength(2);
+    expect(pubblico.pedine.map((p: { membri: unknown[] }) => p.membri.length).sort()).toEqual([1, 2]);
+  });
+
+  it('Squadre: si entra nella squadra scelta, e solo in una squadra di questa partita', async () => {
+    const g = await partita('squadre', 3, ['Rossi', 'Blu', 'Verdi']);
+    const altra = await partita('squadre', 2, ['Gialli', 'Viola']);
+    const pedine = (await anon.rpc('stato_pubblico', { p_game: g.id })).data.pedine as Array<{ id: string; nome: string }>;
+    const verdi = pedine.find((p) => p.nome === 'Verdi')!.id;
+    expect((await entra(g.code, 'Leo', token(), { p_pedina: verdi })).data.seat_id).toBe(verdi);
+    const estranea = (await anon.rpc('stato_pubblico', { p_game: altra.id })).data.pedine[0].id;
+    expect((await entra(g.code, 'Sara', token(), { p_pedina: estranea })).error?.message).toContain('squadra_non_trovata');
+    // Senza scelta: la squadra con meno persone.
+    const sara = await entra(g.code, 'Sara', token());
+    expect(sara.data.seat_id).not.toBe(verdi);
+  });
+
+  it('il docente rinomina, sposta ed espelle: la sala d\'attesa si aggiorna', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    const pedine = (await anon.rpc('stato_pubblico', { p_game: g.id })).data.pedine as Array<{ id: string }>;
+    const t = token();
+    const io = await entra(g.code, 'Leo', t, { p_pedina: pedine[0].id });
+    const nick = async () => JSON.stringify((await anon.rpc('stato_pubblico', { p_game: g.id })).data);
+
+    const membro = await docente.from('game_members').select('student_id').eq('id', io.data.member_id).single();
+    expect((await docente.from('students').update({ nickname: 'Leone' }).eq('id', membro.data!.student_id)).error).toBeNull();
+    expect(await nick()).toContain('Leone');
+    // Un nickname offensivo o non valido è rifiutato anche se lo scrive il docente? Quello non valido sì.
+    expect((await docente.from('students').update({ nickname: '!' }).eq('id', membro.data!.student_id)).error).not.toBeNull();
+
+    expect((await docente.from('game_members').update({ seat_id: pedine[1].id }).eq('id', io.data.member_id)).error).toBeNull();
+    const dopo = (await anon.rpc('stato_pubblico', { p_game: g.id })).data.pedine as Array<{ id: string; membri: unknown[] }>;
+    expect(dopo.find((p) => p.id === pedine[1].id)!.membri).toHaveLength(1);
+
+    expect((await docente.from('game_members').delete().eq('id', io.data.member_id)).error).toBeNull();
+    expect(await nick()).not.toContain('Leone');
+    expect((await anon.rpc('riprendi_partita', { p_codice: g.code, p_token: t })).data).toBeNull();
+    await docente.from('students').update({ nickname: 'Leo' }).eq('id', membro.data!.student_id);
+  });
+
+  it('a partita iniziata non si entra più, ma chi era dentro ritrova la sua pedina', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    const t = token();
+    const io = await entra(g.code, 'Leo', t);
+    const fuori = token();
+    await entra(g.code, 'Sara', fuori);
+    expect((await anon.rpc('esci_dalla_partita', { p_codice: g.code, p_token: fuori })).data).toBe(true);
+    expect((await anon.rpc('elenco_nickname', { p_codice: g.code })).data).toEqual(['Mati', 'Sara']);
+
+    expect((await docente.from('games').update({ status: 'in_corso', started_at: new Date().toISOString() }).eq('id', g.id)).error).toBeNull();
+    expect((await anon.rpc('stato_pubblico', { p_game: g.id })).data).toEqual({ fase: 'in_corso', modo: 'squadre' });
+    expect((await entra(g.code, 'Mati', token())).error?.message).toContain('partita_gia_iniziata');
+    expect((await anon.rpc('elenco_nickname', { p_codice: g.code })).data).toEqual([]);
+    expect((await anon.rpc('riprendi_partita', { p_codice: g.code, p_token: t })).data).toMatchObject({ member_id: io.data.member_id, stato: 'in_corso' });
+    expect((await anon.rpc('esci_dalla_partita', { p_codice: g.code, p_token: t })).data).toBe(false);
+  });
+
+  it('un giocatore non può essere messo in una partita di un\'altra classe', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    const pedina = (await docente.from('game_seats').select('id').eq('game_id', g.id).limit(1)).data![0].id;
+    const altraClasse = await docente.from('classes').insert({ name: `Altra ${Date.now()}` }).select('id').single();
+    const estraneo = await docente.from('students').insert({ class_id: altraClasse.data!.id, nickname: 'Fuori', first_name: 'a', last_name: 'b' }).select('id').single();
+    expect((await docente.from('game_members').insert({ game_id: g.id, seat_id: pedina, student_id: estraneo.data!.id })).error).not.toBeNull();
+    await docente.from('classes').delete().eq('id', altraClasse.data!.id);
+  });
+
+  it('cancellare la classe cancella per sempre studenti, partite e sala d\'attesa', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    await entra(g.code, 'Leo', token());
+    expect((await docente.from('classes').delete().eq('id', classe).select('id')).data).toHaveLength(1);
+    expect((await docente.from('students').select('id').eq('class_id', classe)).data).toHaveLength(0);
+    expect((await docente.from('games').select('id').eq('class_id', classe)).data).toHaveLength(0);
+    expect((await docente.from('game_members').select('id').eq('game_id', g.id)).data).toHaveLength(0);
+    expect((await anon.rpc('stato_pubblico', { p_game: g.id })).data).toBeNull();
+    expect((await anon.rpc('trova_partita', { p_codice: g.code })).data).toBeNull();
+  });
+});

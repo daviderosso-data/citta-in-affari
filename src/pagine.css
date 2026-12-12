@@ -1,0 +1,424 @@
+/*
+  Città in Affari: pagine fuori dal "palco" della lavagna.
+  Telefono degli studenti (verticale, una decisione per schermata) e area del docente.
+  Qui le misure sono px veri: la pagina si adatta allo schermo e può scorrere.
+*/
+
+.pagina {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--piazza);
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.colonna {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 16px 48px;
+}
+
+.colonna.larga {
+  max-width: 1080px;
+  padding-top: 24px;
+}
+
+/* L'insegna con la tenda a righe: la stessa delle attività sul tabellone. */
+.insegna {
+  margin: 0 -16px;
+  padding: 0 16px 16px;
+  border-bottom: 4px solid var(--inchiostro);
+  background: var(--carta);
+}
+
+.insegna::before {
+  content: '';
+  display: block;
+  height: 26px;
+  margin: 0 -16px 16px;
+  background: repeating-linear-gradient(90deg, var(--inchiostro) 0 26px, var(--segnale) 26px 52px);
+  border-bottom: 3px solid var(--inchiostro);
+}
+
+.insegna h1 {
+  font-size: 40px;
+  line-height: 1.05;
+}
+
+.insegna p {
+  margin-top: 6px;
+  color: var(--tenue);
+}
+
+.insegna.piccola::before {
+  height: 14px;
+  margin-bottom: 12px;
+}
+
+.insegna.piccola h1 {
+  font-size: 26px;
+}
+
+.insegna.piccola {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.insegna.piccola::before {
+  flex: 0 0 calc(100% + 32px);
+}
+
+.insegna.piccola p {
+  margin-top: 0;
+}
+
+.codice-mostrato {
+  color: var(--inchiostro);
+  letter-spacing: 0.08em;
+}
+
+.foglio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: var(--carta);
+  border: 3px solid var(--inchiostro);
+  border-radius: 16px;
+}
+
+.foglio h2 {
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.foglio.centrato {
+  align-items: center;
+  text-align: center;
+}
+
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pulsante.largo {
+  width: 100%;
+}
+
+.pulsante.discreto {
+  border-color: var(--linea);
+  background: transparent;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.pulsante.con-forma {
+  justify-content: flex-start;
+}
+
+.nota {
+  font-size: 17px;
+  color: var(--tenue);
+}
+
+.conta {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 0 0.45em;
+  font-size: 0.8em;
+  text-align: center;
+  color: #ffffff;
+  background: var(--inchiostro);
+  border-radius: 999px;
+  vertical-align: 0.1em;
+}
+
+/* Un avviso si riconosce dal simbolo e dal bordo, non solo dal colore. */
+.avviso {
+  padding: 12px 14px;
+  font-weight: 700;
+  color: var(--negativo);
+  background: #fdecea;
+  border: 3px solid var(--negativo);
+  border-radius: 12px;
+}
+
+.avviso::before {
+  content: '! ';
+}
+
+.avviso.neutro {
+  color: var(--inchiostro);
+  background: #fff6cc;
+  border-color: var(--inchiostro);
+}
+
+.avviso.neutro::before {
+  content: '';
+}
+
+input[type='email'],
+input[type='password'],
+select {
+  width: 100%;
+  height: 66px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 26px;
+  color: var(--inchiostro);
+  background: var(--carta);
+  border: 3px solid var(--linea);
+  border-radius: 12px;
+}
+
+input[type='email']:focus,
+input[type='password']:focus,
+select:focus {
+  outline: none;
+  border-color: var(--inchiostro);
+  box-shadow: 0 0 0 4px var(--segnale);
+}
+
+.pagina label .etichetta,
+.pagina .etichetta {
+  margin-bottom: 4px;
+  font-size: 17px;
+}
+
+.campo-codice {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+input[type='text'].codice-grande {
+  height: 84px;
+  padding: 0 8px;
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+input[type='text'].codice-grande::placeholder {
+  color: var(--linea);
+}
+
+/* ───────────── Telefono: scelta del nome e sala d'attesa ───────────── */
+
+.elenco-nomi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.attesa-testo {
+  padding: 12px 0;
+  font-size: 22px;
+  text-align: center;
+  color: var(--tenue);
+}
+
+.mia-pedina {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px;
+  text-align: left;
+  background: var(--segnale);
+  border: 3px solid var(--inchiostro);
+  border-radius: 16px;
+}
+
+.mia-pedina strong {
+  display: block;
+  font-size: 32px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.mia-pedina span {
+  font-size: 18px;
+}
+
+.elenco-pedine {
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco-pedine li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-top: 2px solid var(--linea);
+}
+
+.elenco-pedine li.mia {
+  background: #fff6cc;
+}
+
+.elenco-pedine strong,
+.elenco-pedine span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* ───────────── Area docente ───────────── */
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 14px;
+  border-bottom: 4px solid var(--inchiostro);
+}
+
+.testata h1 {
+  font-size: 40px;
+  line-height: 1.05;
+}
+
+.testata-azioni {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.chi {
+  font-size: 17px;
+  color: var(--tenue);
+  overflow-wrap: anywhere;
+}
+
+.collegamento {
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 18px;
+  color: var(--tenue);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.riga-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.righe li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-top: 2px solid var(--linea);
+}
+
+.righe .dettaglio {
+  display: block;
+  font-size: 17px;
+  color: var(--tenue);
+}
+
+.vuoto {
+  color: var(--tenue);
+}
+
+.riga-modulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.riga-modulo label {
+  flex: 1 1 220px;
+}
+
+.tabella-studenti {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 20px;
+}
+
+.tabella-studenti th {
+  padding: 6px 8px;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--tenue);
+}
+
+.tabella-studenti td {
+  padding: 8px;
+  text-align: left;
+  border-top: 2px solid var(--linea);
+  overflow-wrap: anywhere;
+}
+
+.tabella-studenti td.azioni {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabella-studenti td.azioni .pulsante {
+  margin-left: 8px;
+}
+
+.tabella-studenti .pulsante,
+.righe .pulsante {
+  min-height: 64px;
+  padding: 0 20px;
+  font-size: 20px;
+}
+
+.tabella-studenti input[type='text'] {
+  min-width: 120px;
+  font-size: 20px;
+}
+
+@media (max-width: 700px) {
+  .tabella-studenti thead {
+    display: none;
+  }
+
+  .tabella-studenti tr {
+    display: block;
+    padding: 8px 0;
+    border-top: 2px solid var(--linea);
+  }
+
+  .tabella-studenti td {
+    display: block;
+    padding: 2px 0;
+    border: none;
+  }
+
+  .tabella-studenti td.azioni {
+    padding-top: 8px;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .tabella-studenti td.azioni .pulsante {
+    margin: 0 8px 8px 0;
+  }
+}

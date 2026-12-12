@@ -2307,3 +2307,292 @@ td.totale {
 .gestione-esito .etichetta {
   font-size: 18px;
 }
+
+/* ───────────── Nuova partita dall'area docente (palco) ───────────── */
+
+.codice-qr {
+  display: block;
+}
+
+.nuova-partita .impostazioni-squadre {
+  display: flex;
+  flex-direction: column;
+}
+
+.nuova-riga {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.nuova-classe {
+  flex: 1;
+}
+
+.nuova-partita .etichetta {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+
+.nuova-nota {
+  margin: 10px 0 18px;
+  font-size: 19px;
+  color: var(--tenue);
+}
+
+.nuova-squadre {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+.nuova-squadre li {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+.nuova-squadre .forma {
+  margin-bottom: 8px;
+}
+
+.nuova-preset {
+  margin-top: auto;
+}
+
+.avviso-palco {
+  display: inline-block;
+  margin-left: 20px;
+  padding: 8px 14px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--negativo);
+  background: #fdecea;
+  border: 3px solid var(--negativo);
+  border-radius: 10px;
+}
+
+.avviso-palco::before {
+  content: '! ';
+}
+
+.nuova-partita .avviso-palco {
+  margin: 12px 0 0;
+}
+
+/* ───────────── Sala d'attesa sulla lavagna (palco) ───────────── */
+
+.sala {
+  position: relative;
+  display: grid;
+  grid-template-columns: 450px 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 18px 32px;
+  width: 1600px;
+  height: 900px;
+  padding: 28px 44px 30px;
+}
+
+.sala-vuota {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+
+.sala-testa {
+  grid-column: 1 / 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  border-bottom: 4px solid var(--inchiostro);
+}
+
+.sala-testa h1 {
+  font-size: 54px;
+  line-height: 1;
+}
+
+.sala-testa p {
+  margin-top: 6px;
+  font-size: 24px;
+  color: var(--tenue);
+}
+
+.sala-testa-azioni {
+  display: flex;
+  gap: 14px;
+}
+
+.sala-ingresso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  text-align: center;
+  background: var(--carta);
+  border: 4px solid var(--inchiostro);
+  border-radius: 20px;
+}
+
+.sala-passo {
+  font-size: 23px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.sala-codice {
+  font-size: 92px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  margin-right: -0.1em;
+}
+
+.sala-pedine {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+.sala-pedine.a-squadre {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.sala-nessuno {
+  grid-column: 1 / -1;
+  align-self: center;
+  font-size: 30px;
+  text-align: center;
+  color: var(--tenue);
+}
+
+.sala-pedina {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 10px 14px;
+  overflow: hidden;
+  background: var(--carta);
+  border: 3px solid var(--inchiostro);
+  border-radius: 16px;
+}
+
+.sala-pedina > header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.sala-pedina ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.a-squadre .sala-pedina {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.a-squadre .sala-pedina > header {
+  flex-direction: row;
+  gap: 12px;
+}
+
+.a-squadre .sala-pedina ul {
+  align-content: flex-start;
+}
+
+.sala-nome {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  font: inherit;
+  font-size: 30px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--inchiostro);
+  background: none;
+  border: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sala-pedina .conta {
+  font-size: 22px;
+}
+
+.pulsante.sala-nick {
+  min-height: 64px;
+  padding: 0 16px;
+  font-size: 23px;
+  border-width: 2px;
+  border-radius: 12px;
+}
+
+.pulsante.sala-piu {
+  border-style: dashed;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
+.sala-piede {
+  grid-column: 1 / 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sala-piede p {
+  font-size: 30px;
+}
+
+.sala-quanti {
+  font-size: 56px;
+  line-height: 1;
+}
+
+.sala-piede .enorme {
+  min-height: 104px;
+}
+
+.sala-scelte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-height: 380px;
+  overflow: hidden;
+}
+
+.sala-rinomina {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.sala-rinomina label {
+  flex: 1;
+}
+
+.sala .dialogo .etichetta {
+  font-size: 17px;
+  margin-bottom: 6px;
+}

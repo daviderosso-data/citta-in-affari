@@ -1,69 +1,90 @@
 # Database
 
-> **Stato:** questo è lo schema progettato. Le migrazioni SQL verranno scritte nella tappa c, nella cartella `supabase/migrations/`, e questo documento sarà aggiornato con lo schema reale.
+Database Postgres su Supabase, progetto in **regione europea**. Lo schema è scritto nelle migrazioni SQL della cartella `supabase/migrations/` (una per tappa): questo documento le riassume.
 
-Database Postgres su Supabase, progetto in **regione europea**.
+> **Stato:** le tabelle delle tappe c sono fatte e provate su un Supabase locale. Quelle segnate "tappa d" e "tappa e" sono ancora da scrivere.
 
 ## Chi accede
 
 | Ruolo | Come entra | Cosa può fare |
 |---|---|---|
-| Admin | Email e password (Supabase Auth) | Tutto, sui propri dati |
-| Giocatore | Nessun account: link, QR o codice partita | Leggere la vista pubblica della partita; scrivere solo tramite funzioni controllate |
+| Docente (admin) | Email e password (Supabase Auth). L'account si crea dal pannello di Supabase: dall'app **non ci si può registrare** | Tutto, ma solo sui propri dati |
+| Giocatore | Nessun account: link, QR o codice della partita | Non legge e non scrive nessuna tabella: usa solo le funzioni elencate sotto |
 
 ## Tabelle
 
-| Tabella | Contenuto | Lettura |
+| Tabella | Contenuto | Chi la legge |
 |---|---|---|
-| `admins` | Utenti admin (pronta per averne più d'uno) | admin |
-| `classes` | Classi create dall'admin | admin |
-| `students` | Nickname, nome, cognome, classe | **solo admin** |
-| `rule_presets` | Preset di regole riutilizzabili ("Prime base", "Seconde") | admin |
-| `games` | Codice partita, modalità, classe, regole usate, stato, date, durata, nota del docente, riepilogo di classe | admin |
-| `game_seats` | Le pedine di una partita: giocatore, coppia o squadra, con colore | admin |
-| `game_members` | Le persone dietro ogni pedina; impronta del token di riconnessione | admin |
-| `game_state` | Stato completo della partita (JSON del motore), salvato a ogni turno | **solo admin** |
-| `game_public` | Vista pubblica dello stato: solo nickname e numeri | tutti |
-| `game_actions` | Azioni inviate dai giocatori | admin; scrittura solo via funzione |
-| `seat_results` | Per pedina: patrimonio giro per giro, attività comprate, prestiti, tasse, posizione, punteggio, commento finale | admin |
-| `answers` | Per risposta: domanda, argomento, corretta o no, tempo di risposta | admin |
+| `admins` | Una riga per ogni utente di Supabase Auth (creata da sola) | il docente, la propria |
+| `classes` | Classi create dal docente | il docente |
+| `students` | Nickname, nome, cognome, classe | **solo il docente** |
+| `rule_presets` | Regole salvate con un nome ("Partita corta") | il docente |
+| `games` | Codice partita, modalità, classe, regole usate, stato (`attesa`, `in_corso`, `finita`), date | il docente |
+| `game_seats` | Le pedine di una partita: giocatore, coppia o squadra. `position` decide ordine, colore e forma | il docente |
+| `game_members` | Le persone dietro ogni pedina; impronta del token di riconnessione | il docente |
+| `game_public` | Quello che tutti possono vedere di una partita: **solo nickname e numeri** | il docente; i giocatori con la funzione `stato_pubblico` |
+| `blocked_words` | Parole non ammesse nei nickname | nessuno (solo la funzione di controllo) |
+| `game_state` (tappa d) | Stato completo della partita (JSON del motore), salvato a ogni turno | solo il docente |
+| `game_actions` (tappa d) | Azioni inviate dai giocatori | il docente; scrittura solo via funzione |
+| `seat_results` (tappa e) | Per pedina: patrimonio giro per giro, attività, prestiti, tasse, posizione, punteggio, commento finale | il docente |
+| `answers` (tappa e) | Per risposta: domanda, argomento, corretta o no, tempo di risposta | il docente |
 
 ## Relazioni
 
 ```
-admins ──< classes ──< students
-   │           │           │
-   │           └──< games ─┼──< game_seats ──< game_members >── students
-   │                 │     │         │
-   └──< rule_presets │     │         ├──< seat_results
-                     │     │         └──< answers
-                     ├── game_state (1 a 1)
-                     ├── game_public (1 a 1)
-                     └──< game_actions
+auth.users ── admins ──< classes ──< students
+                 │           │           │
+                 │           └──< games ─┼──< game_seats ──< game_members >── students
+                 └──< rule_presets  │
+                                    └── game_public (1 a 1)
 ```
 
-- Una **pedina** (`game_seats`) può avere una persona (giocatore singolo), due (coppia) o più (squadra). Così i risultati arrivano sempre ai singoli studenti e i punteggi si sommano nel tempo alla stessa persona.
-- La cancellazione di uno studente o di una classe elimina **a cascata** partecipazioni, risultati e risposte.
+- Una **pedina** (`game_seats`) può avere una persona (giocatore singolo), due (coppia) o più (squadra). Così i risultati arriveranno sempre ai singoli studenti.
+- La cancellazione di una classe elimina **a cascata** studenti, partite, pedine e partecipazioni; quella di uno studente elimina le sue partecipazioni (e, dalla tappa e, i suoi risultati).
+- Uno studente può essere messo solo in partite della propria classe (lo controlla il database).
 
 ## Regole di sicurezza (RLS)
 
 Tutte le tabelle hanno la Row Level Security attiva.
 
-1. **I giocatori non leggono nessuna tabella**, tranne `game_public`.
-2. `game_public` contiene solo dati che possono stare sulla LIM: nickname, contanti, attività, classifica. Mai nome e cognome. La risposta corretta di una domanda compare solo a domanda chiusa.
-3. **I giocatori non scrivono su nessuna tabella.** Passano da funzioni del database:
-   - `entra_in_partita(codice, nickname, nome, cognome, token)`: controlla il codice, filtra i nickname offensivi, crea o ritrova lo studente, restituisce l'identità della pedina;
-   - `elenco_nickname(codice)`: per le partite legate a una classe, restituisce **solo i nickname** degli studenti che hanno già giocato;
-   - `invia_azione(token, azione)`: verifica il token e inserisce l'azione a nome della pedina giusta.
-4. Del token di riconnessione il database conserva solo l'**impronta** (hash): chi leggesse la tabella non potrebbe usarlo.
-5. I risultati (`seat_results`, `answers`) li scrive solo l'admin: un giocatore non può modificare i punteggi.
-6. Le classifiche proiettate passano da una funzione che restituisce solo nickname e punti.
+1. **Il docente** vede e modifica solo le righe che gli appartengono (le sue classi, i loro studenti, le sue partite). Un secondo docente non vede niente del primo.
+2. **Il giocatore non ha nessun permesso sulle tabelle.** Usa queste funzioni, che controllano tutto dentro il database:
+   - `trova_partita(codice)`: dice se il codice esiste e restituisce l'identificativo casuale della partita;
+   - `stato_pubblico(partita)`: la vista pubblica (pedine, nickname, numeri). Serve l'identificativo casuale: senza codice non si può curiosare fra le partite degli altri;
+   - `elenco_nickname(codice)`: per "scegli il tuo nome", **solo i nickname** della classe non ancora entrati, e solo finché la sala d'attesa è aperta;
+   - `entra_in_partita(codice, nickname, nome, cognome, token, pedina)`: controlla il codice, valida il nickname (2-16 caratteri: lettere, numeri, spazio, punto, trattino) e rifiuta quelli offensivi, ritrova lo studente o lo crea (in questo caso servono nome e cognome), assegna la pedina. In Squadre si entra nella squadra scelta; in Individuale si riceve una pedina e, quando sono finite, si va in coppia;
+   - `riprendi_partita(codice, token)`: chi era già entrato da quel telefono ritrova la sua pedina, anche a partita iniziata;
+   - `esci_dalla_partita(codice, token)`: esce dalla sala d'attesa.
+3. Del token di riconnessione il database conserva solo l'**impronta** (SHA-256): chi leggesse la tabella non potrebbe usarlo. Il token vero resta nel browser del giocatore.
+4. `game_public` in sala d'attesa è scritta **dal database** (a ogni ingresso, uscita, spostamento o cambio di nickname). Contiene identificativi casuali, nickname e nomi delle squadre: mai nome e cognome, mai il token.
+5. La registrazione libera è spenta (`enable_signup = false` in locale; online va spenta dal pannello: vedi README).
 
-## Funzioni per la privacy
+Limiti noti, accettati per semplicità:
 
-- `esporta_studente(id)` / `esporta_classe(id)`: tutti i dati in formato JSON o CSV.
-- `cancella_studente(id)` / `cancella_classe(id)`: cancellazione definitiva, a cascata.
+- chi conosce il codice della partita può scegliere il nickname di un compagno. Il docente lo vede in sala d'attesa e può toglierlo;
+- il codice ha 6 caratteri (887 milioni di combinazioni): è una protezione sufficiente per dati che contengono solo nickname.
 
-## Dati raccolti
+## Aggiornamenti in tempo reale
 
-Solo **nickname, nome e cognome**. Nient'altro: niente email, data di nascita, indirizzo IP salvato, o identificativi del dispositivo oltre al token casuale di riconnessione.
+- I telefoni e la lavagna rileggono `stato_pubblico` ogni 3 secondi.
+- In più c'è un "campanello" (canale Realtime `partita:<id>`, evento `rileggi`) che dice a tutti di rileggere subito. Il campanello non porta dati: il contenuto arriva sempre e solo dal database.
+- Lo schermo del docente ascolta i cambiamenti di `game_public` (ne ha il permesso) e suona il campanello.
+
+## Privacy
+
+- Dati raccolti: solo **nickname, nome e cognome**. Niente email, data di nascita, indirizzo IP salvato o identificativi del dispositivo, a parte l'impronta del token casuale.
+- **Esportare:** dalla pagina della classe, "Esporta l'elenco (CSV)".
+- **Cancellare definitivamente:** dalla pagina della classe, "Elimina" su uno studente oppure "Elimina la classe". La cancellazione è vera (non un "nascondi") e si porta via tutto quello che è collegato.
+
+## Database locale per lo sviluppo
+
+Serve Docker Desktop acceso. Le porte sono spostate a 55321-55329 (vedi `supabase/config.toml`).
+
+| Comando | Cosa fa |
+|---|---|
+| `npx supabase start` | Accende il database locale e applica le migrazioni |
+| `npx supabase db reset` | Lo svuota, riapplica le migrazioni e carica `supabase/seed.sql` |
+| `npx supabase stop` | Lo spegne |
+| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo in locale) |
+
+`supabase/seed.sql` (ignorato da git, parti da `seed.example.sql`) crea due docenti di prova e una classe di fantasia. `src/net/database.test.ts` verifica le regole di sicurezza su questo database; se è spento i test si saltano.
