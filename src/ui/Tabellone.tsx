@@ -1,0 +1,114 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { businessById, ownerOf } from '../game';
+import type { Content, GameState, SeatId, TileKind } from '../game';
+import { euro } from '../lib/formato';
+import { Forma, identita } from './identita';
+
+// Il tabellone 2D: le 24 caselle formano un anello di 9 × 5 attorno al pannello centrale.
+
+const COLONNE = 9;
+const RIGHE = 5;
+
+/** Posizione nella griglia della casella numero i (senso orario, partendo in alto a sinistra). */
+function cella(i: number): { col: number; riga: number } {
+  if (i < COLONNE) return { col: i + 1, riga: 1 };
+  if (i < COLONNE + RIGHE - 2) return { col: COLONNE, riga: i - COLONNE + 2 };
+  if (i < 2 * COLONNE + RIGHE - 2) return { col: COLONNE - (i - (COLONNE + RIGHE - 2)), riga: RIGHE };
+  return { col: 1, riga: RIGHE - 1 - (i - (2 * COLONNE + RIGHE - 2)) };
+}
+
+const GLIFO: Record<Exclude<TileKind, 'attivita'>, string> = {
+  via: '▶',
+  banca: '€',
+  imprevisto: '!',
+  bonus: '?',
+  fornitore: '%',
+  sosta: '❚❚',
+};
+
+const NOME_BREVE: Record<Exclude<TileKind, 'attivita'>, string> = {
+  via: 'Via',
+  banca: 'Banca',
+  imprevisto: 'Imprevisto',
+  bonus: 'Domanda bonus',
+  fornitore: 'Fornitore',
+  sosta: 'Sosta libera',
+};
+
+export function Tabellone({
+  state,
+  content,
+  posizioni,
+  evidenzia,
+  children,
+}: {
+  state: GameState;
+  content: Content;
+  /** Dove disegnare ogni pedina (può differire dallo stato durante l'animazione). */
+  posizioni: Record<SeatId, number>;
+  /** Casella da evidenziare (quella della pedina di turno). */
+  evidenzia: number | null;
+  children: ReactNode;
+}) {
+  return (
+    <div className="tabellone">
+      {content.board.map((t, i) => {
+        const { col, riga } = cella(i);
+        const qui = state.seats.filter((s) => posizioni[s.id] === i);
+        const classi = ['casella', `casella-${t.kind}`];
+        if (evidenzia === i) classi.push('casella-attiva');
+
+        let corpo: ReactNode;
+        if (t.kind === 'attivita' && t.businessId) {
+          const b = businessById(content, t.businessId);
+          const owner = ownerOf(state, b.id);
+          const stileTenda = owner ? ({ '--tenda': identita(owner.color).colore } as CSSProperties) : undefined;
+          corpo = (
+            <>
+              <div className={owner ? 'tenda tenda-venduta' : 'tenda'} style={stileTenda}>
+                {owner && <Forma indice={owner.color} size={22} />}
+              </div>
+              <div className="casella-nome">{b.name}</div>
+              <div className="casella-info">
+                {owner ? (
+                  <>
+                    <span className="casella-proprietario">{owner.name}</span>
+                    <span>Paghi {euro(b.receipt)}</span>
+                  </>
+                ) : (
+                  <span className="casella-prezzo">{euro(b.price)}</span>
+                )}
+              </div>
+            </>
+          );
+        } else {
+          const kind = t.kind as Exclude<TileKind, 'attivita'>;
+          corpo = (
+            <>
+              <div className="casella-glifo" aria-hidden="true">
+                {GLIFO[kind]}
+              </div>
+              <div className="casella-nome">{NOME_BREVE[kind]}</div>
+            </>
+          );
+        }
+
+        return (
+          <div key={i} className={classi.join(' ')} style={{ gridColumn: col, gridRow: riga }}>
+            {corpo}
+            {qui.length > 0 && (
+              <div className="casella-pedine">
+                {qui.map((s) => (
+                  <span key={s.id} className="pedina" title={s.name}>
+                    <Forma indice={s.color} size={32} />
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div className="tabellone-centro">{children}</div>
+    </div>
+  );
+}

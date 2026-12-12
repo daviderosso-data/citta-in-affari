@@ -65,3 +65,22 @@ export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
   squadre: { cambioTurno: 6, lancio: 5, via: 10, riepilogo: 5, offerta: [6, 20], domanda: [10, 40], banca: [6, 20] },
   individuale: { cambioTurno: 0, lancio: 5, via: 6, riepilogo: 6, offerta: [4, 15], domanda: [8, 34], banca: [4, 15] },
 };
+
+/**
+ * Tempi dell'interfaccia, in millisecondi. Le animazioni durano al massimo 2-3 secondi
+ * e si saltano con un tocco; i riepiloghi avanzano da soli.
+ */
+export const TEMPI_UI = {
+  /** Dado che rotola prima di mostrare il risultato. */
+  dado: 1100,
+  /** Movimento della pedina: tempo per ogni casella. */
+  passoPedina: 170,
+  /** Scontrino del Via: una riga ogni tot. */
+  rigaScontrino: 550,
+  /** Scontrino del Via: attesa dopo l'ultima riga, prima di proseguire da soli. */
+  via: 9000,
+  /** Riepilogo senza spiegazioni da leggere. */
+  riepilogo: 5000,
+  /** Riepilogo con la spiegazione di una risposta. */
+  riepilogoConSpiegazione: 11000,
+};

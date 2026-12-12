@@ -19,11 +19,12 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 ```
 src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts)
 src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
-src/lib/       utilità pure (formato "1.000 €")
+src/lib/       utilità pure (formato "1.000 €", salvataggio nel browser)
 src/feedback/  (tappa e) commenti finali generati da regole
 src/net/       (tappa c-d) Supabase: host, client giocatore, salvataggio
-src/features/  (tappa b+) schermate: admin, sala d'attesa, schermo LIM, giocatore, risultati
-src/ui/        (tappa b+) componenti condivisi
+src/features/  schermate. Oggi: squadre/ (impostazioni, schermo LIM, pannelli, menu docente, finale).
+               Dalla tappa c: admin, sala d'attesa, giocatore, risultati
+src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico
 src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
 scripts/       simula.ts
 supabase/migrations/  (tappa c) SQL versionato
@@ -42,7 +43,8 @@ docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 
 - Fasi del turno: `lancio` → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `riepilogo` → prossimo turno/round, oppure `finita`.
 - `reduce(state, action, content)` restituisce un nuovo stato; un'azione non valida restituisce lo stesso oggetto.
-- "Annulla ultima mossa" = tornare allo stato precedente (lo stato è JSON puro).
+- "Annulla ultima mossa" = tornare allo stato precedente (lo stato è JSON puro). La pila delle mosse è in `src/game/history.ts` (ultime 12 mosse "significative"); dopo l'annullamento l'orologio riparte da adesso.
+- Il tempo trascorso si legge con `elapsedAt(state, now)`: fermo in pausa e a partita finita.
 - La partita finisce solo a fine round: per giri (`maxLaps`, contati sulla pedina più avanti) o per tempo (`maxMinutes`).
 
 ## Sincronizzazione (tappe c-d)
@@ -73,6 +75,15 @@ Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il d
 
 Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json` definisce build (`npm run build`) e avvio (`npm start`). Le variabili `VITE_*` vanno impostate su Railway prima della build. Mai fare deploy manuali né modifiche al database di produzione senza chiedere.
 
+## Interfaccia (tappa b)
+
+- **Palco 16:9:** lo schermo LIM è disegnato su 1600 × 900 px virtuali e scalato a tutto schermo (`src/ui/Palco.tsx`). Le misure in `src/stile.css` sono px del palco.
+- **Stile:** sfondo chiaro "piazza", inchiostro blu scuro, giallo segnaletica per l'azione principale e per chi è di turno; tenda a righe sulle attività (grigia se libera, colore del proprietario se venduta); conto del Via stampato come uno scontrino. Un solo carattere: Atkinson Hyperlegible.
+- **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore.
+- **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
+- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v1`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Mai mostrare la risposta prima del tempo:** nei testi che accompagnano una domanda non compare nessun numero calcolato (per esempio il prezzo scontato).
+
 ## Decisioni prese
 
 - Dadi: 2 in Squadre, 1 in Individuale (`rules.diceCount`). Con 1 dado in Squadre si fanno circa 3 giri in 45 minuti.
@@ -87,7 +98,7 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 ## Stato delle tappe
 
 - [x] a) motore di gioco puro con test
-- [ ] b) modalità Squadre su schermo singolo
+- [x] b) modalità Squadre su schermo singolo
 - [ ] c) database, login admin, creazione partita, sala d'attesa
 - [ ] d) modalità Individuale multi-dispositivo
 - [ ] e) risultati, commento finale, classifiche

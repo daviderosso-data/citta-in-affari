@@ -162,6 +162,15 @@ export function discountedPrice(rules: Rules, b: Business): number {
   return Math.round((b.price * (100 - rules.purchaseDiscountPct)) / 100);
 }
 
+/**
+ * Tempo di gioco trascorso fino a "now" (pause escluse). Lo stato registra il tempo solo
+ * a ogni azione: questa funzione serve all'interfaccia per mostrare i conti alla rovescia.
+ */
+export function elapsedAt(s: GameState, now: number): number {
+  if (s.clock.paused || s.phase === 'finita') return s.clock.elapsedMs;
+  return s.clock.elapsedMs + Math.max(0, now - s.clock.lastAt);
+}
+
 function isDone(p: Pending | null): boolean {
   return p === null || p.stage === 'fatto';
 }

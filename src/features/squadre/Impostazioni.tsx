@@ -1,0 +1,162 @@
+// Preparazione di una partita a Squadre: nomi delle squadre e regole principali.
+// La configurazione completa (capitale, stipendio, tasse, preset) arriva con la tappa c.
+
+import { useState } from 'react';
+import { MAX_PEDINE, regoleDefault } from '../../content';
+import type { Rules } from '../../game';
+import { Forma } from '../../ui/identita';
+import { schermoIntero } from '../../ui/Palco';
+import { Passo } from '../../ui/Passo';
+import type { Squadra } from './usePartitaLocale';
+
+const MAX_NOME = 18;
+
+export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole: Rules) => void }) {
+  const [quante, setQuante] = useState(MAX_PEDINE.squadre);
+  const [nomi, setNomi] = useState<string[]>(() => Array.from({ length: MAX_PEDINE.squadre }, () => ''));
+  const [componenti, setComponenti] = useState<string[]>(() => Array.from({ length: MAX_PEDINE.squadre }, () => ''));
+  const [regole, setRegole] = useState<Rules>(() => regoleDefault('squadre'));
+
+  const cambia = (lista: string[], i: number, valore: string) => lista.map((v, j) => (j === i ? valore : v));
+  const regola = <K extends keyof Rules>(chiave: K, valore: Rules[K]) => setRegole((r) => ({ ...r, [chiave]: valore }));
+
+  const avvia = () => {
+    const usati = new Set<string>();
+    const squadre: Squadra[] = [];
+    for (let i = 0; i < quante; i++) {
+      let name = nomi[i].trim().slice(0, MAX_NOME) || `Squadra ${i + 1}`;
+      // Due squadre con lo stesso nome si confonderebbero in classifica.
+      while (usati.has(name.toLowerCase())) name = `${name} ${i + 1}`;
+      usati.add(name.toLowerCase());
+      squadre.push({ id: `s${i + 1}`, name, members: componenti[i].trim() });
+    }
+    onAvvia(squadre, regole);
+  };
+
+  return (
+    <div className="impostazioni">
+      <header className="impostazioni-testa">
+        <div>
+          <h1>Città in Affari</h1>
+          <p>Nuova partita a squadre, su un solo schermo.</p>
+        </div>
+        <button type="button" className="pulsante secondario" onClick={schermoIntero}>
+          Schermo intero
+        </button>
+      </header>
+
+      <section className="impostazioni-squadre">
+        <h2>Squadre</h2>
+        <div className="quante" role="group" aria-label="Numero di squadre">
+          {[2, 3, 4].map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={n === quante ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+              aria-pressed={n === quante}
+              onClick={() => setQuante(n)}
+            >
+              {n} squadre
+            </button>
+          ))}
+        </div>
+        <ul className="elenco-squadre">
+          {Array.from({ length: quante }, (_, i) => (
+            <li key={i}>
+              <Forma indice={i} size={48} />
+              <label>
+                <span className="etichetta">Nome della squadra {i + 1}</span>
+                <input
+                  type="text"
+                  value={nomi[i]}
+                  maxLength={MAX_NOME}
+                  placeholder={`Squadra ${i + 1}`}
+                  onChange={(e) => setNomi(cambia(nomi, i, e.target.value))}
+                />
+              </label>
+              <label>
+                <span className="etichetta">Componenti: solo nickname (facoltativo)</span>
+                <input
+                  type="text"
+                  value={componenti[i]}
+                  maxLength={80}
+                  placeholder="es. Leo, Sara, Mati"
+                  onChange={(e) => setComponenti(cambia(componenti, i, e.target.value))}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="impostazioni-regole">
+        <h2>Regole</h2>
+        <div className="regola">
+          <span>Durata massima</span>
+          <Passo
+            valore={regole.maxMinutes}
+            min={10}
+            max={60}
+            passo={5}
+            onCambia={(n) => regola('maxMinutes', n)}
+            etichetta="Durata massima in minuti"
+            mostra={(n) => `${n} minuti`}
+          />
+        </div>
+        <div className="regola">
+          <span>Giri massimi</span>
+          <Passo
+            valore={regole.maxLaps}
+            min={1}
+            max={12}
+            onCambia={(n) => regola('maxLaps', n)}
+            etichetta="Numero massimo di giri"
+            mostra={(n) => (n === 1 ? '1 giro' : `${n} giri`)}
+          />
+        </div>
+        <div className="regola">
+          <span>Tempo per decidere</span>
+          <Passo
+            valore={regole.decisionSeconds}
+            min={15}
+            max={90}
+            passo={5}
+            onCambia={(n) => regola('decisionSeconds', n)}
+            etichetta="Secondi per decisione"
+            mostra={(n) => `${n} secondi`}
+          />
+        </div>
+        <div className="regola">
+          <span>Dadi</span>
+          <Passo
+            valore={regole.diceCount}
+            min={1}
+            max={2}
+            onCambia={(n) => regola('diceCount', n === 1 ? 1 : 2)}
+            etichetta="Numero di dadi"
+            mostra={(n) => (n === 1 ? '1 dado' : '2 dadi')}
+          />
+        </div>
+        <div className="regola">
+          <span>Domande di calcolo all'acquisto</span>
+          <div className="quante" role="group" aria-label="Domande di calcolo all'acquisto">
+            {[true, false].map((attive) => (
+              <button
+                key={String(attive)}
+                type="button"
+                className={regole.purchaseQuestions === attive ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                aria-pressed={regole.purchaseQuestions === attive}
+                onClick={() => regola('purchaseQuestions', attive)}
+              >
+                {attive ? 'Attive' : 'Disattivate'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button type="button" className="pulsante primario enorme" onClick={avvia}>
+          Avvia la partita
+        </button>
+      </section>
+    </div>
+  );
+}

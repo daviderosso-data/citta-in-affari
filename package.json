@@ -16,6 +16,7 @@
     "simula": "tsx scripts/simula.ts"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "serve": "^14.2.8"

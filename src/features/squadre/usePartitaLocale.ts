@@ -1,0 +1,116 @@
+// "Host" della modalità Squadre: tiene lo stato della partita sul PC dell'admin,
+// applica le azioni con il motore e salva tutto nel browser a ogni mossa.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { mazzo } from '../../content';
+import { createGame, pushHistory, reduce, resumeSaved, undoLast } from '../../game';
+import type { Action, Content, GameState, HistoryEntry, Rules } from '../../game';
+import { cancella, carica, salva } from '../../lib/salvataggio';
+
+const CHIAVE = 'citta-in-affari/squadre/v1';
+
+export interface Squadra {
+  id: string;
+  name: string;
+  /** Nickname dei componenti, facoltativi (serviranno per attribuire i risultati ai singoli). */
+  members: string;
+}
+
+interface Salvataggio {
+  v: 1;
+  state: GameState;
+  history: HistoryEntry[];
+  squadre: Squadra[];
+}
+
+/** Un'azione senza l'orario: lo aggiunge l'host. */
+type SenzaOrario<T> = T extends unknown ? Omit<T, 'at'> : never;
+export type Azione = SenzaOrario<Action>;
+
+export interface PartitaLocale {
+  state: GameState;
+  content: Content;
+  squadre: Squadra[];
+  dispatch: (azione: Azione) => void;
+  annulla: () => void;
+  puoAnnullare: boolean;
+  abbandona: () => void;
+}
+
+function caricaSalvataggio(): Salvataggio | null {
+  const s = carica<Salvataggio>(CHIAVE);
+  if (!s || s.v !== 1 || s.state?.version !== 1 || !Array.isArray(s.squadre)) return null;
+  // Il tempo passato a pagina chiusa non deve consumare la partita: si riparte in pausa.
+  return { ...s, state: resumeSaved(s.state, Date.now()) };
+}
+
+export function usePartitaLocale(): {
+  partita: PartitaLocale | null;
+  nuova: (squadre: Squadra[], regole: Rules) => void;
+} {
+  const [salvataggio, setSalvataggio] = useState<Salvataggio | null>(caricaSalvataggio);
+
+  useEffect(() => {
+    if (salvataggio) salva(CHIAVE, salvataggio);
+    else cancella(CHIAVE);
+  }, [salvataggio]);
+
+  const nuova = useCallback((squadre: Squadra[], regole: Rules) => {
+    const seme = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+    const state = createGame(
+      regole,
+      squadre.map((s) => ({ id: s.id, name: s.name })),
+      mazzo(regole.deckId),
+      seme,
+      Date.now(),
+    );
+    setSalvataggio({ v: 1, state, history: [], squadre });
+  }, []);
+
+  const dispatch = useCallback((azione: Azione) => {
+    const at = Date.now();
+    setSalvataggio((prima) => {
+      if (!prima) return prima;
+      const action = { ...azione, at } as Action;
+      const dopo = reduce(prima.state, action, mazzo(prima.state.rules.deckId));
+      if (dopo === prima.state) return prima;
+      return { ...prima, state: dopo, history: pushHistory(prima.history, prima.state, action.type) };
+    });
+  }, []);
+
+  const annulla = useCallback(() => {
+    const adesso = Date.now();
+    setSalvataggio((prima) => {
+      if (!prima) return prima;
+      const indietro = undoLast(prima.history, adesso);
+      return indietro ? { ...prima, ...indietro } : prima;
+    });
+  }, []);
+
+  const abbandona = useCallback(() => setSalvataggio(null), []);
+
+  const partita = useMemo<PartitaLocale | null>(() => {
+    if (!salvataggio) return null;
+    return {
+      state: salvataggio.state,
+      content: mazzo(salvataggio.state.rules.deckId),
+      squadre: salvataggio.squadre,
+      dispatch,
+      annulla,
+      puoAnnullare: salvataggio.history.length > 0,
+      abbandona,
+    };
+  }, [salvataggio, dispatch, annulla, abbandona]);
+
+  return { partita, nuova };
+}
+
+/** L'ora corrente, aggiornata più volte al secondo: serve ai conti alla rovescia. */
+export function useAdesso(ogniMs = 250): number {
+  const [adesso, setAdesso] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setAdesso(Date.now()), ogniMs);
+    return () => clearInterval(id);
+  }, [ogniMs]);
+  return adesso;
+}

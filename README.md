@@ -10,7 +10,7 @@ Regolamento completo: [docs/REGOLE.md](docs/REGOLE.md).
 
 ## Stato del progetto
 
-Il lavoro procede per tappe. Oggi è pronto il **motore di gioco** (regole, calcoli, simulazione) con i suoi test. Le schermate di gioco arrivano con le tappe successive: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md).
+Il lavoro procede per tappe. Oggi sono pronti il **motore di gioco** (regole, calcoli, simulazione) con i suoi test e la **modalità Squadre** giocabile su un solo schermo, senza database. Login del docente, sala d'attesa e modalità Individuale arrivano con le tappe successive: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md).
 
 ## Avvio in locale
 
@@ -25,6 +25,16 @@ npm run dev
 ```
 
 Poi apri http://localhost:5173 nel browser.
+
+## Come giocare a Squadre (un solo schermo)
+
+1. Nella prima schermata scegli quante squadre giocano (2, 3 o 4), scrivi i nomi e, se vuoi, i nickname dei componenti. A destra puoi cambiare durata, giri massimi, secondi per decidere, numero di dadi e domande all'acquisto.
+2. Tocca **Schermo intero** (consigliato sulla LIM) e poi **Avvia la partita**.
+3. A ogni turno la squadra indicata tocca **Tira i dadi**. Le animazioni si saltano toccando lo schermo; i riepiloghi vanno avanti da soli dopo qualche secondo.
+4. **Menu del docente** (in basso a destra) mette la partita in pausa e permette di: saltare il turno, annullare l'ultima mossa, correggere i contanti di una squadra, terminare subito, abbandonare la partita.
+5. Alla fine compaiono podio, classifica con il dettaglio del punteggio e grafico del patrimonio giro per giro.
+
+La partita è salvata nel browser a ogni mossa: se la pagina si chiude o si ricarica, riaprendola si riprende dallo stesso punto (in pausa). Il salvataggio vale solo per quel browser su quel computer; "Abbandona la partita" lo cancella.
 
 ## Come provare il motore
 

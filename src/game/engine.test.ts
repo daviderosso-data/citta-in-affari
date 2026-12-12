@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkInvariants } from './invariants';
-import { activeEvent, reduce, rollWith, undecidedSeats } from './engine';
+import { activeEvent, elapsedAt, reduce, rollWith, undecidedSeats } from './engine';
+import { pushHistory, resumeSaved, undoLast } from './history';
 import { netWorth, ranking, scoreOf } from './scoring';
 import { C, give, lend, newGame, patch, rollTo, run, seat, tile } from './testkit';
 import type { Content, GameState, Outcome } from './types';
@@ -674,5 +675,54 @@ describe('robustezza', () => {
     const ricaricato = JSON.parse(JSON.stringify(s)) as GameState;
     expect(ricaricato).toEqual(s);
     expect(reduce(ricaricato, { type: 'TIMEOUT', at: 40_000 }, C)).toEqual(reduce(s, { type: 'TIMEOUT', at: 40_000 }, C));
+  });
+});
+
+describe('annulla ultima mossa e orologio', () => {
+  it('elapsedAt conta il tempo dopo l\'ultima azione, ma non in pausa', () => {
+    const s = reduce(newGame('squadre', 2), { type: 'ROLL', at: 4000 }, C);
+    expect(elapsedAt(s, 10_000)).toBe(10_000);
+    const inPausa = reduce(s, { type: 'PAUSE', at: 12_000 }, C);
+    expect(elapsedAt(inPausa, 99_000)).toBe(12_000);
+  });
+
+  it('una partita ricaricata riparte in pausa e non conta il tempo a pagina chiusa', () => {
+    const s = reduce(newGame('squadre', 2), { type: 'ROLL', at: 4000 }, C);
+    const ripresa = resumeSaved(s, 3_600_000);
+    expect(ripresa.clock.paused).toBe(true);
+    expect(elapsedAt(ripresa, 3_700_000)).toBe(4000);
+    const ripartita = reduce(ripresa, { type: 'RESUME', at: 3_800_000 }, C);
+    expect(elapsedAt(ripartita, 3_801_000)).toBe(5000);
+    expect(checkInvariants(ripartita, C)).toEqual([]);
+    const finita = reduce(s, { type: 'END_NOW', at: 5000 }, C);
+    expect(resumeSaved(finita, 9_000_000)).toBe(finita);
+  });
+
+  it('annullare riporta allo stato precedente e fa ripartire l\'orologio da adesso', () => {
+    const prima = run(rollTo(newGame('squadre', 2), { p1: tile('banca') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    const dopo = reduce(prima, { type: 'BANK', at: 5000, seatId: 'p1', amount: 2000 }, C);
+    let storia = pushHistory([], prima, 'BANK');
+    storia = pushHistory(storia, dopo, 'NEXT'); // i passaggi automatici non entrano nella cronologia
+    expect(storia).toHaveLength(1);
+    const annullato = undoLast(storia, 60_000);
+    expect(annullato?.history).toEqual([]);
+    expect(annullato?.state.phase).toBe('decisione');
+    expect(seat(annullato!.state, 'p1').debt).toBe(0);
+    // il minuto passato nel frattempo non viene contato
+    expect(elapsedAt(annullato!.state, 60_000)).toBe(prima.clock.elapsedMs);
+    expect(undoLast([], 1)).toBeNull();
+  });
+
+  it('dopo un annulla il dado dà lo stesso risultato (niente lanci ripetuti finché esce il numero giusto)', () => {
+    const prima = newGame('squadre', 2);
+    const a = reduce(prima, { type: 'ROLL', at: 100 }, C);
+    const b = reduce(undoLast(pushHistory([], prima, 'ROLL'), 900)!.state, { type: 'ROLL', at: 1000 }, C);
+    expect(b.turns.p1.dice).toEqual(a.turns.p1.dice);
+  });
+
+  it('la cronologia tiene solo le ultime mosse', () => {
+    let storia = pushHistory([], newGame('squadre', 2), 'ROLL', 3);
+    for (let i = 0; i < 10; i++) storia = pushHistory(storia, newGame('squadre', 2), 'ROLL', 3);
+    expect(storia).toHaveLength(3);
   });
 });

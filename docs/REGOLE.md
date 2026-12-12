@@ -192,3 +192,7 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 14. **Premi per Domanda bonus e Fornitore:** 300 € ciascuno (valore non indicato nella richiesta iniziale, configurabile).
 15. **Stesso round, stessa attività:** nei turni simultanei un'attività comprata in un round cambia proprietario a fine round. Chi ci arriva nello stesso round non paga lo scontrino: la contende.
 16. **Fine per tempo in modalità Squadre:** "completare il round" significa far giocare tutte le squadre che mancano, così tutte fanno lo stesso numero di turni.
+17. **Il menu del docente mette in pausa.** Aprire il menu ferma il tempo della partita e il timer della decisione; si riparte con "Riprendi la partita".
+18. **"Annulla l'ultima mossa" riporta indietro anche l'orologio.** Si torna alla situazione di prima della mossa (lancio, compra/passa, risposta, banca, tempo scaduto, salto del turno, correzione, termina ora) e il tempo consumato da quella mossa viene restituito. Si possono annullare fino a 12 mosse di fila. Rilanciando dopo un annullamento esce lo stesso numero: l'annullamento serve a correggere un tocco sbagliato, non a ritentare la fortuna.
+19. **Pulsanti di decisione attivi dopo meno di un secondo.** Quando compare una scelta (compra, risposta, banca) i pulsanti si attivano dopo circa 0,7 secondi, per evitare che un tocco in ritardo sulla schermata precedente valga come risposta.
+20. **La correzione manuale dei contanti** è registrata come voce a parte ("correzione"), così i conti di fine partita tornano comunque.

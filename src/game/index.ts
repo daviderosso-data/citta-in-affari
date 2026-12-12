@@ -9,6 +9,7 @@ export {
   ownerOf,
   activeEvent,
   undecidedSeats,
+  elapsedAt,
   effectiveRevenue,
   effectiveFixedCosts,
   effectiveReceipt,
@@ -18,6 +19,8 @@ export {
 } from './engine';
 export { netWorth, businessValue, scoreOf, ranking } from './scoring';
 export type { Score, RankRow } from './scoring';
+export { pushHistory, undoLast, resumeSaved, isUndoable } from './history';
+export type { HistoryEntry } from './history';
 export { checkInvariants } from './invariants';
 export { simulateGame } from './simulate';
 export type { SimOptions, SimResult, TimingModel } from './simulate';
