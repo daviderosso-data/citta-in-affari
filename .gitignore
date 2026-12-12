@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+
+# Variabili d'ambiente: mai nel repository (solo .env.example)
+.env
+.env.*
+!.env.example
+
+# Supabase locale
+supabase/.temp/
+supabase/.branches/
+
+# Sistema ed editor
+.DS_Store
+*.log
+.vscode/
+.idea/
+.claude/settings.local.json

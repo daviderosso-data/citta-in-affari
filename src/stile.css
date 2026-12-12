@@ -1,0 +1,125 @@
+/* Stile provvisorio della pagina di prova. Il sistema grafico vero arriva con la tappa b. */
+
+:root {
+  --sfondo: #f4f1ea;
+  --carta: #ffffff;
+  --testo: #1d2433;
+  --testo-tenue: #566074;
+  --primario: #1f5fbf;
+  --primario-testo: #ffffff;
+  --bordo: #d5d0c4;
+  --positivo: #1b7a43;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--testo);
+  background: var(--sfondo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.pagina {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+h1 {
+  font-size: 2.4rem;
+  line-height: 1.15;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 1.3rem;
+  margin: 0 0 12px;
+}
+
+.sottotitolo {
+  color: var(--testo-tenue);
+  margin: 0 0 28px;
+  max-width: 60ch;
+}
+
+.scheda {
+  background: var(--carta);
+  border: 2px solid var(--bordo);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 4px;
+}
+
+button {
+  min-height: 64px;
+  padding: 0 28px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primario-testo);
+  background: var(--primario);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+button.secondario {
+  color: var(--primario);
+  background: transparent;
+  border: 3px solid var(--primario);
+}
+
+button:focus-visible {
+  outline: 4px solid #f2a900;
+  outline-offset: 3px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 10px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--bordo);
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+  text-align: left;
+}
+
+th {
+  font-size: 0.85rem;
+  color: var(--testo-tenue);
+  font-weight: 600;
+}
+
+td.totale {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.nota {
+  color: var(--testo-tenue);
+  font-size: 0.95rem;
+  margin: 12px 0 0;
+}
+
+.tabella-scorrevole {
+  overflow-x: auto;
+}

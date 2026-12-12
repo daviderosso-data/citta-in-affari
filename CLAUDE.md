@@ -1,0 +1,95 @@
+# Città in Affari
+
+Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentuali, proporzioni ed economia di base (ricavi, costi, utile, tasse, prestiti) attraverso decisioni. Il docente (admin) crea la partita, gli studenti entrano da link/QR/codice senza registrarsi.
+
+**Lingua:** testi dell'app, documentazione e spiegazioni rivolte all'utente sempre in italiano. L'utente è un docente con basi di programmazione ma poca pratica: spiegare le scelte importanti in modo semplice e dire sempre come provare ciò che è stato fatto.
+
+## Comandi
+
+| Comando | Cosa fa |
+|---|---|
+| `npm run dev` | Avvia l'app in locale (http://localhost:5173) |
+| `npm test` | Esegue tutti i test (Vitest) |
+| `npm run simula` | Simula centinaia di partite e stampa durata e giri stimati |
+| `npm run build` | Controllo dei tipi + build di produzione in `dist/` |
+| `npm start` | Serve `dist/` (è il comando usato da Railway) |
+
+## Struttura
+
+```
+src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts)
+src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
+src/lib/       utilità pure (formato "1.000 €")
+src/feedback/  (tappa e) commenti finali generati da regole
+src/net/       (tappa c-d) Supabase: host, client giocatore, salvataggio
+src/features/  (tappa b+) schermate: admin, sala d'attesa, schermo LIM, giocatore, risultati
+src/ui/        (tappa b+) componenti condivisi
+src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
+scripts/       simula.ts
+supabase/migrations/  (tappa c) SQL versionato
+docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
+```
+
+## Regole di architettura (non derogabili)
+
+1. **Motore puro separato da UI e rete.** `src/game/` non importa mai React, Supabase, Three.js né `src/content/`. Regole e contenuti arrivano come parametri (`state.rules`, `content`). Il motore non legge l'ora (arriva in `action.at`) e non usa `Math.random` (generatore con seme dentro lo stato).
+2. **Contenuti e numeri solo in `src/content/` o nel database.** Mai dentro la logica: nessun prezzo, percentuale o testo di gioco in `src/game/` o nei componenti.
+3. **Le due modalità usano lo stesso motore.** Un "round" in Squadre è fatto di turni in sequenza (una pedina attiva), in Individuale è simultaneo (tutte attive).
+4. **Livelli con feature flag** (`rules.level`, `rules.features`). L'MVP implementa solo il livello 1.
+5. Ogni movimento di contanti passa da `moveCash` con una causale: `checkInvariants` verifica che i conti tornino.
+
+## Motore in breve
+
+- Fasi del turno: `lancio` → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `riepilogo` → prossimo turno/round, oppure `finita`.
+- `reduce(state, action, content)` restituisce un nuovo stato; un'azione non valida restituisce lo stesso oggetto.
+- "Annulla ultima mossa" = tornare allo stato precedente (lo stato è JSON puro).
+- La partita finisce solo a fine round: per giri (`maxLaps`, contati sulla pedina più avanti) o per tempo (`maxMinutes`).
+
+## Sincronizzazione (tappe c-d)
+
+Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il database fa da bacheca: i giocatori scrivono in `game_actions` tramite funzione controllata; l'host riceve via Realtime, applica, salva `game_state` (completo, solo admin) e pubblica `game_public` (solo nickname e numeri; risposta corretta visibile solo a domanda chiusa). Riconnessione: token casuale nel browser, nel database solo la sua impronta. La modalità Squadre gira tutta sul PC dell'admin.
+
+## Database in sintesi (dettagli in docs/DATABASE.md)
+
+`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_state`, `game_public`, `game_actions`, `seat_results`, `answers`. RLS: i giocatori leggono solo `game_public`; tutto il resto passa da funzioni.
+
+## Vincoli
+
+- **Tempo:** partita di 45-50 minuti reali, mai più di 60. Animazioni di 2-3 secondi al massimo e sempre saltabili; riepiloghi che avanzano da soli. `src/game/simulate.test.ts` verifica la durata stimata: se cambi regole o tempi, deve restare verde.
+- **Schermo LIM:** 16:9 a tutto schermo, nessuno scroll, leggibile dal fondo dell'aula, pulsanti di almeno 64 px, solo tocco (niente hover).
+- **Telefono giocatore:** verticale, una decisione per schermata, contanti e patrimonio sempre visibili.
+- **Leggibilità (studenti con DSA):** testi brevi, numeri separati dal testo, colore mai come unico indicatore, importi in formato italiano (`1.000 €`, vedi `src/lib/formato.ts`).
+- **3D:** ultima tappa; il gioco deve essere completo in 2D. Opzione "grafica semplificata" e fallback automatico senza WebGL.
+
+## Privacy (giocatori in gran parte minorenni)
+
+- Si raccolgono solo nickname, nome e cognome.
+- In ogni schermata visibile ad altri compare solo il nickname, anche nell'elenco "scegli il tuo nome". Nome e cognome li vede solo l'admin.
+- Filtro sui nickname offensivi; l'admin può rinominare o espellere dalla sala d'attesa.
+- Progetto Supabase in regione europea. Funzioni admin per esportare e cancellare definitivamente studente o classe.
+- Mai chiavi segrete nel codice o nei commit (solo `.env.local`, ignorato da git).
+
+## Deploy
+
+Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json` definisce build (`npm run build`) e avvio (`npm start`). Le variabili `VITE_*` vanno impostate su Railway prima della build. Mai fare deploy manuali né modifiche al database di produzione senza chiedere.
+
+## Decisioni prese
+
+- Dadi: 2 in Squadre, 1 in Individuale (`rules.diceCount`). Con 1 dado in Squadre si fanno circa 3 giri in 45 minuti.
+- Punteggio = patrimonio netto ÷ capitale iniziale × 100 + 10 punti per risposta corretta. La velocità non dà punti.
+- Per comprare servono i contanti per il prezzo pieno. I prestiti obbligatori possono superare il tetto dei 5.000 €.
+- Le altre scelte sulle regole ambigue sono in `docs/REGOLE.md`, sezione finale.
+
+## Fuori dall'MVP
+
+Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor grafico dei contenuti, suoni, commenti generati da AI, app native. Vedi `docs/ROADMAP.md`.
+
+## Stato delle tappe
+
+- [x] a) motore di gioco puro con test
+- [ ] b) modalità Squadre su schermo singolo
+- [ ] c) database, login admin, creazione partita, sala d'attesa
+- [ ] d) modalità Individuale multi-dispositivo
+- [ ] e) risultati, commento finale, classifiche
+- [ ] f) animazioni 3D
+- [ ] g) deploy completo (Railway è già predisposto dalla tappa a)
