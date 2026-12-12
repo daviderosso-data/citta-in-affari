@@ -1,0 +1,678 @@
+import { describe, expect, it } from 'vitest';
+import { checkInvariants } from './invariants';
+import { activeEvent, reduce, rollWith, undecidedSeats } from './engine';
+import { netWorth, ranking, scoreOf } from './scoring';
+import { C, give, lend, newGame, patch, rollTo, run, seat, tile } from './testkit';
+import type { Content, GameState, Outcome } from './types';
+
+function outcomes(s: GameState, id: string): Outcome[] {
+  return s.turns[id]?.outcomes ?? [];
+}
+
+function outcome<T extends Outcome['type']>(s: GameState, id: string, type: T): Extract<Outcome, { type: T }> | undefined {
+  return outcomes(s, id).find((o) => o.type === type) as Extract<Outcome, { type: T }> | undefined;
+}
+
+/** Indice di una risposta sbagliata per la domanda aperta della pedina. */
+function wrongChoice(s: GameState, id: string): number {
+  const p = s.turns[id].pending;
+  if (!p || p.kind === 'banca' || !p.question) throw new Error('Nessuna domanda aperta');
+  return (p.question.correct + 1) % p.question.options.length;
+}
+
+function rightChoice(s: GameState, id: string): number {
+  const p = s.turns[id].pending;
+  if (!p || p.kind === 'banca' || !p.question) throw new Error('Nessuna domanda aperta');
+  return p.question.correct;
+}
+
+function ok(s: GameState, content: Content = C): void {
+  expect(checkInvariants(s, content)).toEqual([]);
+}
+
+describe('movimento', () => {
+  it('sposta la pedina della somma dei dadi', () => {
+    const s = rollWith(newGame('squadre', 2), C, { p1: [3, 4] }, 100);
+    expect(seat(s, 'p1').position).toBe(7);
+    expect(s.turns.p1).toMatchObject({ from: 0, to: 7, passedVia: false, dice: [3, 4] });
+    expect(s.phase).toBe('movimento');
+    ok(s);
+  });
+
+  it('fa il giro del tabellone e conta il passaggio dal Via', () => {
+    const start = patch(newGame('squadre', 2), (s) => {
+      s.seats[0].position = 22;
+    });
+    const s = rollWith(start, C, { p1: [2, 3] }, 100);
+    expect(seat(s, 'p1').position).toBe(3);
+    expect(s.turns.p1.passedVia).toBe(true);
+    expect(seat(s, 'p1').laps).toBe(1);
+    expect(seat(s, 'p1').cash).toBe(11000);
+    ok(s);
+  });
+
+  it('fermarsi esattamente sul Via vale come un passaggio, una volta sola', () => {
+    const start = patch(newGame('squadre', 2), (s) => {
+      s.seats[0].position = 20;
+    });
+    const s = rollWith(start, C, { p1: [4] }, 100);
+    expect(seat(s, 'p1').position).toBe(0);
+    expect(seat(s, 'p1').laps).toBe(1);
+    expect(seat(s, 'p1').cash).toBe(11000);
+    expect(s.turns.p1.pending).toBeNull();
+  });
+
+  it('in Squadre gioca una pedina alla volta, in Individuale tutte insieme', () => {
+    expect(newGame('squadre', 4).active).toEqual(['p1']);
+    expect(newGame('individuale', 5).active).toEqual(['p1', 'p2', 'p3', 'p4', 'p5']);
+  });
+
+  it('ROLL usa il numero di dadi delle regole e dà sempre valori da 1 a 6', () => {
+    const due = reduce(newGame('squadre', 2), { type: 'ROLL', at: 10 }, C);
+    expect(due.turns.p1.dice).toHaveLength(2);
+    const uno = reduce(newGame('individuale', 9), { type: 'ROLL', at: 10 }, C);
+    for (const id of uno.active) {
+      expect(uno.turns[id].dice).toHaveLength(1);
+      expect(uno.turns[id].dice[0]).toBeGreaterThanOrEqual(1);
+      expect(uno.turns[id].dice[0]).toBeLessThanOrEqual(6);
+    }
+  });
+});
+
+describe('acquisto di un\'attività', () => {
+  const arrivaSuEdicola = () =>
+    run(rollTo(newGame('squadre', 2), { p1: tile('edicola') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+
+  it('offre la scheda e fa partire il timer', () => {
+    const s = arrivaSuEdicola();
+    expect(s.phase).toBe('decisione');
+    expect(s.turns.p1.pending).toMatchObject({ kind: 'acquisto', businessId: 'edicola', stage: 'offerta' });
+    expect(s.decisionDeadlineMs).toBe(200 + 45_000);
+    expect(undecidedSeats(s)).toEqual(['p1']);
+  });
+
+  it('risposta corretta: sconto del 10%', () => {
+    let s = reduce(arrivaSuEdicola(), { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true }, C);
+    expect(s.turns.p1.pending).toMatchObject({ stage: 'domanda' });
+    s = reduce(s, { type: 'ANSWER', at: 5000, seatId: 'p1', choice: rightChoice(s, 'p1') }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p1').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p1').cash).toBe(10000 - 2700);
+    expect(outcome(s, 'p1', 'acquisto')).toMatchObject({ price: 2700, discount: 300 });
+    expect(seat(s, 'p1').correct).toBe(1);
+    ok(s);
+  });
+
+  it('risposta sbagliata: prezzo pieno', () => {
+    let s = reduce(arrivaSuEdicola(), { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true }, C);
+    s = reduce(s, { type: 'ANSWER', at: 5000, seatId: 'p1', choice: wrongChoice(s, 'p1') }, C);
+    expect(seat(s, 'p1').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p1').cash).toBe(7000);
+    expect(outcome(s, 'p1', 'acquisto')).toMatchObject({ price: 3000, discount: 0 });
+    expect(seat(s, 'p1')).toMatchObject({ correct: 0, asked: 1 });
+    ok(s);
+  });
+
+  it('con le domande disattivate si compra subito a prezzo pieno', () => {
+    let s = rollTo(newGame('squadre', 2, { purchaseQuestions: false }), { p1: tile('edicola') }, 100);
+    s = run(s, [
+      { type: 'ARRIVE', at: 200 },
+      { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true },
+    ]);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p1').cash).toBe(7000);
+    expect(seat(s, 'p1').asked).toBe(0);
+  });
+
+  it('si può rinunciare', () => {
+    const s = reduce(arrivaSuEdicola(), { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: false }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p1').businesses).toEqual([]);
+    expect(seat(s, 'p1').cash).toBe(10000);
+    expect(outcome(s, 'p1', 'rinuncia')).toBeDefined();
+  });
+
+  it('senza contanti sufficienti per il prezzo pieno non c\'è offerta', () => {
+    let s = reduce(newGame('squadre', 2), { type: 'ADJUST_CASH', at: 10, seatId: 'p1', delta: -8000 }, C);
+    s = run(rollTo(s, { p1: tile('edicola') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    expect(s.phase).toBe('riepilogo');
+    expect(outcome(s, 'p1', 'senzaContanti')).toBeDefined();
+    expect(seat(s, 'p1').cash).toBe(2000);
+  });
+
+  it('chi non decide in tempo passa', () => {
+    const s = reduce(arrivaSuEdicola(), { type: 'TIMEOUT', at: 45_200 }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p1').businesses).toEqual([]);
+  });
+
+  it('tempo scaduto durante la domanda: niente acquisto, domanda contata come non risposta', () => {
+    const s = run(arrivaSuEdicola(), [
+      { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true },
+      { type: 'TIMEOUT', at: 45_200 },
+    ]);
+    expect(seat(s, 'p1').businesses).toEqual([]);
+    expect(seat(s, 'p1').cash).toBe(10000);
+    expect(s.answers).toHaveLength(1);
+    expect(s.answers[0]).toMatchObject({ answered: false, correct: false, source: 'acquisto' });
+  });
+});
+
+describe('scontrino', () => {
+  it('chi capita sull\'attività di un altro paga lo scontrino al proprietario', () => {
+    const start = give(newGame('squadre', 2), 'p2', 'bar');
+    const s = rollTo(start, { p1: tile('bar') }, 100);
+    expect(seat(s, 'p1').cash).toBe(9700);
+    expect(seat(s, 'p2').cash).toBe(10300);
+    expect(outcome(s, 'p1', 'scontrino')).toMatchObject({ ownerId: 'p2', amount: 300 });
+    expect(s.turns.p1.pending).toBeNull();
+    ok(s);
+  });
+
+  it('sulla propria attività non si paga niente', () => {
+    const s = rollTo(give(newGame('squadre', 2), 'p1', 'bar'), { p1: tile('bar') }, 100);
+    expect(seat(s, 'p1').cash).toBe(10000);
+    expect(outcome(s, 'p1', 'proprio')).toBeDefined();
+  });
+
+  it('evento "turisti": scontrini +20%', () => {
+    const start = patch(give(newGame('squadre', 2), 'p2', 'bar'), (s) => {
+      s.eventId = 'ev-turisti';
+    });
+    const s = rollTo(start, { p1: tile('bar') }, 100);
+    expect(outcome(s, 'p1', 'scontrino')?.amount).toBe(360);
+  });
+
+  it('chi non può pagare riceve un prestito obbligatorio', () => {
+    let s = give(newGame('squadre', 2), 'p2', 'bar');
+    s = reduce(s, { type: 'ADJUST_CASH', at: 10, seatId: 'p1', delta: -9900 }, C);
+    s = rollTo(s, { p1: tile('bar') }, 100);
+    expect(seat(s, 'p1')).toMatchObject({ cash: 800, debt: 1000, forcedLoans: 1 });
+    expect(outcome(s, 'p1', 'prestitoForzato')?.amount).toBe(1000);
+    expect(seat(s, 'p2').cash).toBe(10300);
+    ok(s);
+  });
+});
+
+describe('passaggio dal Via', () => {
+  const versoIlVia = (s: GameState) =>
+    patch(s, (x) => {
+      x.seats[0].position = 22;
+    });
+
+  it('stipendio, utile di ogni attività, tasse sull\'utile totale, interessi', () => {
+    let s = lend(give(newGame('squadre', 2), 'p1', 'bar', 'edicola'), 'p1', 2000);
+    s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
+    const via = outcome(s, 'p1', 'via')?.breakdown;
+    expect(via).toMatchObject({
+      salary: 1000,
+      totalProfit: 2100, // bar 4.000 - 2.500 = 1.500; edicola 1.500 - 900 = 600
+      taxRatePct: 20,
+      taxes: 420,
+      debt: 2000,
+      loanRatePct: 10,
+      interest: 200,
+      net: 2480,
+    });
+    expect(via?.lines).toEqual([
+      { businessId: 'bar', revenue: 4000, fixedCosts: 2500, profit: 1500 },
+      { businessId: 'edicola', revenue: 1500, fixedCosts: 900, profit: 600 },
+    ]);
+    expect(seat(s, 'p1').cash).toBe(12000 + 2480);
+    expect(seat(s, 'p1').flows).toMatchObject({ stipendio: 1000, utile: 2100, tasse: -420, interessi: -200 });
+    expect(seat(s, 'p1').profitByBusiness).toEqual({ bar: 1500, edicola: 600 });
+    ok(s);
+  });
+
+  it('con una perdita le tasse sono zero', () => {
+    const inPerdita: Content = {
+      ...C,
+      businesses: C.businesses.map((b) => (b.id === 'edicola' ? { ...b, fixedCosts: 2000 } : b)),
+    };
+    let s = give(newGame('squadre', 2, {}, inPerdita), 'p1', 'edicola');
+    s = rollWith(versoIlVia(s), inPerdita, { p1: [2] }, 100);
+    const via = outcome(s, 'p1', 'via')?.breakdown;
+    expect(via).toMatchObject({ totalProfit: -500, taxes: 0, net: 500 });
+    expect(seat(s, 'p1').cash).toBe(10500);
+  });
+
+  it('evento "inflazione": costi fissi +5%', () => {
+    let s = patch(give(newGame('squadre', 2), 'p1', 'bar'), (x) => {
+      x.eventId = 'ev-inflazione';
+    });
+    s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
+    const via = outcome(s, 'p1', 'via')?.breakdown;
+    expect(via?.lines[0]).toMatchObject({ revenue: 4000, fixedCosts: 2625, profit: 1375 });
+    expect(via?.taxes).toBe(275);
+  });
+
+  it('evento "nuova catena": incassi dei bar -10%, le altre attività non cambiano', () => {
+    let s = patch(give(newGame('squadre', 2), 'p1', 'bar', 'edicola'), (x) => {
+      x.eventId = 'ev-nuova-catena';
+    });
+    s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
+    const lines = outcome(s, 'p1', 'via')?.breakdown.lines;
+    expect(lines?.[0]).toMatchObject({ businessId: 'bar', revenue: 3600, profit: 1100 });
+    expect(lines?.[1]).toMatchObject({ businessId: 'edicola', revenue: 1500, profit: 600 });
+  });
+
+  it('eventi su tasse e interessi cambiano le aliquote', () => {
+    const base = lend(give(newGame('squadre', 2), 'p1', 'bar'), 'p1', 2000);
+    const sgravio = rollWith(
+      versoIlVia(
+        patch(base, (x) => {
+          x.eventId = 'ev-sgravio-fiscale';
+        }),
+      ),
+      C,
+      { p1: [2] },
+      100,
+    );
+    expect(outcome(sgravio, 'p1', 'via')?.breakdown).toMatchObject({ taxRatePct: 15, taxes: 225 });
+    const tassi = rollWith(
+      versoIlVia(
+        patch(base, (x) => {
+          x.eventId = 'ev-tassi-in-salita';
+        }),
+      ),
+      C,
+      { p1: [2] },
+      100,
+    );
+    expect(outcome(tassi, 'p1', 'via')?.breakdown).toMatchObject({ loanRatePct: 15, interest: 300 });
+  });
+
+  it('se gli interessi mandano in rosso scatta il prestito obbligatorio', () => {
+    let s = lend(newGame('squadre', 2, { salary: 0 }), 'p1', 5000);
+    s = reduce(s, { type: 'ADJUST_CASH', at: 10, seatId: 'p1', delta: -14900 }, C);
+    expect(seat(s, 'p1').cash).toBe(100);
+    s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
+    // interessi 500 € con 100 € in cassa: -400 €, quindi prestito di 1.000 €
+    expect(seat(s, 'p1')).toMatchObject({ cash: 600, debt: 6000, forcedLoans: 1 });
+    ok(s);
+  });
+
+  it('registra il patrimonio netto a ogni giro', () => {
+    const s = rollWith(versoIlVia(newGame('squadre', 2)), C, { p1: [2] }, 100);
+    expect(seat(s, 'p1').netWorthByLap).toEqual([10000, 11000]);
+  });
+});
+
+describe('banca', () => {
+  const inBanca = (s: GameState = newGame('squadre', 2)) =>
+    run(rollTo(s, { p1: tile('banca') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+
+  it('prestito a tagli da 1.000 €', () => {
+    const s = reduce(inBanca(), { type: 'BANK', at: 1000, seatId: 'p1', amount: 3000 }, C);
+    expect(seat(s, 'p1')).toMatchObject({ cash: 13000, debt: 3000, loansTaken: 3000 });
+    expect(s.phase).toBe('riepilogo');
+    ok(s);
+  });
+
+  it('rifiuta importi oltre il massimo o non a tagli interi', () => {
+    const s = inBanca();
+    expect(reduce(s, { type: 'BANK', at: 1000, seatId: 'p1', amount: 6000 }, C)).toBe(s);
+    expect(reduce(s, { type: 'BANK', at: 1000, seatId: 'p1', amount: 1500 }, C)).toBe(s);
+    const giaIndebitato = inBanca(lend(newGame('squadre', 2), 'p1', 4000));
+    expect(reduce(giaIndebitato, { type: 'BANK', at: 1000, seatId: 'p1', amount: 2000 }, C)).toBe(giaIndebitato);
+  });
+
+  it('rimborso, mai più del debito', () => {
+    const start = inBanca(lend(newGame('squadre', 2), 'p1', 3000));
+    expect(reduce(start, { type: 'BANK', at: 1000, seatId: 'p1', amount: -4000 }, C)).toBe(start);
+    const s = reduce(start, { type: 'BANK', at: 1000, seatId: 'p1', amount: -2000 }, C);
+    expect(seat(s, 'p1')).toMatchObject({ cash: 11000, debt: 1000 });
+    ok(s);
+  });
+
+  it('si può uscire senza fare niente', () => {
+    const s = reduce(inBanca(), { type: 'BANK', at: 1000, seatId: 'p1', amount: 0 }, C);
+    expect(seat(s, 'p1')).toMatchObject({ cash: 10000, debt: 0 });
+    expect(s.phase).toBe('riepilogo');
+  });
+});
+
+describe('imprevisto, domanda bonus, fornitore', () => {
+  it('imprevisto: applica subito la carta pescata', () => {
+    const s = rollTo(newGame('squadre', 2), { p1: tile('imprevisto') }, 100);
+    const carta = outcome(s, 'p1', 'carta');
+    const card = C.cards.find((c) => c.id === carta?.cardId);
+    expect(card).toBeDefined();
+    const atteso = card!.effect.kind === 'fisso' ? card!.effect.amount : Math.round((10000 * card!.effect.pct) / 100);
+    expect(carta?.amount).toBe(atteso);
+    expect(seat(s, 'p1').cash).toBe(10000 + atteso);
+    expect(s.turns.p1.pending).toBeNull();
+    ok(s);
+  });
+
+  it('domanda bonus corretta: premio in contanti', () => {
+    let s = run(rollTo(newGame('squadre', 2), { p1: tile('bonus') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    expect(s.turns.p1.pending).toMatchObject({ kind: 'domanda', source: 'bonus' });
+    s = reduce(s, { type: 'ANSWER', at: 8200, seatId: 'p1', choice: rightChoice(s, 'p1') }, C);
+    expect(seat(s, 'p1')).toMatchObject({ cash: 10300, correct: 1, asked: 1 });
+    expect(s.answers[0]).toMatchObject({ seatId: 'p1', source: 'bonus', correct: true, answered: true, ms: 8000 });
+    expect(outcome(s, 'p1', 'risposta')).toMatchObject({ correct: true, prize: 300 });
+    ok(s);
+  });
+
+  it('quesito del fornitore sbagliato: nessun premio', () => {
+    let s = run(rollTo(newGame('squadre', 2), { p1: tile('fornitore') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    s = reduce(s, { type: 'ANSWER', at: 5000, seatId: 'p1', choice: wrongChoice(s, 'p1') }, C);
+    expect(seat(s, 'p1')).toMatchObject({ cash: 10000, correct: 0, asked: 1 });
+    expect(s.answers[0]).toMatchObject({ source: 'fornitore', correct: false });
+  });
+
+  it('le opzioni mescolate contengono ancora la risposta giusta al posto giusto', () => {
+    const s = run(rollTo(newGame('squadre', 2), { p1: tile('bonus') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    const p = s.turns.p1.pending;
+    if (!p || p.kind !== 'domanda') throw new Error('domanda attesa');
+    const originale = C.bonusQuestions.find((q) => q.id === p.question.id)!;
+    expect(p.question.options[p.question.correct]).toBe(originale.options[originale.correct]);
+    expect([...p.question.options].sort()).toEqual([...originale.options].sort());
+  });
+});
+
+describe('turni simultanei: conflitti sulla stessa attività', () => {
+  /** p1 e p2 arrivano insieme sull'edicola, p3 sulla sosta. */
+  const contesa = (over = {}) =>
+    run(rollTo(newGame('individuale', 3, over), { p1: tile('edicola'), p2: tile('edicola') }, 100), [
+      { type: 'ARRIVE', at: 200 },
+    ]);
+
+  const entrambiComprano = (s: GameState) =>
+    run(s, [
+      { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true },
+      { type: 'BUY_DECISION', at: 1200, seatId: 'p2', buy: true },
+    ]);
+
+  it('i contendenti ricevono la stessa domanda', () => {
+    const s = entrambiComprano(contesa());
+    const q1 = s.turns.p1.pending;
+    const q2 = s.turns.p2.pending;
+    if (q1?.kind !== 'acquisto' || q2?.kind !== 'acquisto') throw new Error('acquisto atteso');
+    expect(q1.question).toEqual(q2.question);
+    expect(undecidedSeats(s)).toEqual(['p1', 'p2']);
+  });
+
+  it('entrambi corretti: vince il più veloce a rispondere', () => {
+    let s = entrambiComprano(contesa());
+    // p1 impiega 8.000 ms (dalle 1.000), p2 impiega 4.800 ms (dalle 1.200)
+    s = reduce(s, { type: 'ANSWER', at: 6000, seatId: 'p2', choice: rightChoice(s, 'p2') }, C);
+    expect(s.phase).toBe('decisione');
+    s = reduce(s, { type: 'ANSWER', at: 9000, seatId: 'p1', choice: rightChoice(s, 'p1') }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p2').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p2').cash).toBe(7300);
+    expect(seat(s, 'p1').businesses).toEqual([]);
+    expect(seat(s, 'p1').cash).toBe(10000);
+    expect(outcome(s, 'p1', 'contesaPersa')).toMatchObject({ winnerId: 'p2' });
+    // la risposta corretta conta comunque per il punteggio di chi ha perso la contesa
+    expect(seat(s, 'p1').correct).toBe(1);
+    ok(s);
+  });
+
+  it('uno solo corretto: vince lui anche se è più lento', () => {
+    let s = entrambiComprano(contesa());
+    s = reduce(s, { type: 'ANSWER', at: 2000, seatId: 'p2', choice: wrongChoice(s, 'p2') }, C);
+    s = reduce(s, { type: 'ANSWER', at: 20000, seatId: 'p1', choice: rightChoice(s, 'p1') }, C);
+    expect(seat(s, 'p1').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p1').cash).toBe(7300);
+    expect(outcome(s, 'p2', 'contesaPersa')).toMatchObject({ winnerId: 'p1' });
+  });
+
+  it('tutti sbagliano: l\'attività resta libera', () => {
+    let s = entrambiComprano(contesa());
+    s = reduce(s, { type: 'ANSWER', at: 2000, seatId: 'p1', choice: wrongChoice(s, 'p1') }, C);
+    s = reduce(s, { type: 'ANSWER', at: 3000, seatId: 'p2', choice: wrongChoice(s, 'p2') }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p1').businesses).toEqual([]);
+    expect(seat(s, 'p2').businesses).toEqual([]);
+    expect(seat(s, 'p1').cash).toBe(10000);
+    expect(outcome(s, 'p1', 'contesaPersa')).toMatchObject({ winnerId: null });
+    ok(s);
+  });
+
+  it('se l\'altro rinuncia, chi resta compra anche sbagliando (a prezzo pieno)', () => {
+    let s = run(contesa(), [
+      { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true },
+      { type: 'BUY_DECISION', at: 1200, seatId: 'p2', buy: false },
+    ]);
+    s = reduce(s, { type: 'ANSWER', at: 5000, seatId: 'p1', choice: wrongChoice(s, 'p1') }, C);
+    expect(seat(s, 'p1').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p1').cash).toBe(7000);
+  });
+
+  it('domande disattivate: vince chi tocca "Compra" per primo', () => {
+    const s = run(contesa({ purchaseQuestions: false }), [
+      { type: 'BUY_DECISION', at: 800, seatId: 'p2', buy: true },
+      { type: 'BUY_DECISION', at: 1000, seatId: 'p1', buy: true },
+    ]);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p2').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p1').businesses).toEqual([]);
+    expect(outcome(s, 'p1', 'contesaPersa')).toMatchObject({ winnerId: 'p2' });
+  });
+
+  it('il round aspetta tutti; allo scadere chi manca passa', () => {
+    let s = entrambiComprano(contesa());
+    s = reduce(s, { type: 'ANSWER', at: 6000, seatId: 'p2', choice: rightChoice(s, 'p2') }, C);
+    expect(undecidedSeats(s)).toEqual(['p1']);
+    s = reduce(s, { type: 'TIMEOUT', at: 30_200 }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p2').businesses).toEqual(['edicola']);
+    expect(seat(s, 'p1').asked).toBe(1);
+  });
+
+  it('nello stesso round ognuno risolve la propria casella', () => {
+    const start = give(newGame('individuale', 3), 'p3', 'bar');
+    let s = rollTo(start, { p1: tile('bar'), p2: tile('banca'), p3: tile('bonus') }, 100);
+    expect(seat(s, 'p1').cash).toBe(9700);
+    expect(seat(s, 'p3').cash).toBe(10300);
+    s = reduce(s, { type: 'ARRIVE', at: 200 }, C);
+    expect(undecidedSeats(s)).toEqual(['p2', 'p3']);
+    s = reduce(s, { type: 'BANK', at: 3000, seatId: 'p2', amount: 1000 }, C);
+    s = reduce(s, { type: 'ANSWER', at: 4000, seatId: 'p3', choice: rightChoice(s, 'p3') }, C);
+    expect(s.phase).toBe('riepilogo');
+    ok(s);
+  });
+});
+
+describe('eventi di mercato', () => {
+  it('nel primo giro non c\'è nessun evento', () => {
+    expect(activeEvent(newGame('squadre', 2), C)).toBeNull();
+  });
+
+  it('quando la pedina più avanti completa un giro, a fine round si pesca un evento', () => {
+    let s = patch(newGame('squadre', 2), (x) => {
+      x.seats[0].position = 23;
+    });
+    // p1 passa dal Via e si ferma sull'edicola
+    s = rollWith(s, C, { p1: [2] }, 100);
+    s = run(s, [
+      { type: 'ARRIVE', at: 200 },
+      { type: 'BUY_DECISION', at: 300, seatId: 'p1', buy: false },
+      { type: 'NEXT', at: 400 },
+    ]);
+    expect(s.active).toEqual(['p2']);
+    expect(s.eventId).toBeNull(); // il round non è ancora finito
+    s = run(rollTo(s, {}, 500), [
+      { type: 'ARRIVE', at: 600 },
+      { type: 'NEXT', at: 700 },
+    ]);
+    expect(s.round).toBe(2);
+    expect(s.marketLap).toBe(2);
+    expect(activeEvent(s, C)).not.toBeNull();
+  });
+});
+
+describe('patrimonio netto e punteggio', () => {
+  it('patrimonio netto = contanti + valore delle attività - prestiti', () => {
+    const s = lend(give(newGame('squadre', 2), 'p1', 'bar', 'edicola'), 'p1', 2000);
+    // 12.000 € contanti + 6.000 € + 3.000 € - 2.000 € di debito
+    expect(netWorth(seat(s, 'p1'), C)).toBe(19000);
+  });
+
+  it('punteggio = patrimonio ÷ capitale iniziale × 100 + 10 punti per risposta corretta', () => {
+    const s = patch(give(newGame('squadre', 2), 'p1', 'gelateria'), (x) => {
+      x.seats[0].cash = 9700;
+      x.seats[0].correct = 7;
+    });
+    expect(scoreOf(seat(s, 'p1'), s.rules, C)).toEqual({
+      netWorth: 14500,
+      wealthPoints: 145,
+      answerPoints: 70,
+      total: 215,
+    });
+  });
+
+  it('con patrimonio negativo i punti patrimonio sono zero, non negativi', () => {
+    const s = patch(newGame('squadre', 2), (x) => {
+      x.seats[0].cash = 0;
+      x.seats[0].debt = 3000;
+      x.seats[0].correct = 2;
+    });
+    expect(scoreOf(seat(s, 'p1'), s.rules, C)).toMatchObject({ wealthPoints: 0, total: 20 });
+  });
+
+  it('classifica ordinata per punteggio; chi ragiona bene può superare chi ha più soldi', () => {
+    const s = patch(newGame('individuale', 3), (x) => {
+      x.seats[0].cash = 12000; // 120 punti
+      x.seats[1].cash = 11000; // 110 + 30 = 140 punti
+      x.seats[1].correct = 3;
+      x.seats[2].cash = 12000; // pari con p1
+    });
+    const r = ranking(s, C);
+    expect(r.map((x) => x.seatId)).toEqual(['p2', 'p1', 'p3']);
+    expect(r.map((x) => x.position)).toEqual([1, 2, 2]);
+    expect(r[0].total).toBe(140);
+  });
+});
+
+describe('fine partita', () => {
+  it('per numero di giri: si completa il round in corso', () => {
+    let s = patch(newGame('squadre', 2, { maxLaps: 1 }), (x) => {
+      x.seats[0].position = 22;
+    });
+    s = rollWith(s, C, { p1: [2] }, 100); // p1 completa il giro e si ferma sul Via
+    s = run(s, [
+      { type: 'ARRIVE', at: 200 },
+      { type: 'NEXT', at: 300 },
+    ]);
+    expect(s.phase).toBe('lancio'); // tocca ancora a p2
+    expect(s.active).toEqual(['p2']);
+    s = run(rollTo(s, {}, 400), [
+      { type: 'ARRIVE', at: 500 },
+      { type: 'NEXT', at: 600 },
+    ]);
+    expect(s.phase).toBe('finita');
+    expect(s.endReason).toBe('giri');
+  });
+
+  it('per tempo: allo scadere si completa il round e poi finisce', () => {
+    let s = newGame('squadre', 2, { maxMinutes: 1 });
+    s = run(rollTo(s, {}, 1000), [
+      { type: 'ARRIVE', at: 2000 },
+      { type: 'NEXT', at: 61_000 }, // tempo scaduto, ma p2 deve ancora giocare
+    ]);
+    expect(s.phase).toBe('lancio');
+    expect(s.active).toEqual(['p2']);
+    s = run(rollTo(s, {}, 62_000), [
+      { type: 'ARRIVE', at: 63_000 },
+      { type: 'NEXT', at: 64_000 },
+    ]);
+    expect(s.phase).toBe('finita');
+    expect(s.endReason).toBe('tempo');
+  });
+
+  it('prima dello scadere la partita continua', () => {
+    let s = newGame('individuale', 3, { maxMinutes: 1 });
+    s = run(rollTo(s, {}, 1000), [
+      { type: 'ARRIVE', at: 2000 },
+      { type: 'NEXT', at: 59_000 },
+    ]);
+    expect(s.phase).toBe('lancio');
+    expect(s.round).toBe(2);
+  });
+
+  it('"termina ora" chiude subito; dopo la fine ogni azione è ignorata', () => {
+    const s = reduce(newGame('individuale', 3), { type: 'END_NOW', at: 500 }, C);
+    expect(s).toMatchObject({ phase: 'finita', endReason: 'admin' });
+    expect(reduce(s, { type: 'ROLL', at: 600 }, C)).toBe(s);
+  });
+});
+
+describe('comandi dell\'admin', () => {
+  it('la pausa ferma l\'orologio e blocca le mosse', () => {
+    let s = reduce(newGame('squadre', 2), { type: 'PAUSE', at: 10_000 }, C);
+    expect(s.clock).toMatchObject({ elapsedMs: 10_000, paused: true });
+    expect(reduce(s, { type: 'ROLL', at: 20_000 }, C)).toBe(s);
+    s = reduce(s, { type: 'RESUME', at: 100_000 }, C);
+    s = reduce(s, { type: 'ROLL', at: 105_000 }, C);
+    expect(s.clock.elapsedMs).toBe(15_000);
+    expect(s.phase).toBe('movimento');
+  });
+
+  it('correzione manuale dei contanti', () => {
+    const s = reduce(newGame('squadre', 2), { type: 'ADJUST_CASH', at: 10, seatId: 'p2', delta: 500 }, C);
+    expect(seat(s, 'p2').cash).toBe(10500);
+    expect(seat(s, 'p2').flows.correzione).toBe(500);
+    ok(s);
+  });
+
+  it('salta turno: in Squadre passa alla squadra successiva', () => {
+    const s = reduce(newGame('squadre', 3), { type: 'SKIP_TURN', at: 10 }, C);
+    expect(s.active).toEqual(['p2']);
+    expect(s.phase).toBe('lancio');
+  });
+
+  it('salta turno durante una decisione: vale come tempo scaduto', () => {
+    let s = run(rollTo(newGame('squadre', 2), { p1: tile('banca') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    s = reduce(s, { type: 'SKIP_TURN', at: 300 }, C);
+    expect(s.phase).toBe('riepilogo');
+    expect(seat(s, 'p1').debt).toBe(0);
+  });
+});
+
+describe('robustezza', () => {
+  it('ignora le azioni fuori fase o della pedina sbagliata', () => {
+    const lancio = newGame('squadre', 2);
+    expect(reduce(lancio, { type: 'NEXT', at: 10 }, C)).toBe(lancio);
+    expect(reduce(lancio, { type: 'ARRIVE', at: 10 }, C)).toBe(lancio);
+    expect(reduce(lancio, { type: 'TIMEOUT', at: 10 }, C)).toBe(lancio);
+    const decisione = run(rollTo(lancio, { p1: tile('bonus') }, 100), [{ type: 'ARRIVE', at: 200 }]);
+    expect(reduce(decisione, { type: 'ANSWER', at: 300, seatId: 'p2', choice: 0 }, C)).toBe(decisione);
+    expect(reduce(decisione, { type: 'ANSWER', at: 300, seatId: 'p1', choice: 9 }, C)).toBe(decisione);
+    expect(reduce(decisione, { type: 'BANK', at: 300, seatId: 'p1', amount: 1000 }, C)).toBe(decisione);
+    expect(reduce(decisione, { type: 'ROLL', at: 300 }, C)).toBe(decisione);
+  });
+
+  it('non modifica mai lo stato ricevuto (funzione pura)', () => {
+    const prima = newGame('individuale', 4);
+    const fotografia = JSON.stringify(prima);
+    const dopo = reduce(prima, { type: 'ROLL', at: 100 }, C);
+    expect(dopo).not.toBe(prima);
+    expect(JSON.stringify(prima)).toBe(fotografia);
+  });
+
+  it('stesso seme e stesse azioni = stessa partita', () => {
+    const gioca = () =>
+      run(newGame('individuale', 4), [
+        { type: 'ROLL', at: 100 },
+        { type: 'ARRIVE', at: 200 },
+        { type: 'TIMEOUT', at: 40_000 },
+        { type: 'NEXT', at: 41_000 },
+        { type: 'ROLL', at: 42_000 },
+      ]);
+    expect(gioca()).toEqual(gioca());
+  });
+
+  it('lo stato si può salvare e ricaricare come JSON senza perdere nulla', () => {
+    const s = run(newGame('individuale', 4), [
+      { type: 'ROLL', at: 100 },
+      { type: 'ARRIVE', at: 200 },
+    ]);
+    const ricaricato = JSON.parse(JSON.stringify(s)) as GameState;
+    expect(ricaricato).toEqual(s);
+    expect(reduce(ricaricato, { type: 'TIMEOUT', at: 40_000 }, C)).toEqual(reduce(s, { type: 'TIMEOUT', at: 40_000 }, C));
+  });
+});

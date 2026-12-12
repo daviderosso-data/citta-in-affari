@@ -1,0 +1,23 @@
+// Punto d'ingresso del motore: il resto dell'app importa solo da qui.
+export * from './types';
+export {
+  createGame,
+  reduce,
+  rollWith,
+  seatById,
+  businessById,
+  ownerOf,
+  activeEvent,
+  undecidedSeats,
+  effectiveRevenue,
+  effectiveFixedCosts,
+  effectiveReceipt,
+  effectiveTaxPct,
+  effectiveLoanPct,
+  discountedPrice,
+} from './engine';
+export { netWorth, businessValue, scoreOf, ranking } from './scoring';
+export type { Score, RankRow } from './scoring';
+export { checkInvariants } from './invariants';
+export { simulateGame } from './simulate';
+export type { SimOptions, SimResult, TimingModel } from './simulate';

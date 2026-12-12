@@ -42,4 +42,4 @@ L'MVP implementa il **livello 1**. Qui sono raccolti i livelli successivi e le i
 
 - I tempi stimati (`STIMA_TEMPI` in `src/content/regole.ts`) sono ipotesi: vanno confrontati con le partite vere.
 - Equilibrio delle attività: la pizzeria si ripaga in 3 giri, palestra e telefonia in 6.
-- Peso delle risposte corrette nel punteggio (oggi 10 punti l'una).
+- Peso delle risposte corrette nel punteggio (oggi 10 punti l'una). Nelle partite simulate i punti ragionamento valgono solo il 13% del totale in Squadre e il 19% in Individuale, perché il patrimonio a fine partita raddoppia o triplica. Con 20 punti a risposta si arriverebbe a circa un quarto e un terzo. Il valore è `pointsPerCorrect` in `src/content/regole.ts`.
