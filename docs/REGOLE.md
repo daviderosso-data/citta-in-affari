@@ -37,28 +37,38 @@ In modalità Squadre si usano 2 dadi perché i turni sono in sequenza: con un da
 
 ## Le attività
 
-| Attività | Prezzo | Incasso per giro | Costi fissi per giro | Utile per giro | Si ripaga in | Scontrino |
-|---|---:|---:|---:|---:|---:|---:|
-| Edicola | 3.000 € | 1.500 € | 900 € | 600 € | 5 giri | 150 € |
-| Lavanderia | 3.600 € | 1.800 € | 900 € | 900 € | 4 giri | 180 € |
-| Food truck | 4.000 € | 2.200 € | 1.200 € | 1.000 € | 4 giri | 200 € |
-| Panetteria | 4.500 € | 2.400 € | 1.500 € | 900 € | 5 giri | 220 € |
-| Gelateria | 4.800 € | 2.800 € | 1.600 € | 1.200 € | 4 giri | 240 € |
-| Barbiere | 5.000 € | 2.500 € | 1.500 € | 1.000 € | 5 giri | 250 € |
-| Bar | 6.000 € | 4.000 € | 2.500 € | 1.500 € | 4 giri | 300 € |
-| Negozio di telefonia | 6.000 € | 3.000 € | 2.000 € | 1.000 € | 6 giri | 350 € |
-| Salone | 7.200 € | 4.200 € | 2.400 € | 1.800 € | 4 giri | 360 € |
-| Pizzeria | 7.500 € | 5.000 € | 2.500 € | 2.500 € | 3 giri | 350 € |
-| Centro estetico | 8.000 € | 4.000 € | 2.000 € | 2.000 € | 4 giri | 400 € |
-| Palestra | 9.000 € | 4.500 € | 3.000 € | 1.500 € | 6 giri | 500 € |
+Ogni attività ha dei **clienti** a ogni giro. Ogni cliente paga un prezzo e costa qualcosa in materiali; in più ci sono i costi fissi, che si pagano comunque.
 
-**Utile per giro** = incasso - costi fissi. **Si ripaga in** = prezzo ÷ utile per giro.
+- **Incasso** = clienti × prezzo pagato da un cliente
+- **Costi variabili** = clienti × costo per cliente (prodotti, materiali)
+- **Costi fissi** = affitto, bollette, stipendi: non dipendono dai clienti
+- **Utile per giro** = incasso - costi variabili - costi fissi
+- **Punto di pareggio** = costi fissi ÷ (prezzo - costo per cliente): i clienti che servono per non andare in perdita
+
+| Attività | Prezzo d'acquisto | Clienti per giro | Ogni cliente paga | Ogni cliente costa | Costi fissi | Utile per giro | Si ripaga in | Pareggio | Scontrino |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Edicola | 3.000 € | 300 | 5 € | 2 € | 300 € | 600 € | 5 giri | 100 clienti | 150 € |
+| Lavanderia | 3.600 € | 150 | 12 € | 2 € | 600 € | 900 € | 4 giri | 60 clienti | 180 € |
+| Food truck | 4.000 € | 275 | 8 € | 3 € | 375 € | 1.000 € | 4 giri | 75 clienti | 200 € |
+| Panetteria | 4.500 € | 400 | 6 € | 3 € | 300 € | 900 € | 5 giri | 100 clienti | 220 € |
+| Gelateria | 4.800 € | 350 | 8 € | 3 € | 550 € | 1.200 € | 4 giri | 110 clienti | 240 € |
+| Barbiere | 5.000 € | 100 | 25 € | 5 € | 1.000 € | 1.000 € | 5 giri | 50 clienti | 250 € |
+| Bar | 6.000 € | 800 | 5 € | 2 € | 900 € | 1.500 € | 4 giri | 300 clienti | 300 € |
+| Negozio di telefonia | 6.000 € | 60 | 50 € | 30 € | 200 € | 1.000 € | 6 giri | 10 clienti | 350 € |
+| Salone | 7.200 € | 105 | 40 € | 10 € | 1.350 € | 1.800 € | 4 giri | 45 clienti | 360 € |
+| Pizzeria | 7.500 € | 200 | 25 € | 5 € | 1.500 € | 2.500 € | 3 giri | 75 clienti | 350 € |
+| Centro estetico | 8.000 € | 80 | 50 € | 10 € | 1.200 € | 2.000 € | 4 giri | 30 clienti | 400 € |
+| Palestra | 9.000 € | 150 | 30 € | 5 € | 2.250 € | 1.500 € | 6 giri | 90 clienti | 500 € |
+
+**Si ripaga in** = prezzo d'acquisto ÷ utile per giro. Lo **scontrino** è quello che paga un'altra pedina quando capita sull'attività.
+
+La scheda di ogni attività mostra il **grafico del punto di pareggio**: la linea dell'incasso e quella dei costi totali, al variare dei clienti. Dove si incontrano c'è il pareggio; a sinistra si lavora in perdita, a destra c'è utile.
 
 ### Comprare un'attività
 
 1. Chi arriva su un'attività libera vede la scheda e sceglie: **Compra** o **Passa**.
 2. Per comprare servono i contanti per il **prezzo pieno**.
-3. Prima della conferma arriva una domanda di calcolo sulla scheda, per esempio "Qual è l'utile per giro?" oppure "In quanti giri si ripaga?".
+3. Prima della conferma arriva una domanda di calcolo sulla scheda, per esempio "Qual è l'incasso per giro?", "Qual è l'utile per giro?" oppure "In quanti giri si ripaga?".
    - Risposta **corretta**: sconto del **10%** sul prezzo.
    - Risposta **sbagliata**: prezzo pieno, e viene mostrata la spiegazione del calcolo.
 4. Chi ha scelto Compra non può più tirarsi indietro dopo aver visto la domanda.
@@ -71,23 +81,47 @@ Chi ci arriva paga lo **scontrino** al proprietario. Sulla propria attività non
 
 ## Il passaggio dal Via
 
-È il momento più importante del gioco. Ogni volta che un giocatore passa dal Via (o ci si ferma sopra) si fa il conto del giro, con i calcoli mostrati voce per voce, in quest'ordine:
+È il momento più importante del gioco. Ogni volta che un giocatore passa dal Via (o ci si ferma sopra) compare il **conto economico del giro**:
 
 1. **Stipendio:** + 1.000 € netti.
-2. **Utile delle attività:** per ogni attività, incasso - costi fissi.
-3. **Tasse:** 20% sull'utile totale delle attività. Se l'utile totale è negativo (una perdita), le tasse sono zero.
+2. **Attività:** per ognuna incasso, costi variabili, costi fissi e utile (o perdita). La perdita di un'attività riduce l'utile delle altre.
+3. **Tasse progressive** sull'utile totale delle attività (vedi sotto). Se il totale è una perdita, le tasse sono zero.
 4. **Interessi:** 10% dei prestiti ancora da restituire.
 
-Esempio. Possiedi il bar e l'edicola e hai un prestito di 2.000 €:
+**Al Via non c'è timer** e il conto non avanza da solo: la squadra lo legge, lo commenta e prosegue quando vuole con "Continua". Toccando il nome di un'attività si apre il suo grafico del punto di pareggio; toccando il grafico si legge il conto per un altro numero di clienti.
+
+### Tasse progressive
+
+Le tasse crescono con l'utile, a **scaglioni**, come l'IRPEF. Ogni aliquota si applica solo alla parte di utile che cade nel suo scaglione:
+
+| Parte di utile del giro | Aliquota |
+|---|---:|
+| fino a 3.000 € | 23% |
+| da 3.000 € a 6.000 € | 33% |
+| oltre 6.000 € | 43% |
+
+Chi guadagna di più paga una percentuale più alta, ma solo sulla parte in più: guadagnare di più conviene sempre.
+
+Il docente può spegnere le tasse progressive e tornare all'aliquota unica del 20%.
+
+Esempio. Possiedi il bar e la pizzeria e hai un prestito di 2.000 €:
+
+| Attività | Incasso | Costi variabili | Costi fissi | Utile |
+|---|---:|---:|---:|---:|
+| Bar | 800 × 5 € = 4.000 € | 800 × 2 € = 1.600 € | 900 € | 1.500 € |
+| Pizzeria | 200 × 25 € = 5.000 € | 200 × 5 € = 1.000 € | 1.500 € | 2.500 € |
+| **Totale** | 9.000 € | 2.600 € | 2.400 € | **4.000 €** |
 
 | Voce | Calcolo | Importo |
 |---|---|---:|
 | Stipendio | | + 1.000 € |
-| Utile del bar | 4.000 - 2.500 | + 1.500 € |
-| Utile dell'edicola | 1.500 - 900 | + 600 € |
-| Tasse | 20% di 2.100 | - 420 € |
-| Interessi | 10% di 2.000 | - 200 € |
-| **Totale** | | **+ 2.480 €** |
+| Utile delle attività | | + 4.000 € |
+| Tasse 23% | sui primi 3.000 € | - 690 € |
+| Tasse 33% | sui 1.000 € oltre 3.000 € | - 330 € |
+| Interessi | 10% di 2.000 € | - 200 € |
+| **Totale** | | **+ 3.780 €** |
+
+Le tasse sono 1.020 €, cioè circa il 26% dell'utile.
 
 ## La banca
 
@@ -117,13 +151,14 @@ Nel primo giro non ci sono eventi. Poi, ogni volta che la pedina più avanti com
 |---|---|
 | Inflazione | Costi fissi +5% |
 | Arrivano i turisti | Scontrini +20% |
-| Nuova catena in città | Incassi dei bar -10% |
-| Festa patronale | Incassi +10% per tutte le attività |
+| Nuova catena in città | I bar perdono il 10% dei clienti |
+| Festa patronale | Clienti +10% per tutte le attività |
 | Caro energia | Costi fissi +10% |
 | Tassi in salita | Interessi sui prestiti +5 punti (dal 10% al 15%) |
-| Sgravio fiscale | Tasse -5 punti (dal 20% al 15%) |
+| Sgravio fiscale | Tutte le aliquote delle tasse -5 punti (23% diventa 18%, e così via) |
 | Sciopero dei trasporti | Scontrini -20% |
-| Moda del benessere | Incassi di salone, barbiere, centro estetico e palestra +15% |
+| Moda del benessere | Clienti +20% per salone, barbiere, centro estetico e palestra |
+| Rincaro delle materie prime | Costi variabili +10% |
 | Mese tranquillo | Nessun effetto |
 
 ## Come si svolge un turno
@@ -196,3 +231,7 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 18. **"Annulla l'ultima mossa" riporta indietro anche l'orologio.** Si torna alla situazione di prima della mossa (lancio, compra/passa, risposta, banca, tempo scaduto, salto del turno, correzione, termina ora) e il tempo consumato da quella mossa viene restituito. Si possono annullare fino a 12 mosse di fila. Rilanciando dopo un annullamento esce lo stesso numero: l'annullamento serve a correggere un tocco sbagliato, non a ritentare la fortuna.
 19. **Pulsanti di decisione attivi dopo meno di un secondo.** Quando compare una scelta (compra, risposta, banca) i pulsanti si attivano dopo circa 0,7 secondi, per evitare che un tocco in ritardo sulla schermata precedente valga come risposta.
 20. **La correzione manuale dei contanti** è registrata come voce a parte ("correzione"), così i conti di fine partita tornano comunque.
+21. **Più o meno clienti negli eventi.** Un evento che porta clienti cambia insieme incasso e costi variabili, perché ogni cliente in più costa anche materiali. I clienti si arrotondano all'unità.
+22. **Scaglioni delle tasse.** Aliquote 23%, 33% e 43% sul modello dell'IRPEF; le soglie (3.000 € e 6.000 € di utile per giro) sono scelte per il gioco: con 2-3 attività si resta nei primi due scaglioni, il terzo si raggiunge solo con molte attività. Ogni scaglione è arrotondato all'euro.
+23. **Le perdite si compensano.** Le tasse si calcolano sulla somma di utili e perdite di tutte le attività.
+24. **Niente timer al Via.** Il conto economico resta aperto finché la squadra non tocca "Continua". Il tempo della partita continua a scorrere.

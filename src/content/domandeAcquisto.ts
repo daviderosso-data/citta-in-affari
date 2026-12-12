@@ -1,5 +1,5 @@
 import type { Business, Question } from '../game/types';
-import { euro } from '../lib/formato';
+import { euro, numero } from '../lib/formato';
 
 // Domande di calcolo sulla scheda di un'attività, poste prima dell'acquisto.
 // Le risposte sbagliate sono gli ERRORI TIPICI (es. dimenticare i costi fissi):
@@ -26,16 +26,32 @@ const giri = (n: number) => (n === 1 ? '1 giro' : `${n} giri`);
 const percento = (n: number) => `${n}%`;
 
 export function domandeAcquisto(b: Business, scontoPct: number): Question[] {
-  const utile = b.revenue - b.fixedCosts;
+  const incasso = b.customers * b.servicePrice;
+  const variabili = b.customers * b.variableCost;
+  const utile = incasso - variabili - b.fixedCosts;
   const domande: Question[] = [];
+
+  domande.push({
+    id: `acq-incasso/${b.id}`,
+    topic: 'ricavi-costi-utile',
+    text: `${b.name}: ${numero(b.customers)} clienti per giro, ognuno spende in media ${euro(b.servicePrice)}. Qual è l'incasso per giro?`,
+    options: opzioni(
+      incasso,
+      [variabili, incasso - variabili, incasso * 10, incasso / 10, b.customers + b.servicePrice].filter(Number.isInteger),
+      euro,
+    ),
+    correct: 0,
+    explanation: `Incasso = clienti × prezzo. ${numero(b.customers)} × ${euro(b.servicePrice)} = ${euro(incasso)}.`,
+  });
 
   domande.push({
     id: `acq-utile/${b.id}`,
     topic: 'ricavi-costi-utile',
-    text: `${b.name}: incasso ${euro(b.revenue)} e costi fissi ${euro(b.fixedCosts)} per giro. Qual è l'utile per giro?`,
-    options: opzioni(utile, [b.revenue, b.revenue + b.fixedCosts, b.fixedCosts, utile + 500], euro),
+    text: `${b.name}: incasso ${euro(incasso)}, costi variabili ${euro(variabili)} e costi fissi ${euro(b.fixedCosts)} per giro. Qual è l'utile per giro?`,
+    // Errori tipici: dimenticare i costi variabili, dimenticare i costi fissi, sommare solo i costi.
+    options: opzioni(utile, [incasso - b.fixedCosts, incasso - variabili, variabili + b.fixedCosts, utile + 500], euro),
     correct: 0,
-    explanation: `Utile = incasso - costi fissi. ${euro(b.revenue)} - ${euro(b.fixedCosts)} = ${euro(utile)}.`,
+    explanation: `Utile = incasso - costi variabili - costi fissi. ${euro(incasso)} - ${euro(variabili)} - ${euro(b.fixedCosts)} = ${euro(utile)}.`,
   });
 
   if (utile > 0 && b.price % utile === 0) {
@@ -43,10 +59,10 @@ export function domandeAcquisto(b: Business, scontoPct: number): Question[] {
     domande.push({
       id: `acq-rientro/${b.id}`,
       topic: 'investimento',
-      text: `${b.name}: prezzo ${euro(b.price)}, incasso ${euro(b.revenue)} e costi fissi ${euro(b.fixedCosts)} per giro. In quanti giri l'utile ripaga il prezzo?`,
-      options: opzioni(n, [Math.round(b.price / b.revenue), n + 1, n - 1, n + 2], giri),
+      text: `${b.name} costa ${euro(b.price)} e dà un utile di ${euro(utile)} per giro. In quanti giri l'utile ripaga il prezzo?`,
+      options: opzioni(n, [Math.round(b.price / incasso), n + 1, n - 1, n + 2], giri),
       correct: 0,
-      explanation: `Utile per giro: ${euro(b.revenue)} - ${euro(b.fixedCosts)} = ${euro(utile)}. Prezzo ÷ utile: ${euro(b.price)} ÷ ${euro(utile)} = ${giri(n)}.`,
+      explanation: `Prezzo ÷ utile per giro: ${euro(b.price)} ÷ ${euro(utile)} = ${giri(n)}.`,
     });
   }
 
@@ -60,15 +76,15 @@ export function domandeAcquisto(b: Business, scontoPct: number): Question[] {
     explanation: `Il ${scontoPct}% di ${euro(b.price)} è ${euro(sconto)}. ${euro(b.price)} - ${euro(sconto)} = ${euro(b.price - sconto)}.`,
   });
 
-  const incidenza = (b.fixedCosts * 100) / b.revenue;
+  const incidenza = (b.variableCost * 100) / b.servicePrice;
   if (Number.isInteger(incidenza)) {
     domande.push({
       id: `acq-incidenza/${b.id}`,
       topic: 'percentuali',
-      text: `${b.name}: incasso ${euro(b.revenue)} e costi fissi ${euro(b.fixedCosts)} per giro. I costi fissi sono che percentuale dell'incasso?`,
-      options: opzioni(incidenza, [100 - incidenza, incidenza + 10, incidenza - 10, incidenza + 25, incidenza - 20], percento),
+      text: `${b.name}: ogni cliente paga ${euro(b.servicePrice)} e costa ${euro(b.variableCost)} di materiali. Il costo è che percentuale del prezzo?`,
+      options: opzioni(incidenza, [100 - incidenza, incidenza + 10, incidenza - 10, incidenza + 25, incidenza - 15], percento),
       correct: 0,
-      explanation: `${euro(b.fixedCosts)} ÷ ${euro(b.revenue)} = ${String(incidenza / 100).replace('.', ',')}, cioè il ${incidenza}%.`,
+      explanation: `${euro(b.variableCost)} ÷ ${euro(b.servicePrice)} = ${String(incidenza / 100).replace('.', ',')}, cioè il ${incidenza}%.`,
     });
   }
 

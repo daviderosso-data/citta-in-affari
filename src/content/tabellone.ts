@@ -1,20 +1,45 @@
 import type { Business, Tile } from '../game/types';
 
 // Le 12 attività. Tutti i numeri sono qui: il motore non ne contiene nessuno.
-// Utile per giro = incasso - costi fissi. Tempo di rientro = prezzo / utile (tra 3 e 6 giri).
+//
+// Per ogni giro:
+//   incasso         = clienti × prezzo medio
+//   costi variabili = clienti × costo per cliente
+//   utile           = incasso - costi variabili - costi fissi
+//   punto di pareggio (clienti) = costi fissi ÷ (prezzo medio - costo per cliente)
+//
+// I numeri sono scelti perché i conti si facciano a mente: il tempo di rientro
+// (prezzo ÷ utile) è sempre un numero intero di giri, tra 3 e 6, e il punto di
+// pareggio è sempre un numero intero di clienti.
+function a(
+  id: string,
+  name: string,
+  tags: string[],
+  price: number,
+  customers: number,
+  servicePrice: number,
+  variableCost: number,
+  fixedCosts: number,
+  receipt: number,
+): Business {
+  return { id, name, tags, price, customers, servicePrice, variableCost, fixedCosts, receipt };
+}
+
 export const ATTIVITA: Business[] = [
-  { id: 'edicola', name: 'Edicola', tags: ['servizi'], price: 3000, revenue: 1500, fixedCosts: 900, receipt: 150 },
-  { id: 'lavanderia', name: 'Lavanderia', tags: ['servizi'], price: 3600, revenue: 1800, fixedCosts: 900, receipt: 180 },
-  { id: 'food-truck', name: 'Food truck', tags: ['ristorazione'], price: 4000, revenue: 2200, fixedCosts: 1200, receipt: 200 },
-  { id: 'panetteria', name: 'Panetteria', tags: ['ristorazione'], price: 4500, revenue: 2400, fixedCosts: 1500, receipt: 220 },
-  { id: 'gelateria', name: 'Gelateria', tags: ['ristorazione'], price: 4800, revenue: 2800, fixedCosts: 1600, receipt: 240 },
-  { id: 'barbiere', name: 'Barbiere', tags: ['benessere'], price: 5000, revenue: 2500, fixedCosts: 1500, receipt: 250 },
-  { id: 'bar', name: 'Bar', tags: ['ristorazione', 'bar'], price: 6000, revenue: 4000, fixedCosts: 2500, receipt: 300 },
-  { id: 'telefonia', name: 'Negozio di telefonia', tags: ['servizi'], price: 6000, revenue: 3000, fixedCosts: 2000, receipt: 350 },
-  { id: 'salone', name: 'Salone', tags: ['benessere'], price: 7200, revenue: 4200, fixedCosts: 2400, receipt: 360 },
-  { id: 'pizzeria', name: 'Pizzeria', tags: ['ristorazione'], price: 7500, revenue: 5000, fixedCosts: 2500, receipt: 350 },
-  { id: 'centro-estetico', name: 'Centro estetico', tags: ['benessere'], price: 8000, revenue: 4000, fixedCosts: 2000, receipt: 400 },
-  { id: 'palestra', name: 'Palestra', tags: ['benessere'], price: 9000, revenue: 4500, fixedCosts: 3000, receipt: 500 },
+  //                                                        prezzo  clienti  prezzo  costo    costi  scontrino
+  //                                                    d'acquisto           medio  cliente   fissi
+  a('edicola', 'Edicola', ['servizi'], 3000, 300, 5, 2, 300, 150), // utile 600
+  a('lavanderia', 'Lavanderia', ['servizi'], 3600, 150, 12, 2, 600, 180), // utile 900
+  a('food-truck', 'Food truck', ['ristorazione'], 4000, 275, 8, 3, 375, 200), // utile 1.000
+  a('panetteria', 'Panetteria', ['ristorazione'], 4500, 400, 6, 3, 300, 220), // utile 900
+  a('gelateria', 'Gelateria', ['ristorazione'], 4800, 350, 8, 3, 550, 240), // utile 1.200
+  a('barbiere', 'Barbiere', ['benessere'], 5000, 100, 25, 5, 1000, 250), // utile 1.000
+  a('bar', 'Bar', ['ristorazione', 'bar'], 6000, 800, 5, 2, 900, 300), // utile 1.500
+  a('telefonia', 'Negozio di telefonia', ['servizi'], 6000, 60, 50, 30, 200, 350), // utile 1.000
+  a('salone', 'Salone', ['benessere'], 7200, 105, 40, 10, 1350, 360), // utile 1.800
+  a('pizzeria', 'Pizzeria', ['ristorazione'], 7500, 200, 25, 5, 1500, 350), // utile 2.500
+  a('centro-estetico', 'Centro estetico', ['benessere'], 8000, 80, 50, 10, 1200, 400), // utile 2.000
+  a('palestra', 'Palestra', ['benessere'], 9000, 150, 30, 5, 2250, 500), // utile 1.500
 ];
 
 function attivita(id: string): Tile {

@@ -26,5 +26,5 @@ export function mazzo(deckId: string): Content {
   return MAZZI[deckId] ?? MAZZO_GENERICO;
 }
 
-export { regoleDefault, MAX_PEDINE, STIMA_TEMPI, LIVELLO_1, TEMPI_UI } from './regole';
+export { regoleDefault, MAX_PEDINE, STIMA_TEMPI, LIVELLO_1, SCAGLIONI, TEMPI_UI } from './regole';
 export type { StimaTempi } from './regole';

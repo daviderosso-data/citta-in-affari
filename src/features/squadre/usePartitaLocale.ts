@@ -7,7 +7,10 @@ import { createGame, pushHistory, reduce, resumeSaved, undoLast } from '../../ga
 import type { Action, Content, GameState, HistoryEntry, Rules } from '../../game';
 import { cancella, carica, salva } from '../../lib/salvataggio';
 
-const CHIAVE = 'citta-in-affari/squadre/v1';
+// La versione cambia quando cambiano le regole salvate dentro lo stato: una partita
+// iniziata con le regole vecchie non si può riprendere con quelle nuove.
+const CHIAVE = 'citta-in-affari/squadre/v2';
+const CHIAVI_VECCHIE = ['citta-in-affari/squadre/v1'];
 
 export interface Squadra {
   id: string;
@@ -38,6 +41,7 @@ export interface PartitaLocale {
 }
 
 function caricaSalvataggio(): Salvataggio | null {
+  CHIAVI_VECCHIE.forEach(cancella);
   const s = carica<Salvataggio>(CHIAVE);
   if (!s || s.v !== 1 || s.state?.version !== 1 || !Array.isArray(s.squadre)) return null;
   // Il tempo passato a pagina chiusa non deve consumare la partita: si riparte in pausa.

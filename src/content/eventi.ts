@@ -18,14 +18,14 @@ export const EVENTI: MarketEvent[] = [
   {
     id: 'ev-nuova-catena',
     title: 'Nuova catena in città',
-    text: 'Apre una grande catena di caffetterie: incassi dei bar -10%.',
-    effects: [{ kind: 'incassi', pct: -10, tag: 'bar' }],
+    text: 'Apre una grande catena di caffetterie: i bar perdono il 10% dei clienti.',
+    effects: [{ kind: 'clienti', pct: -10, tag: 'bar' }],
   },
   {
     id: 'ev-festa-patronale',
     title: 'Festa patronale',
-    text: 'Tutti in giro a spendere: incassi +10% per tutte le attività.',
-    effects: [{ kind: 'incassi', pct: 10 }],
+    text: 'Tutti in giro a spendere: clienti +10% per tutte le attività.',
+    effects: [{ kind: 'clienti', pct: 10 }],
   },
   {
     id: 'ev-caro-energia',
@@ -42,7 +42,7 @@ export const EVENTI: MarketEvent[] = [
   {
     id: 'ev-sgravio-fiscale',
     title: 'Sgravio fiscale',
-    text: 'Lo Stato aiuta le imprese: tasse ridotte di 5 punti.',
+    text: 'Lo Stato aiuta le imprese: tutte le aliquote delle tasse scendono di 5 punti.',
     effects: [{ kind: 'tasse', points: -5 }],
   },
   {
@@ -54,8 +54,14 @@ export const EVENTI: MarketEvent[] = [
   {
     id: 'ev-moda-benessere',
     title: 'Moda del benessere',
-    text: 'Tutti vogliono prendersi cura di sé: incassi di saloni, barbieri, centri estetici e palestre +15%.',
-    effects: [{ kind: 'incassi', pct: 15, tag: 'benessere' }],
+    text: 'Tutti vogliono prendersi cura di sé: clienti +20% per saloni, barbieri, centri estetici e palestre.',
+    effects: [{ kind: 'clienti', pct: 20, tag: 'benessere' }],
+  },
+  {
+    id: 'ev-materie-prime',
+    title: 'Rincaro delle materie prime',
+    text: 'Prodotti e materiali costano di più: costi variabili +10% per tutti.',
+    effects: [{ kind: 'costiVariabili', pct: 10 }],
   },
   {
     id: 'ev-mese-tranquillo',

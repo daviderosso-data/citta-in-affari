@@ -1,9 +1,10 @@
-import type { FeatureFlags, Mode, Rules } from '../game/types';
+import type { FeatureFlags, Mode, Rules, TaxBracket } from '../game/types';
 
 // Valori di default delle regole. L'admin potrà cambiarli alla creazione della partita
 // e salvarli come preset. Nessuno di questi numeri compare nel motore.
 
 export const LIVELLO_1: FeatureFlags = {
+  progressiveTax: true,
   ownerPricing: false,
   employees: false,
   upgrades: false,
@@ -15,6 +16,17 @@ export const LIVELLO_1: FeatureFlags = {
   sustainability: false,
 };
 
+/**
+ * Scaglioni delle tasse sull'utile di un giro, sul modello dell'IRPEF (23%, 33%, 43%).
+ * Ogni aliquota si applica solo alla parte di utile dentro il suo scaglione.
+ * Le soglie sono in euro di gioco: un giro con 2-3 attività sta nel primo o nel secondo scaglione.
+ */
+export const SCAGLIONI: TaxBracket[] = [
+  { upTo: 3000, ratePct: 23 },
+  { upTo: 6000, ratePct: 33 },
+  { upTo: null, ratePct: 43 },
+];
+
 const COMUNI = {
   level: 1 as const,
   deckId: 'generico',
@@ -22,6 +34,7 @@ const COMUNI = {
   startingCash: 10000,
   salary: 1000,
   taxRatePct: 20,
+  taxBrackets: SCAGLIONI,
   loanRatePct: 10,
   loanStep: 1000,
   loanMax: 5000,
@@ -62,8 +75,9 @@ export interface StimaTempi {
 }
 
 export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
-  squadre: { cambioTurno: 6, lancio: 5, via: 10, riepilogo: 5, offerta: [6, 20], domanda: [10, 40], banca: [6, 20] },
-  individuale: { cambioTurno: 0, lancio: 5, via: 6, riepilogo: 6, offerta: [4, 15], domanda: [8, 34], banca: [4, 15] },
+  // "via": il conto economico non ha timer, la squadra lo legge e lo commenta con calma.
+  squadre: { cambioTurno: 6, lancio: 5, via: 40, riepilogo: 5, offerta: [6, 20], domanda: [10, 40], banca: [6, 20] },
+  individuale: { cambioTurno: 0, lancio: 5, via: 25, riepilogo: 6, offerta: [4, 15], domanda: [8, 34], banca: [4, 15] },
 };
 
 /**

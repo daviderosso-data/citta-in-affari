@@ -31,8 +31,9 @@ Poi apri http://localhost:5173 nel browser.
 1. Nella prima schermata scegli quante squadre giocano (2, 3 o 4), scrivi i nomi e, se vuoi, i nickname dei componenti. A destra puoi cambiare durata, giri massimi, secondi per decidere, numero di dadi e domande all'acquisto.
 2. Tocca **Schermo intero** (consigliato sulla LIM) e poi **Avvia la partita**.
 3. A ogni turno la squadra indicata tocca **Tira i dadi**. Le animazioni si saltano toccando lo schermo; i riepiloghi vanno avanti da soli dopo qualche secondo.
-4. **Menu del docente** (in basso a destra) mette la partita in pausa e permette di: saltare il turno, annullare l'ultima mossa, correggere i contanti di una squadra, terminare subito, abbandonare la partita.
-5. Alla fine compaiono podio, classifica con il dettaglio del punteggio e grafico del patrimonio giro per giro.
+4. Quando una squadra passa dal Via compare il **conto economico del giro**: incasso, costi variabili, costi fissi e utile di ogni attività, poi tasse a scaglioni e interessi. Non c'è timer: si prosegue con **Continua**. Toccando il nome di un'attività si apre il grafico del punto di pareggio.
+5. **Menu del docente** (in basso a destra) mette la partita in pausa e permette di: saltare il turno, annullare l'ultima mossa, correggere i contanti di una squadra, terminare subito, abbandonare la partita.
+6. Alla fine compaiono podio, classifica con il dettaglio del punteggio e grafico del patrimonio giro per giro.
 
 La partita è salvata nel browser a ogni mossa: se la pagina si chiude o si ricarica, riaprendola si riprende dallo stesso punto (in pausa). Il salvataggio vale solo per quel browser su quel computer; "Abbandona la partita" lo cancella.
 
@@ -56,8 +57,8 @@ Tutti i contenuti stanno in `src/content/`:
 
 | File | Contenuto |
 |---|---|
-| `regole.ts` | capitale iniziale, stipendio, tasse, prestiti, timer, numero di dadi |
-| `tabellone.ts` | le 24 caselle e le 12 attività con prezzi, incassi e costi |
+| `regole.ts` | capitale iniziale, stipendio, scaglioni delle tasse, prestiti, timer, numero di dadi |
+| `tabellone.ts` | le 24 caselle e le 12 attività: prezzo d'acquisto, clienti, prezzo e costo per cliente, costi fissi |
 | `domandeBonus.ts` | le domande bonus |
 | `domandeFornitore.ts` | i quesiti del fornitore |
 | `domandeAcquisto.ts` | le domande di calcolo sulla scheda dell'attività |

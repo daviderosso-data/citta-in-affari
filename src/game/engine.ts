@@ -7,6 +7,7 @@ import type {
   Answer,
   AskedQuestion,
   Business,
+  BusinessFigures,
   Content,
   EventEffect,
   FlowKind,
@@ -19,6 +20,7 @@ import type {
   SeatId,
   SeatInit,
   SeatState,
+  TaxLine,
   TurnInfo,
   ViaBreakdown,
   ViaLine,
@@ -137,20 +139,62 @@ function withPct(amount: number, pct: number): number {
   return Math.round((amount * (100 + pct)) / 100);
 }
 
-export function effectiveRevenue(s: GameState, content: Content, b: Business): number {
-  return withPct(b.revenue, eventPct(activeEvent(s, content), 'incassi', b));
+/**
+ * I numeri di un'attività per il giro in corso, con l'evento di mercato applicato.
+ * Incasso = clienti × prezzo. Utile = incasso - costi variabili - costi fissi.
+ */
+export function businessFigures(s: GameState, content: Content, b: Business): BusinessFigures {
+  const ev = activeEvent(s, content);
+  const customers = Math.max(0, withPct(b.customers, eventPct(ev, 'clienti', b)));
+  const revenue = customers * b.servicePrice;
+  const variableCosts = withPct(customers * b.variableCost, eventPct(ev, 'costiVariabili', b));
+  const fixedCosts = withPct(b.fixedCosts, eventPct(ev, 'costiFissi', b));
+  return {
+    customers,
+    servicePrice: b.servicePrice,
+    variableCost: b.variableCost,
+    revenue,
+    variableCosts,
+    fixedCosts,
+    profit: revenue - variableCosts - fixedCosts,
+  };
 }
 
-export function effectiveFixedCosts(s: GameState, content: Content, b: Business): number {
-  return withPct(b.fixedCosts, eventPct(activeEvent(s, content), 'costiFissi', b));
+/**
+ * Punto di pareggio: quanti clienti servono perché l'incasso copra tutti i costi.
+ * Costi fissi ÷ (prezzo - costo variabile per cliente). null se ogni cliente è in perdita.
+ */
+export function breakEvenCustomers(f: { servicePrice: number; variableCost: number; fixedCosts: number }): number | null {
+  const margin = f.servicePrice - f.variableCost;
+  return margin > 0 ? f.fixedCosts / margin : null;
+}
+
+/**
+ * Tasse sull'utile di un giro. Con le tasse progressive ogni scaglione paga la sua aliquota
+ * solo sulla parte di utile che gli cade dentro; altrimenti c'è un'aliquota unica.
+ * Un evento di mercato può alzare o abbassare tutte le aliquote di qualche punto.
+ */
+export function taxesOn(s: GameState, content: Content, profit: number): { lines: TaxLine[]; taxes: number } {
+  const taxable = Math.max(0, profit);
+  const points = eventPoints(activeEvent(s, content), 'tasse');
+  const brackets = s.rules.features.progressiveTax ? s.rules.taxBrackets : [{ upTo: null, ratePct: s.rules.taxRatePct }];
+  const lines: TaxLine[] = [];
+  let from = 0;
+  for (const bracket of brackets) {
+    const to = bracket.upTo;
+    const base = Math.max(0, (to === null ? taxable : Math.min(taxable, to)) - from);
+    if (base > 0) {
+      const ratePct = Math.max(0, bracket.ratePct + points);
+      lines.push({ from, to, ratePct, base, tax: Math.round((base * ratePct) / 100) });
+    }
+    if (to === null || taxable <= to) break;
+    from = to;
+  }
+  return { lines, taxes: lines.reduce((sum, l) => sum + l.tax, 0) };
 }
 
 export function effectiveReceipt(s: GameState, content: Content, b: Business): number {
   return withPct(b.receipt, eventPct(activeEvent(s, content), 'scontrini', b));
-}
-
-export function effectiveTaxPct(s: GameState, content: Content): number {
-  return Math.max(0, s.rules.taxRatePct + eventPoints(activeEvent(s, content), 'tasse'));
 }
 
 export function effectiveLoanPct(s: GameState, content: Content): number {
@@ -249,18 +293,19 @@ function finish(s: GameState, reason: GameState['endReason']): void {
 
 // ───────────────────────── Passaggio dal Via ─────────────────────────
 
-/** In ordine: stipendio, utile di ogni attività, tasse sull'utile totale, interessi sui prestiti. */
+/**
+ * Conto economico del giro. In ordine: stipendio, utile (o perdita) di ogni attività,
+ * tasse sull'utile totale, interessi sui prestiti.
+ */
 function settleVia(s: GameState, content: Content, seat: SeatState, turn: TurnInfo): void {
-  const lines: ViaLine[] = seat.businesses.map((id) => {
-    const b = businessById(content, id);
-    const revenue = effectiveRevenue(s, content, b);
-    const fixedCosts = effectiveFixedCosts(s, content, b);
-    return { businessId: id, revenue, fixedCosts, profit: revenue - fixedCosts };
-  });
-  const totalProfit = lines.reduce((sum, l) => sum + l.profit, 0);
-  const taxRatePct = effectiveTaxPct(s, content);
-  // Le tasse si pagano solo se c'è un utile: con una perdita sono zero.
-  const taxes = totalProfit > 0 ? Math.round((totalProfit * taxRatePct) / 100) : 0;
+  const lines: ViaLine[] = seat.businesses.map((id) => ({
+    businessId: id,
+    ...businessFigures(s, content, businessById(content, id)),
+  }));
+  const sum = (pick: (l: ViaLine) => number) => lines.reduce((tot, l) => tot + pick(l), 0);
+  const totalProfit = sum((l) => l.profit);
+  // Le perdite di un'attività riducono l'utile delle altre. Se il totale è una perdita, niente tasse.
+  const { lines: taxLines, taxes } = taxesOn(s, content, totalProfit);
   const loanRatePct = effectiveLoanPct(s, content);
   const interest = Math.round((seat.debt * loanRatePct) / 100);
   const salary = s.rules.salary;
@@ -275,8 +320,12 @@ function settleVia(s: GameState, content: Content, seat: SeatState, turn: TurnIn
   const breakdown: ViaBreakdown = {
     salary,
     lines,
+    totalRevenue: sum((l) => l.revenue),
+    totalVariableCosts: sum((l) => l.variableCosts),
+    totalFixedCosts: sum((l) => l.fixedCosts),
     totalProfit,
-    taxRatePct,
+    taxableProfit: Math.max(0, totalProfit),
+    taxLines,
     taxes,
     debt: seat.debt,
     loanRatePct,

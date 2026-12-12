@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { TEMPI_UI } from '../../content';
-import { businessById, effectiveLoanPct } from '../../game';
+import { businessById, businessFigures, effectiveLoanPct } from '../../game';
 import type { AskedQuestion, Content, GameState, Pending, SeatState, TurnInfo } from '../../game';
-import { euro, euroConSegno } from '../../lib/formato';
+import { euro, euroConSegno, numero } from '../../lib/formato';
 import { Avanza } from '../../ui/Avanza';
 import { Dado } from '../../ui/Dado';
+import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Passo } from '../../ui/Passo';
-import { Scontrino } from './Scontrino';
+import { ContoVia } from './ContoVia';
 import { rigaEsito } from './testi';
 import type { Azione } from './usePartitaLocale';
 
@@ -56,7 +57,7 @@ export function PannelloLancio({
 
 /**
  * Tre passi: il dado rotola, la pedina avanza casella per casella, e se si è passati
- * dal Via compare lo scontrino. Ogni passo si salta con un tocco.
+ * dal Via compare il conto economico (senza timer). I primi due si saltano con un tocco.
  */
 export function PannelloMovimento({
   content,
@@ -114,15 +115,21 @@ export function PannelloMovimento({
   }, [passo, fermo, turn.from, passi, caselle]);
 
   if (passo === 'via' && via && via.type === 'via') {
+    const breakdown = via.breakdown;
     return (
-      <Scontrino
-        breakdown={via.breakdown}
-        content={content}
-        giro={seat.laps}
-        prestitoForzato={prestitoForzato}
-        fermo={fermo}
-        onFine={() => fine.current()}
-      />
+      <>
+        <div className="pannello-corpo centrato">
+          <p className="testo-grande">Passaggio dal Via</p>
+        </div>
+        <ContoVia
+          breakdown={breakdown}
+          content={content}
+          seat={seat}
+          evento={content.events.find((e) => e.id === breakdown.eventId) ?? null}
+          prestitoForzato={prestitoForzato}
+          onFine={() => fine.current()}
+        />
+      </>
     );
   }
 
@@ -166,6 +173,8 @@ export function PannelloDecisione({
 
   if (pending.kind === 'acquisto' && pending.stage === 'offerta') {
     const b = businessById(content, pending.businessId);
+    // I numeri del giro in corso: se c'è un evento di mercato, è già dentro.
+    const f = businessFigures(state, content, b);
     return (
       <div className="pannello-corpo offerta">
         <div className="insegna">
@@ -174,30 +183,46 @@ export function PannelloDecisione({
             <h2 className="insegna-nome">{b.name}</h2>
             <dl className="scheda-dati">
               <div>
-                <dt>Prezzo</dt>
+                <dt>Prezzo d'acquisto</dt>
                 <dd>{euro(b.price)}</dd>
               </div>
               <div>
-                <dt>Incasso per giro</dt>
-                <dd>{euro(b.revenue)}</dd>
+                <dt>Clienti per giro</dt>
+                <dd>{numero(f.customers)}</dd>
+              </div>
+              <div>
+                <dt>Ogni cliente paga</dt>
+                <dd>{euro(f.servicePrice)}</dd>
+              </div>
+              <div>
+                <dt>Ogni cliente costa</dt>
+                <dd>{euro(f.variableCost)}</dd>
               </div>
               <div>
                 <dt>Costi fissi per giro</dt>
-                <dd>{euro(b.fixedCosts)}</dd>
-              </div>
-              <div>
-                <dt>Scontrino</dt>
-                <dd>{euro(b.receipt)}</dd>
+                <dd>{euro(f.fixedCosts)}</dd>
               </div>
             </dl>
           </div>
         </div>
         <div className="offerta-azioni">
-          <p className="testo-medio">
+          <GraficoPareggio
+            dati={{
+              customers: f.customers,
+              servicePrice: f.servicePrice,
+              unitCost: f.customers > 0 ? f.variableCosts / f.customers : f.variableCost,
+              fixedCosts: f.fixedCosts,
+            }}
+            larghezza={470}
+            altezza={250}
+            lettura={false}
+          />
+          <p className="suggerimento">
             {state.rules.purchaseQuestions
               ? `Prima di comprare c'è una domanda di calcolo. Risposta giusta: sconto del ${state.rules.purchaseDiscountPct}%.`
               : 'Questa attività è libera.'}
           </p>
+          <div className="offerta-pulsanti">
           <button
             type="button"
             className="pulsante primario grande"
@@ -214,6 +239,7 @@ export function PannelloDecisione({
           >
             Passa
           </button>
+          </div>
         </div>
       </div>
     );

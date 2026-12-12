@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkInvariants } from './invariants';
-import { activeEvent, elapsedAt, reduce, rollWith, undecidedSeats } from './engine';
+import { activeEvent, breakEvenCustomers, businessById, businessFigures, elapsedAt, reduce, rollWith, taxesOn, undecidedSeats } from './engine';
 import { pushHistory, resumeSaved, undoLast } from './history';
 import { netWorth, ranking, scoreOf } from './scoring';
 import { C, give, lend, newGame, patch, rollTo, run, seat, tile } from './testkit';
@@ -201,26 +201,32 @@ describe('passaggio dal Via', () => {
       x.seats[0].position = 22;
     });
 
-  it('stipendio, utile di ogni attività, tasse sull\'utile totale, interessi', () => {
+  it('stipendio, conto economico di ogni attività, tasse sull\'utile totale, interessi', () => {
     let s = lend(give(newGame('squadre', 2), 'p1', 'bar', 'edicola'), 'p1', 2000);
     s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
     const via = outcome(s, 'p1', 'via')?.breakdown;
     expect(via).toMatchObject({
       salary: 1000,
-      totalProfit: 2100, // bar 4.000 - 2.500 = 1.500; edicola 1.500 - 900 = 600
-      taxRatePct: 20,
-      taxes: 420,
+      totalRevenue: 5500,
+      totalVariableCosts: 2200,
+      totalFixedCosts: 1200,
+      totalProfit: 2100,
+      taxableProfit: 2100,
+      taxes: 483, // primo scaglione: 23% di 2.100
       debt: 2000,
       loanRatePct: 10,
       interest: 200,
-      net: 2480,
+      net: 2417,
     });
+    expect(via?.taxLines).toEqual([{ from: 0, to: 3000, ratePct: 23, base: 2100, tax: 483 }]);
     expect(via?.lines).toEqual([
-      { businessId: 'bar', revenue: 4000, fixedCosts: 2500, profit: 1500 },
-      { businessId: 'edicola', revenue: 1500, fixedCosts: 900, profit: 600 },
+      // bar: 800 clienti × 5 € = 4.000; costi variabili 800 × 2 € = 1.600; costi fissi 900
+      { businessId: 'bar', customers: 800, servicePrice: 5, variableCost: 2, revenue: 4000, variableCosts: 1600, fixedCosts: 900, profit: 1500 },
+      // edicola: 300 × 5 € = 1.500; 300 × 2 € = 600; costi fissi 300
+      { businessId: 'edicola', customers: 300, servicePrice: 5, variableCost: 2, revenue: 1500, variableCosts: 600, fixedCosts: 300, profit: 600 },
     ]);
-    expect(seat(s, 'p1').cash).toBe(12000 + 2480);
-    expect(seat(s, 'p1').flows).toMatchObject({ stipendio: 1000, utile: 2100, tasse: -420, interessi: -200 });
+    expect(seat(s, 'p1').cash).toBe(12000 + 2417);
+    expect(seat(s, 'p1').flows).toMatchObject({ stipendio: 1000, utile: 2100, tasse: -483, interessi: -200 });
     expect(seat(s, 'p1').profitByBusiness).toEqual({ bar: 1500, edicola: 600 });
     ok(s);
   });
@@ -233,8 +239,61 @@ describe('passaggio dal Via', () => {
     let s = give(newGame('squadre', 2, {}, inPerdita), 'p1', 'edicola');
     s = rollWith(versoIlVia(s), inPerdita, { p1: [2] }, 100);
     const via = outcome(s, 'p1', 'via')?.breakdown;
-    expect(via).toMatchObject({ totalProfit: -500, taxes: 0, net: 500 });
-    expect(seat(s, 'p1').cash).toBe(10500);
+    // 1.500 - 600 - 2.000 = -1.100: la perdita si paga, le tasse no.
+    expect(via).toMatchObject({ totalProfit: -1100, taxableProfit: 0, taxLines: [], taxes: 0, net: -100 });
+    expect(seat(s, 'p1').cash).toBe(9900);
+  });
+
+  it('la perdita di un\'attività riduce l\'utile su cui si pagano le tasse', () => {
+    const inPerdita: Content = {
+      ...C,
+      businesses: C.businesses.map((b) => (b.id === 'edicola' ? { ...b, fixedCosts: 2000 } : b)),
+    };
+    let s = give(newGame('squadre', 2, {}, inPerdita), 'p1', 'edicola', 'bar');
+    s = rollWith(versoIlVia(s), inPerdita, { p1: [2] }, 100);
+    // bar +1.500, edicola -1.100: utile totale 400, tasse 23% = 92
+    expect(outcome(s, 'p1', 'via')?.breakdown).toMatchObject({ totalProfit: 400, taxableProfit: 400, taxes: 92 });
+    ok(s, inPerdita);
+  });
+
+  it('tasse progressive: ogni scaglione paga la sua aliquota solo sulla sua parte', () => {
+    const s = newGame('squadre', 2);
+    expect(taxesOn(s, C, 3000)).toEqual({ lines: [{ from: 0, to: 3000, ratePct: 23, base: 3000, tax: 690 }], taxes: 690 });
+    expect(taxesOn(s, C, 5000)).toEqual({
+      lines: [
+        { from: 0, to: 3000, ratePct: 23, base: 3000, tax: 690 },
+        { from: 3000, to: 6000, ratePct: 33, base: 2000, tax: 660 },
+      ],
+      taxes: 1350,
+    });
+    // 690 + 990 + 43% di 4.000 = 1.720
+    expect(taxesOn(s, C, 10000).taxes).toBe(3400);
+    expect(taxesOn(s, C, 10000).lines[2]).toEqual({ from: 6000, to: null, ratePct: 43, base: 4000, tax: 1720 });
+    expect(taxesOn(s, C, 0)).toEqual({ lines: [], taxes: 0 });
+    expect(taxesOn(s, C, -500)).toEqual({ lines: [], taxes: 0 });
+  });
+
+  it('chi guadagna di più paga una percentuale più alta, ma non perde mai soldi guadagnando di più', () => {
+    const s = newGame('squadre', 2);
+    let prima = 0;
+    for (let utile = 500; utile <= 12000; utile += 500) {
+      const netto = utile - taxesOn(s, C, utile).taxes;
+      expect(netto).toBeGreaterThan(prima);
+      prima = netto;
+    }
+  });
+
+  it('con le tasse progressive spente si usa l\'aliquota unica', () => {
+    const regole = newGame('squadre', 2).rules;
+    const s = newGame('squadre', 2, { features: { ...regole.features, progressiveTax: false } });
+    expect(taxesOn(s, C, 10000)).toEqual({ lines: [{ from: 0, to: null, ratePct: 20, base: 10000, tax: 2000 }], taxes: 2000 });
+  });
+
+  it('punto di pareggio: costi fissi ÷ margine per cliente', () => {
+    const bar = businessFigures(newGame('squadre', 2), C, businessById(C, 'bar'));
+    // 900 ÷ (5 - 2) = 300 clienti
+    expect(breakEvenCustomers(bar)).toBe(300);
+    expect(breakEvenCustomers({ servicePrice: 4, variableCost: 4, fixedCosts: 100 })).toBeNull();
   });
 
   it('evento "inflazione": costi fissi +5%', () => {
@@ -243,17 +302,25 @@ describe('passaggio dal Via', () => {
     });
     s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
     const via = outcome(s, 'p1', 'via')?.breakdown;
-    expect(via?.lines[0]).toMatchObject({ revenue: 4000, fixedCosts: 2625, profit: 1375 });
-    expect(via?.taxes).toBe(275);
+    expect(via?.lines[0]).toMatchObject({ revenue: 4000, variableCosts: 1600, fixedCosts: 945, profit: 1455 });
+    expect(via?.taxes).toBe(335); // 23% di 1.455 = 334,65
   });
 
-  it('evento "nuova catena": incassi dei bar -10%, le altre attività non cambiano', () => {
+  it('evento "rincaro delle materie prime": costi variabili +10%', () => {
+    let s = patch(give(newGame('squadre', 2), 'p1', 'bar'), (x) => {
+      x.eventId = 'ev-materie-prime';
+    });
+    s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
+    expect(outcome(s, 'p1', 'via')?.breakdown.lines[0]).toMatchObject({ revenue: 4000, variableCosts: 1760, profit: 1340 });
+  });
+
+  it('evento "nuova catena": i bar perdono il 10% dei clienti (meno incasso e meno costi variabili)', () => {
     let s = patch(give(newGame('squadre', 2), 'p1', 'bar', 'edicola'), (x) => {
       x.eventId = 'ev-nuova-catena';
     });
     s = rollWith(versoIlVia(s), C, { p1: [2] }, 100);
     const lines = outcome(s, 'p1', 'via')?.breakdown.lines;
-    expect(lines?.[0]).toMatchObject({ businessId: 'bar', revenue: 3600, profit: 1100 });
+    expect(lines?.[0]).toMatchObject({ businessId: 'bar', customers: 720, revenue: 3600, variableCosts: 1440, profit: 1260 });
     expect(lines?.[1]).toMatchObject({ businessId: 'edicola', revenue: 1500, profit: 600 });
   });
 
@@ -269,7 +336,8 @@ describe('passaggio dal Via', () => {
       { p1: [2] },
       100,
     );
-    expect(outcome(sgravio, 'p1', 'via')?.breakdown).toMatchObject({ taxRatePct: 15, taxes: 225 });
+    // utile del bar 1.500: l'aliquota del primo scaglione scende dal 23% al 18%
+    expect(outcome(sgravio, 'p1', 'via')?.breakdown).toMatchObject({ taxLines: [{ ratePct: 18, base: 1500, tax: 270 }], taxes: 270 });
     const tassi = rollWith(
       versoIlVia(
         patch(base, (x) => {

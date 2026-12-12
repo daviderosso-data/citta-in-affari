@@ -568,12 +568,13 @@ ul {
   }
 }
 
-/* Offerta di acquisto: la scheda dell'attività come un'insegna */
+/* Offerta di acquisto: la scheda dell'attività come un'insegna, con il grafico del pareggio */
 .offerta {
   display: grid;
-  grid-template-columns: 470px 1fr;
-  gap: 28px;
-  align-items: center;
+  grid-template-columns: 372px 1fr;
+  gap: 22px;
+  align-items: stretch;
+  padding: 16px 22px;
 }
 
 .insegna {
@@ -584,23 +585,23 @@ ul {
 }
 
 .insegna-corpo {
-  padding: 26px 24px 18px;
+  padding: 22px 18px 8px;
 }
 
 .insegna-nome {
-  font-size: 38px;
+  font-size: 32px;
   line-height: 1.05;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .scheda-dati > div {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 16px;
-  padding: 9px 0;
+  gap: 12px;
+  padding: 7px 0;
   border-top: 2px solid var(--piazza-scura);
-  font-size: 24px;
+  font-size: 21px;
 }
 
 .scheda-dati dd {
@@ -612,7 +613,24 @@ ul {
 .offerta-azioni {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.offerta-azioni .suggerimento {
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.offerta-pulsanti {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 14px;
+}
+
+.offerta-pulsanti .pulsante {
+  min-height: 80px;
 }
 
 /* Domanda a risposta multipla */
@@ -791,25 +809,187 @@ ul {
   justify-content: flex-end;
 }
 
-/* ───────────── Scontrino del Via ───────────── */
+/* ───────────── Conto economico del Via ───────────── */
 
-.via {
+/* Copre il tabellone e lascia visibile la colonna con tempo, squadre e menu del docente. */
+.conto-via {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  right: 404px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--carta);
+  border: 3px solid var(--inchiostro);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.conto-testa {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  background: var(--inchiostro);
+  color: #ffffff;
+}
+
+.conto-testa .etichetta {
+  color: #c9d3e4;
+  font-size: 18px;
+}
+
+.conto-testa h2 {
+  font-size: 38px;
+  line-height: 1.1;
+}
+
+.conto-evento {
+  margin-left: auto;
+  text-align: right;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.conto-corpo {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 270px;
-  gap: 20px;
-  padding: 16px 22px 22px;
+  grid-template-columns: 1fr 408px;
+}
+
+.conto-attivita {
+  min-width: 0;
+  padding: 18px 20px 14px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.conto-vuoto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.conto-tabella {
+  background: none;
+  border-radius: 0;
+}
+
+.conto-tabella th {
+  padding: 4px 10px 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tenue);
+  border-bottom: 3px solid var(--inchiostro);
+}
+
+.conto-tabella td {
+  padding: 8px 10px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  border-bottom: 2px solid var(--piazza-scura);
+  white-space: nowrap;
+}
+
+.conto-tabella td .etichetta {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.conto-riga {
+  animation: stampa 0.22s ease-out;
+}
+
+.conto-nome {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--inchiostro);
+  text-align: left;
+  white-space: normal;
   background: var(--piazza);
+  border: 2px solid var(--linea);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.conto-nome:focus-visible {
+  outline: 5px solid #1d5fd1;
+  outline-offset: 2px;
+}
+
+.conto-tabella tfoot td {
+  border-bottom: 0;
+  border-top: 3px double var(--inchiostro);
+  font-size: 26px;
+}
+
+/* Tante attività: righe più strette, pur di restare in una schermata senza scroll */
+.conto-fitto td {
+  padding: 3px 10px;
+  font-size: 20px;
+}
+
+.conto-fitto td .etichetta {
+  font-size: 12px;
+}
+
+.conto-fitto .conto-nome {
+  min-height: 44px;
+  padding: 2px 10px;
+}
+
+.conto-fitto .conto-nome .etichetta {
+  display: none;
+}
+
+/* Più di 10 attività: restano solo i numeri, senza il calcolo sopra */
+.conto-fittissimo td .etichetta {
+  display: none;
+}
+
+.conto-fittissimo td {
+  padding: 2px 10px;
+}
+
+.conto-fittissimo .conto-nome {
+  min-height: 36px;
+}
+
+.conto-formula {
+  margin-top: auto;
+  font-size: 18px;
+  color: var(--tenue);
+}
+
+.conto-lato {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px 20px;
+  background: var(--piazza);
+  border-left: 3px solid var(--inchiostro);
 }
 
 .scontrino {
   position: relative;
-  align-self: start;
-  padding: 14px 22px 12px;
+  padding: 14px 18px 12px;
   background: var(--carta);
-  font-size: 22px;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
+  animation: stampa 0.25s ease-out;
 }
 
 /* bordo inferiore a zig-zag, come la carta strappata di uno scontrino */
@@ -831,26 +1011,19 @@ ul {
   align-items: baseline;
   padding-bottom: 8px;
   border-bottom: 3px dashed var(--inchiostro);
-  font-size: 22px;
-}
-
-.scontrino-evento {
-  padding-top: 6px;
-  font-size: 18px;
-  color: var(--tenue);
+  font-size: 20px;
 }
 
 .scontrino-righe {
-  padding: 6px 0;
+  padding: 8px 0;
 }
 
 .scontrino-riga {
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto 1fr auto;
   align-items: baseline;
-  column-gap: 12px;
-  padding: 3px 0;
-  animation: stampa 0.22s ease-out;
+  column-gap: 8px;
+  padding: 5px 0;
 }
 
 @keyframes stampa {
@@ -865,6 +1038,9 @@ ul {
 }
 
 .scontrino-calcolo {
+  grid-column: 1 / -1;
+  font-size: 16px;
+  line-height: 1.2;
   color: var(--tenue);
 }
 
@@ -873,69 +1049,144 @@ ul {
   transform: translateY(-5px);
 }
 
+.scontrino-nota {
+  padding: 0 0 8px;
+  font-size: 16px;
+  color: var(--tenue);
+}
+
 .scontrino-totale {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   padding-top: 8px;
   border-top: 3px double var(--inchiostro);
-  font-size: 30px;
+  font-size: 24px;
   font-weight: 700;
-  animation: stampa 0.22s ease-out;
+  white-space: nowrap;
 }
 
 .scontrino-avviso {
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 6px 10px;
   border: 2px dashed var(--negativo);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
 }
 
-.scontrino-fitto {
-  font-size: 19px;
-  padding-top: 8px;
-}
-
-.scontrino-fitto .scontrino-riga {
-  padding: 1px 0;
-}
-
-.scontrino-fitto .scontrino-totale {
-  font-size: 24px;
-  padding-top: 4px;
-}
-
-/* Tante attività: righe ancora più strette, pur di restare in una schermata senza scroll */
-.scontrino-fittissimo {
-  font-size: 16px;
-  line-height: 1.2;
-  padding: 6px 18px;
-}
-
-.scontrino-fittissimo .scontrino-testa {
-  font-size: 17px;
-  padding-bottom: 3px;
-}
-
-.scontrino-fittissimo .scontrino-riga {
-  padding: 0;
-}
-
-.scontrino-fittissimo .scontrino-totale {
-  font-size: 20px;
-  padding-top: 2px;
-}
-
-.via-azioni {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+.dialogo.dialogo-grafico {
+  width: 1040px;
+  padding: 26px 32px;
   gap: 12px;
 }
 
-.via-azioni .avanza {
+/* ───────────── Grafico del punto di pareggio ───────────── */
+
+.pareggio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
+}
+
+.pareggio > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pareggio-griglia {
+  stroke: var(--piazza-scura);
+  stroke-width: 1;
+}
+
+.pareggio-asse {
+  font-family: inherit;
+  font-size: 14px;
+  fill: var(--tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+.pareggio-riferimento {
+  stroke: var(--tenue);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.pareggio-nome {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--inchiostro);
+  /* Alone bianco: il testo resta leggibile anche sopra una linea. */
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.pareggio-nome-tenue {
+  font-weight: 400;
+  fill: var(--tenue);
+}
+
+.pareggio-punto {
+  fill: var(--inchiostro);
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.pareggio-anello {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.pareggio-cursore {
+  stroke: var(--inchiostro);
+  stroke-width: 1.5;
+}
+
+.pareggio-lettura {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 26px;
+  min-height: 64px;
+  padding: 6px 16px;
+  background: var(--piazza);
+  border-radius: 12px;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pareggio-chiave {
+  display: inline-block;
+  width: 22px;
+  height: 5px;
+  margin-right: 8px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+.pareggio-aiuto {
+  margin-left: auto;
+  font-size: 17px;
+  color: var(--tenue);
+}
+
+.pareggio-torna {
+  margin-left: auto;
+  min-height: 52px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--inchiostro);
+  background: var(--carta);
+  border: 2px solid var(--inchiostro);
+  border-radius: 10px;
+  cursor: pointer;
 }
 
 /* ───────────── Colonna laterale ───────────── */
@@ -1440,8 +1691,8 @@ td.totale {
 
 @media (prefers-reduced-motion: reduce) {
   .dado-rotola,
-  .scontrino-riga,
-  .scontrino-totale {
+  .conto-riga,
+  .scontrino {
     animation: none;
   }
 

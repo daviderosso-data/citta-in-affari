@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MAZZO_GENERICO as C, regoleDefault } from './index';
-import type { Question, TileKind } from '../game/types';
+import type { Business, Question, TileKind } from '../game/types';
+import { euro } from '../lib/formato';
+
+/** Utile per giro di un'attività: incasso - costi variabili - costi fissi. */
+function utileDi(b: Business): number {
+  return b.customers * b.servicePrice - b.customers * b.variableCost - b.fixedCosts;
+}
 
 function conta(kind: TileKind): number {
   return C.board.filter((t) => t.kind === kind).length;
@@ -38,7 +44,7 @@ describe('tabellone', () => {
 describe('attività', () => {
   it('prezzi tra 3.000 e 9.000 €, tempo di rientro tra 3 e 6 giri', () => {
     for (const b of C.businesses) {
-      const utile = b.revenue - b.fixedCosts;
+      const utile = utileDi(b);
       expect(b.price, b.id).toBeGreaterThanOrEqual(3000);
       expect(b.price, b.id).toBeLessThanOrEqual(9000);
       expect(utile, b.id).toBeGreaterThan(0);
@@ -50,7 +56,17 @@ describe('attività', () => {
 
   it('il tempo di rientro è sempre un numero intero di giri (calcolo a mente)', () => {
     for (const b of C.businesses) {
-      expect(Number.isInteger(b.price / (b.revenue - b.fixedCosts)), b.id).toBe(true);
+      expect(Number.isInteger(b.price / utileDi(b)), b.id).toBe(true);
+    }
+  });
+
+  it('ogni cliente lascia un margine e il punto di pareggio è un numero intero di clienti, sotto i clienti attuali', () => {
+    for (const b of C.businesses) {
+      const margine = b.servicePrice - b.variableCost;
+      expect(margine, b.id).toBeGreaterThan(0);
+      const pareggio = b.fixedCosts / margine;
+      expect(Number.isInteger(pareggio), b.id).toBe(true);
+      expect(pareggio, b.id).toBeLessThan(b.customers);
     }
   });
 });
@@ -82,9 +98,11 @@ describe('domande', () => {
       expect(domande.length, b.id).toBeGreaterThanOrEqual(3);
       domande.forEach(controllaDomanda);
       const utile = domande.find((q) => q.id.startsWith('acq-utile'))!;
-      expect(utile.options[utile.correct]).toContain(String(b.revenue - b.fixedCosts).slice(-3));
+      expect(utile.options[utile.correct]).toBe(euro(utileDi(b)));
       const rientro = domande.find((q) => q.id.startsWith('acq-rientro'))!;
-      expect(rientro.options[rientro.correct]).toBe(`${b.price / (b.revenue - b.fixedCosts)} giri`);
+      expect(rientro.options[rientro.correct]).toBe(`${b.price / utileDi(b)} giri`);
+      const incasso = domande.find((q) => q.id.startsWith('acq-incasso'))!;
+      expect(incasso.options[incasso.correct]).toBe(euro(b.customers * b.servicePrice));
     }
   });
 });
@@ -126,7 +144,14 @@ describe('regole di default', () => {
         purchaseDiscountPct: 10,
         level: 1,
       });
-      expect(Object.values(r.features).every((v) => v === false)).toBe(true);
+      const { progressiveTax, ...futuri } = r.features;
+      expect(progressiveTax).toBe(true);
+      expect(Object.values(futuri).every((v) => v === false)).toBe(true);
+      // Scaglioni in ordine crescente, l'ultimo senza limite, fino al 43%.
+      const soglie = r.taxBrackets.map((b) => b.upTo);
+      expect(soglie[soglie.length - 1]).toBeNull();
+      expect(soglie.slice(0, -1)).toEqual([...soglie.slice(0, -1)].sort((a, b) => (a ?? 0) - (b ?? 0)));
+      expect(r.taxBrackets.map((b) => b.ratePct)).toEqual([23, 33, 43]);
     }
     expect(squadre.decisionSeconds).toBe(45);
     expect(individuale.decisionSeconds).toBe(30);

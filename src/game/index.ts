@@ -10,10 +10,10 @@ export {
   activeEvent,
   undecidedSeats,
   elapsedAt,
-  effectiveRevenue,
-  effectiveFixedCosts,
+  businessFigures,
+  breakEvenCustomers,
+  taxesOn,
   effectiveReceipt,
-  effectiveTaxPct,
   effectiveLoanPct,
   discountedPrice,
 } from './engine';

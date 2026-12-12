@@ -6,8 +6,10 @@
 export type Mode = 'squadre' | 'individuale';
 export type Level = 1 | 2 | 3 | 4;
 
-/** Interruttori dei livelli futuri. Nel livello 1 sono tutti spenti. */
+/** Interruttori delle regole facoltative e dei livelli futuri. */
 export interface FeatureFlags {
+  /** Tasse a scaglioni (rules.taxBrackets). Spento: aliquota unica (rules.taxRatePct). */
+  progressiveTax: boolean;
   // Livello 2
   ownerPricing: boolean;
   employees: boolean;
@@ -34,7 +36,10 @@ export interface Rules {
   diceCount: 1 | 2;
   startingCash: number;
   salary: number;
+  /** Aliquota unica, usata solo se le tasse progressive sono spente. */
   taxRatePct: number;
+  /** Scaglioni delle tasse progressive, in ordine crescente. L'ultimo ha upTo = null. */
+  taxBrackets: TaxBracket[];
   loanRatePct: number;
   /** Taglio dei prestiti (1.000 €). */
   loanStep: number;
@@ -48,6 +53,13 @@ export interface Rules {
   supplierPrize: number;
   pointsPerCorrect: number;
   features: FeatureFlags;
+}
+
+/** Uno scaglione: la parte di utile fino a "upTo" paga "ratePct". */
+export interface TaxBracket {
+  /** Limite superiore dello scaglione (null = senza limite). */
+  upTo: number | null;
+  ratePct: number;
 }
 
 // ───────────────────────── Contenuti (dati, non logica) ─────────────────────────
@@ -66,10 +78,15 @@ export interface Business {
   name: string;
   /** Etichette usate dagli eventi di mercato (es. "bar", "ristorazione"). */
   tags: string[];
+  /** Prezzo d'acquisto dell'attività. */
   price: number;
-  /** Incasso per giro. */
-  revenue: number;
-  /** Costi fissi per giro. */
+  /** Clienti serviti in un giro. */
+  customers: number;
+  /** Prezzo medio pagato da un cliente. Incasso per giro = clienti × prezzo. */
+  servicePrice: number;
+  /** Costo variabile per cliente (materiali, prodotti). */
+  variableCost: number;
+  /** Costi fissi per giro (affitto, bollette, stipendi). */
   fixedCosts: number;
   /** Scontrino pagato da chi capita sull'attività di un altro. */
   receipt: number;
@@ -102,7 +119,9 @@ export interface Card {
 
 export type EventEffect =
   | { kind: 'costiFissi'; pct: number; tag?: string }
-  | { kind: 'incassi'; pct: number; tag?: string }
+  | { kind: 'costiVariabili'; pct: number; tag?: string }
+  /** Più o meno clienti: cambiano insieme incasso e costi variabili. */
+  | { kind: 'clienti'; pct: number; tag?: string }
   | { kind: 'scontrini'; pct: number; tag?: string }
   | { kind: 'tasse'; points: number }
   | { kind: 'interessi'; points: number };
@@ -216,19 +235,48 @@ export type Pending =
     }
   | { kind: 'banca'; stage: 'scelta' | 'fatto' };
 
-export interface ViaLine {
-  businessId: string;
+/** I numeri di un'attività in un giro, con gli eventi di mercato già applicati. */
+export interface BusinessFigures {
+  customers: number;
+  servicePrice: number;
+  /** Costo variabile per cliente (valore di listino). */
+  variableCost: number;
+  /** clienti × prezzo. */
   revenue: number;
+  /** Costi variabili totali del giro. */
+  variableCosts: number;
   fixedCosts: number;
+  /** Incasso - costi variabili - costi fissi. Negativo = perdita. */
   profit: number;
 }
 
-/** Il conto del passaggio dal Via, voce per voce: è il momento didattico principale. */
+export interface ViaLine extends BusinessFigures {
+  businessId: string;
+}
+
+/** Tasse pagate su uno scaglione: "ratePct" della parte di utile tra "from" e "to". */
+export interface TaxLine {
+  from: number;
+  to: number | null;
+  ratePct: number;
+  /** Parte di utile che cade in questo scaglione. */
+  base: number;
+  tax: number;
+}
+
+/** Il conto economico del passaggio dal Via, voce per voce: è il momento didattico principale. */
 export interface ViaBreakdown {
   salary: number;
   lines: ViaLine[];
+  totalRevenue: number;
+  totalVariableCosts: number;
+  totalFixedCosts: number;
+  /** Somma degli utili e delle perdite di tutte le attività. */
   totalProfit: number;
-  taxRatePct: number;
+  /** Utile su cui si pagano le tasse: zero se il totale è una perdita. */
+  taxableProfit: number;
+  /** Uno per ogni scaglione toccato (uno solo con l'aliquota unica). */
+  taxLines: TaxLine[];
   taxes: number;
   debt: number;
   loanRatePct: number;

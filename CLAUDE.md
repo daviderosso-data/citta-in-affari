@@ -41,6 +41,7 @@ docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 
 ## Motore in breve
 
+- Modello di un'attività: `customers`, `servicePrice`, `variableCost`, `fixedCosts`. `businessFigures(state, content, b)` restituisce i numeri del giro con l'evento applicato; `breakEvenCustomers` il punto di pareggio; `taxesOn` le tasse a scaglioni (`rules.taxBrackets`, interruttore `features.progressiveTax`).
 - Fasi del turno: `lancio` → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `riepilogo` → prossimo turno/round, oppure `finita`.
 - `reduce(state, action, content)` restituisce un nuovo stato; un'azione non valida restituisce lo stesso oggetto.
 - "Annulla ultima mossa" = tornare allo stato precedente (lo stato è JSON puro). La pila delle mosse è in `src/game/history.ts` (ultime 12 mosse "significative"); dopo l'annullamento l'orologio riparte da adesso.
@@ -81,7 +82,10 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Stile:** sfondo chiaro "piazza", inchiostro blu scuro, giallo segnaletica per l'azione principale e per chi è di turno; tenda a righe sulle attività (grigia se libera, colore del proprietario se venduta); conto del Via stampato come uno scontrino. Un solo carattere: Atkinson Hyperlegible.
 - **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore.
 - **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
-- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v1`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v2`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Conto del Via** (`ContoVia.tsx`): copre il tabellone ma lascia visibile la colonna laterale; nessun timer, nessun avanzamento automatico.
+- **Grafici:** due serie al massimo, nome scritto a fine linea, colori verificati per i daltonici (`src/ui/GraficoPareggio.tsx`). Niente hover: i valori si leggono toccando il grafico.
+- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v2`).
 - **Mai mostrare la risposta prima del tempo:** nei testi che accompagnano una domanda non compare nessun numero calcolato (per esempio il prezzo scontato).
 
 ## Decisioni prese
@@ -91,6 +95,10 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - Per comprare servono i contanti per il prezzo pieno. I prestiti obbligatori possono superare il tetto dei 5.000 €.
 - Le altre scelte sulle regole ambigue sono in `docs/REGOLE.md`, sezione finale.
 
+## Revisione delle regole (dicembre 2026)
+
+Dopo la tappa b il docente ha chiesto asta, quiz a raffica, investimenti, prezzi, tasse progressive e un nuovo tabellone. Il piano (tappe b2-b5), le interpretazioni scelte e il rischio sulla durata sono in `docs/ROADMAP.md`, prima sezione. **Finché una sotto-tappa non è fatta, `docs/REGOLE.md` e il codice descrivono ancora le regole vecchie.** Ogni novità ha un interruttore in `rules.features`.
+
 ## Fuori dall'MVP
 
 Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor grafico dei contenuti, suoni, commenti generati da AI, app native. Vedi `docs/ROADMAP.md`.
@@ -99,8 +107,12 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 
 - [x] a) motore di gioco puro con test
 - [x] b) modalità Squadre su schermo singolo
+- [x] b2) nuovo modello economico (clienti, prezzo, costi variabili), conto del Via completo, tasse progressive, punto di pareggio
+- [ ] b3) nuovo tabellone (imprevisti negli angoli, 16 attività, niente banche e domande bonus), imprevisto e fornitore a quiz, banca sempre disponibile, tempo massimo del turno
+- [ ] b4) asta per comprare e quiz a raffica sul prezzo
+- [ ] b5) investimenti e prezzi scelti dal proprietario
 - [ ] c) database, login admin, creazione partita, sala d'attesa
 - [ ] d) modalità Individuale multi-dispositivo
 - [ ] e) risultati, commento finale, classifiche
-- [ ] f) animazioni 3D
+- [ ] f) grafica: illustrazioni create con Gemini, poi animazioni 3D
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)
