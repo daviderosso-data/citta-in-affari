@@ -4,4 +4,21 @@
 //
 // Le illustrazioni sono state create con Gemini e ritagliate con scripts/ritaglia-icone.py.
 
-export const ILLUSTRAZIONI: ReadonlySet<string> = new Set<string>([]);
+export const ILLUSTRAZIONI: ReadonlySet<string> = new Set<string>([
+  'edicola',
+  'lavanderia',
+  'food-truck',
+  'panetteria',
+  'gelateria',
+  'barbiere',
+  'pasticceria',
+  'centro-unghie',
+  'bar',
+  'telefonia',
+  'cocktail-bar',
+  'profumeria',
+  'salone',
+  'pizzeria',
+  'centro-estetico',
+  'palestra',
+]);

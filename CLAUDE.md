@@ -168,5 +168,5 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] c) database, login admin, creazione partita, sala d'attesa
 - [x] d) modalità Individuale multi-dispositivo
 - [x] e) risultati, commento finale, classifiche
-- [ ] f) grafica: 3D fatto (dadi, podio con la città, grafica semplificata); illustrazioni delle attività create con Gemini, da scaricare e ritagliare
+- [x] f) grafica: dadi e podio in 3D, grafica semplificata, illustrazioni delle 16 attività create con Gemini
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)
