@@ -13,7 +13,8 @@ const MOTIVO = {
   admin: 'Terminata dal docente',
 };
 
-export function Finale({ partita }: { partita: PartitaLocale }) {
+/** "individuale": tante pedine, quindi niente grafico (sarebbe illeggibile) e parole da giocatori. */
+export function Finale({ partita, individuale = false }: { partita: PartitaLocale; individuale?: boolean }) {
   const { state, content } = partita;
   const classifica = ranking(state, content);
   const podio = classifica.slice(0, 3);
@@ -29,7 +30,7 @@ export function Finale({ partita }: { partita: PartitaLocale }) {
   }));
 
   return (
-    <div className="finale">
+    <div className={individuale ? 'finale finale-individuale' : 'finale'}>
       <header className="finale-testa">
         <h1>Classifica finale</h1>
         <p>
@@ -57,7 +58,7 @@ export function Finale({ partita }: { partita: PartitaLocale }) {
           <thead>
             <tr>
               <th>Pos.</th>
-              <th className="sinistra">Squadra</th>
+              <th className="sinistra">{individuale ? 'Giocatore' : 'Squadra'}</th>
               <th>Patrimonio netto</th>
               <th>Punti patrimonio</th>
               <th>Risposte corrette</th>
@@ -95,10 +96,12 @@ export function Finale({ partita }: { partita: PartitaLocale }) {
         </p>
       </section>
 
-      <section className="finale-grafico">
-        <h2>Patrimonio netto giro per giro</h2>
-        <GraficoPatrimonio serie={serie} />
-      </section>
+      {!individuale && (
+        <section className="finale-grafico">
+          <h2>Patrimonio netto giro per giro</h2>
+          <GraficoPatrimonio serie={serie} />
+        </section>
+      )}
 
       <footer className="finale-azioni">
         {state.endReason === 'admin' && partita.puoAnnullare && (
@@ -107,7 +110,7 @@ export function Finale({ partita }: { partita: PartitaLocale }) {
           </button>
         )}
         <button type="button" className="pulsante primario" onClick={partita.abbandona}>
-          Nuova partita
+          {individuale ? 'Torna all\'area docente' : 'Nuova partita'}
         </button>
       </footer>
     </div>

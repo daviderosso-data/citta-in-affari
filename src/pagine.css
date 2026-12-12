@@ -422,3 +422,415 @@ input[type='text'].codice-grande::placeholder {
     margin: 0 8px 8px 0;
   }
 }
+
+/* ───────────── Il telefono durante la partita individuale (tappa d) ───────────── */
+
+/* Contanti e patrimonio restano sempre in alto, anche scorrendo. */
+.cruscotto {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 10px 16px 12px;
+  background: var(--inchiostro);
+  color: #ffffff;
+}
+
+.cruscotto-chi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.cruscotto-chi strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cruscotto-tempo {
+  flex: none;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.cruscotto .etichetta {
+  color: #c9d3e6;
+  font-size: 13px;
+}
+
+.cruscotto-soldi {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+  margin: 8px auto 0;
+}
+
+.cruscotto-soldi div {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--inchiostro);
+}
+
+.cruscotto-soldi dt {
+  font-size: 13px;
+  color: var(--tenue);
+}
+
+.cruscotto-soldi dd {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pagina.gioco {
+  padding: 0;
+}
+
+.pagina.gioco .colonna {
+  padding: 14px 16px 28px;
+}
+
+.pulsante.gigante {
+  min-height: 120px;
+  font-size: 30px;
+}
+
+.strumenti {
+  display: flex;
+  gap: 10px;
+}
+
+.strumenti .pulsante {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+/* Conto alla rovescia: numero, parola e barra. Negli ultimi secondi cambia anche il motivo della barra. */
+.conto {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: 8px;
+  margin: 4px 0 2px;
+  width: 100%;
+}
+
+.conto strong {
+  font-size: 34px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.conto span {
+  font-size: 16px;
+  color: var(--tenue);
+}
+
+.conto-barra {
+  grid-column: 1 / 3;
+  height: 10px;
+  margin-top: 6px;
+  border: 2px solid var(--inchiostro);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.conto-barra > div {
+  height: 100%;
+  background: var(--inchiostro);
+  transition: width 0.25s linear;
+}
+
+.conto-urgente strong,
+.conto-urgente span {
+  color: var(--negativo);
+  font-weight: 700;
+}
+
+.conto-urgente .conto-barra > div {
+  background: repeating-linear-gradient(135deg, var(--negativo) 0 8px, #ffffff 8px 12px);
+}
+
+.domanda-testo {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.risposte {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pulsante.risposta {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 68px;
+  padding: 8px 14px;
+  font-size: 20px;
+  text-align: left;
+}
+
+.risposta-lettera {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--inchiostro);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.esito-risposta {
+  padding: 12px 14px;
+  border: 3px solid var(--positivo);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.esito-risposta.sbagliata {
+  border-color: var(--negativo);
+  border-style: dashed;
+}
+
+.esito-risposta strong {
+  display: block;
+  font-size: 20px;
+}
+
+.esito-risposta p {
+  margin-top: 6px;
+}
+
+.movimenti {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.movimenti li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--piazza);
+}
+
+.movimenti strong {
+  display: block;
+  line-height: 1.25;
+}
+
+.movimenti .nota {
+  display: block;
+}
+
+.movimenti .importo {
+  flex: none;
+  font-size: 20px;
+}
+
+.dado-riga {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.arrivo {
+  font-size: 20px;
+  text-align: center;
+}
+
+.prezzo-grande {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.posto-finale {
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.posto-finale small {
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
+/* Lo scontrino: voci a sinistra, importi a destra, totale in fondo. */
+.scontrino {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 2px dashed var(--inchiostro);
+  border-radius: 6px;
+  background: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.scontrino-riga,
+.scontrino-dettaglio {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.scontrino-dettaglio {
+  padding-left: 10px;
+  font-size: 15px;
+  color: var(--tenue);
+}
+
+.scontrino-blocco {
+  padding: 6px 0;
+  border-top: 1px dashed var(--linea);
+  border-bottom: 1px dashed var(--linea);
+}
+
+.scontrino-totale {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 3px solid var(--inchiostro);
+  font-size: 22px;
+}
+
+.pulsante.lotto {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 16px;
+  text-align: left;
+}
+
+.pulsante.lotto span {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
+.raffica-conto {
+  display: flex;
+  gap: 8px;
+}
+
+.raffica-conto div {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--piazza);
+}
+
+.raffica-conto dt {
+  font-size: 14px;
+  color: var(--tenue);
+}
+
+.raffica-conto dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.raffica-conto small {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.guida-passo {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  color: var(--tenue);
+}
+
+.effetti {
+  font-weight: 700;
+}
+
+.previsione {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.previsione th,
+.previsione td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--linea);
+  text-align: right;
+  font-size: 16px;
+}
+
+.previsione th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+
+.previsione thead th {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
+.previsione tbody tr:last-child th,
+.previsione tbody tr:last-child td {
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+/* Il selettore [−] valore [+] sul telefono: più stretto che sulla lavagna. */
+.pagina .passo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pagina .passo-valore {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagina .passo-valore small {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
+.pagina .pulsante.tondo {
+  flex: none;
+  width: 64px;
+  min-height: 64px;
+  font-size: 34px;
+}

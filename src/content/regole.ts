@@ -201,3 +201,20 @@ export const TEMPI_UI = {
   /** Quiz a raffica: pausa prima che i pulsanti della domanda successiva si attivino (evita il doppio tocco). */
   raffica: 350,
 };
+
+/**
+ * Tempi della regia in Individuale (millisecondi): quando lo schermo del docente va avanti
+ * da solo. Vedi src/game/regia.ts.
+ */
+export const TEMPI_REGIA = {
+  dado: TEMPI_UI.dado,
+  passoPedina: TEMPI_UI.passoPedina,
+  /** Chi passa dal Via legge il suo conto sul telefono: al massimo questo tempo, poi si prosegue. */
+  via: 25_000,
+  /** Riepilogo di fine round: si prosegue quando tutti hanno toccato "Avanti", o dopo questo tempo. */
+  riepilogo: 12_000,
+  /** Pausa minima tra un passo e l'altro, per vedere che cosa è successo. */
+  respiro: 1_500,
+  /** Una pedina che non dà segni di vita per questi round non viene più aspettata (finché non torna). */
+  roundDiAssenza: 2,
+};

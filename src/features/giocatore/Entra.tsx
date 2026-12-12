@@ -1,7 +1,7 @@
 // Il telefono dello studente: entra con il codice, sceglie il nome, aspetta l'inizio.
 // Una decisione per schermata. Si vedono solo i nickname.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { vai } from '../../lib/percorso';
 import {
   dimenticaPartita,
@@ -13,8 +13,8 @@ import {
   trovaPartita,
   type PartitaTrovata,
 } from '../../net/giocatore';
-import { usePubblico } from '../../net/pubblico';
-import { nomePedina, type Identita, type PedinaPubblica, type PubblicoAttesa } from '../../net/tipi';
+import { usePubblico, useVista, type Vista } from '../../net/pubblico';
+import { nomePedina, type Identita, type PedinaPubblica, type Pubblico, type PubblicoGioco } from '../../net/tipi';
 import { Forma } from '../../ui/identita';
 import { CampoCodice } from '../home/Home';
 
@@ -33,8 +33,8 @@ interface Dati {
   cognome?: string;
 }
 
-/** Quello che il database pubblica a partita avviata (i dettagli arrivano con la tappa d). */
-type Pubblico = PubblicoAttesa | { fase: 'in_corso' | 'finita'; modo: 'squadre' | 'individuale' };
+// Le schermate di gioco (con il motore e i contenuti) si caricano solo quando la partita parte.
+const Gioco = lazy(() => import('./Gioco').then((m) => ({ default: m.Gioco })));
 
 export function Entra({ codice }: { codice: string | undefined }) {
   if (!codice) return <SenzaCodice />;
@@ -329,7 +329,8 @@ function ScegliSquadra({
 }
 
 function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori: (messaggio: string) => void }) {
-  const pubblico = usePubblico<Pubblico>(io.game_id);
+  const vista = useVista<Pubblico>(io.game_id);
+  const pubblico = vista ? vista.stato : vista;
   const [conferma, setConferma] = useState(false);
 
   const inAttesa = pubblico && pubblico.fase === 'attesa' ? pubblico : null;
@@ -354,6 +355,14 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
       </Cornice>
     );
 
+  // Partita individuale in corso (o finita): il telefono diventa il posto dove si gioca.
+  if (vista && vista.stato.fase === 'gioco')
+    return (
+      <Suspense fallback={<Cornice codice={codice}><p className="attesa-testo">Un attimo…</p></Cornice>}>
+        <Gioco codice={codice} io={io} vista={vista as Vista<PubblicoGioco>} />
+      </Suspense>
+    );
+
   if (!inAttesa)
     return (
       <Cornice codice={codice}>
@@ -361,8 +370,10 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
           <h2>{pubblico!.fase === 'finita' ? 'Partita finita' : 'La partita è iniziata!'}</h2>
           {pubblico!.modo === 'squadre' ? (
             <p>Si gioca sulla lavagna: metti via il telefono e segui la tua squadra.</p>
+          ) : pubblico!.fase === 'finita' ? (
+            <p>La classifica è sulla lavagna.</p>
           ) : (
-            <p>Tieni aperta questa pagina.</p>
+            <p>Tieni aperta questa pagina: tra un attimo si comincia.</p>
           )}
         </section>
       </Cornice>

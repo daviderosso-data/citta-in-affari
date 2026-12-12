@@ -1,7 +1,7 @@
 // La sala d'attesa sulla lavagna: codice e QR per entrare, pedine e nickname di chi è entrato.
 // Si vedono solo i nickname. Toccando un nickname il docente può rinominare, spostare, togliere.
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { vai } from '../../lib/percorso';
 import {
   aggiornaStudente,
@@ -18,11 +18,14 @@ import {
   type MembroDocente,
 } from '../../net/docente';
 import { usePubblico } from '../../net/pubblico';
-import type { MembroPubblico, PartitaDb, PedinaPubblica, PubblicoAttesa, Studente } from '../../net/tipi';
+import type { MembroPubblico, PartitaDb, PedinaPubblica, Pubblico, Studente } from '../../net/tipi';
 import { CodiceQR } from '../../ui/CodiceQR';
 import { Forma } from '../../ui/identita';
 import { Palco, schermoIntero } from '../../ui/Palco';
 import type { AvviaSquadre } from './AreaDocente';
+
+// Lo schermo di gioco (con il motore e i contenuti) si carica solo quando serve.
+const SchermoHost = lazy(() => import('../individuale/SchermoHost').then((m) => ({ default: m.SchermoHost })));
 
 type Dialogo =
   | { tipo: 'membro'; membro: MembroPubblico; pedina: PedinaPubblica }
@@ -32,7 +35,7 @@ type Dialogo =
 
 export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre: AvviaSquadre }) {
   const [partita, setPartita] = useState<PartitaDb | null | undefined>(undefined);
-  const pubblico = usePubblico<PubblicoAttesa | { fase: 'in_corso' | 'finita' }>(id, true);
+  const pubblico = usePubblico<Pubblico>(id, true);
   const [membri, setMembri] = useState<MembroDocente[]>([]);
   const [studenti, setStudenti] = useState<Studente[]>([]);
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
@@ -80,6 +83,14 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
       </Palco>
     );
 
+  // Una partita individuale avviata si conduce da qui: questo schermo diventa quello di gioco.
+  if (partita && pubblico && pubblico.fase !== 'attesa' && partita.mode === 'individuale')
+    return (
+      <Suspense fallback={null}>
+        <SchermoHost partita={partita} />
+      </Suspense>
+    );
+
   if (partita === null || pubblico === null || pubblico.fase !== 'attesa')
     return (
       <Palco>
@@ -102,10 +113,12 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
   const nomeDi = (p: PedinaPubblica) => p.nome || `Squadra ${p.posizione + 1}`;
   const fuori = studenti.filter((s) => !membri.some((m) => m.student_id === s.id));
 
+  const conGiocatori = pedine.filter((p) => p.membri.length > 0).length;
   const inizia = () =>
     prova(async () => {
-      if (!squadre) return;
       await cambiaStato(partita.id, 'in_corso');
+      // Individuale: al cambio di stato questa pagina diventa lo schermo di gioco.
+      if (!squadre) return;
       onAvviaSquadre(
         pedine.map((p) => ({ id: p.id, name: nomeDi(p), members: p.membri.map((m) => m.nickname).join(', ') })),
         partita.rules,
@@ -191,8 +204,13 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
               Inizia la partita
             </button>
           ) : (
-            <button type="button" className="pulsante primario enorme" disabled>
-              Inizia (dalla tappa d)
+            <button
+              type="button"
+              className="pulsante primario enorme"
+              disabled={occupato || conGiocatori < 2}
+              onClick={() => void inizia()}
+            >
+              {conGiocatori < 2 ? 'Servono 2 giocatori' : 'Inizia la partita'}
             </button>
           )}
         </footer>

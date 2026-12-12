@@ -2596,3 +2596,248 @@ td.totale {
   font-size: 17px;
   margin-bottom: 6px;
 }
+
+/* ───────────── Partita individuale sulla LIM (tappa d) ───────────── */
+
+/* Il pannello al centro del tabellone: che cosa sta facendo ogni pedina. */
+.regia {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.regia-lotti {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  list-style: none;
+}
+
+.regia-lotti li {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+  border: 3px solid var(--inchiostro);
+  border-radius: 12px;
+  background: var(--segnale);
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.regia-lotti strong {
+  font-size: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.regia-lotti li > span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.regia-lotti .etichetta {
+  color: var(--inchiostro);
+}
+
+.regia-pedine {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 10px;
+  list-style: none;
+}
+
+.regia-poche {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.regia-pedina {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 6px 14px;
+  border: 2px solid var(--linea);
+  border-radius: 12px;
+  background: var(--piazza);
+  overflow: hidden;
+}
+
+/* Chi è atteso ha il bordo pieno e i puntini; chi ha finito la spunta: mai solo il colore. */
+.regia-attesa {
+  border: 3px solid var(--inchiostro);
+  background: var(--carta);
+}
+
+.regia-chi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.regia-chi strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 23px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.regia-spunta,
+.regia-puntini {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.regia-spunta {
+  background: var(--positivo);
+  color: #ffffff;
+}
+
+.regia-puntini {
+  border: 2px solid var(--inchiostro);
+}
+
+.regia-cosa {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 19px;
+  line-height: 1.2;
+  color: var(--tenue);
+}
+
+.regia-cosa > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.regia-attesa .regia-cosa {
+  color: var(--inchiostro);
+  font-weight: 700;
+}
+
+.regia-cosa .importo {
+  flex: none;
+  font-size: 22px;
+}
+
+/* Colonna laterale: l'evento in poche righe e la classifica in diretta. */
+.evento-breve {
+  min-height: 0;
+  font-size: 16px;
+}
+
+.evento-breve strong {
+  font-size: 20px;
+}
+
+.evento-breve p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.viva {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.viva li {
+  flex: 1;
+  min-height: 0;
+  max-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--carta);
+  border: 2px solid var(--linea);
+  border-radius: 12px;
+}
+
+.viva-posto {
+  flex: none;
+  width: 34px;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.viva-nome {
+  flex: 1;
+  min-width: 0;
+  font-size: 21px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viva-cifra {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 21px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.viva-cifra .etichetta {
+  font-size: 14px;
+}
+
+.viva-cifra small {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.viva-stretta {
+  gap: 4px;
+}
+
+.viva-stretta .viva-nome,
+.viva-stretta .viva-cifra {
+  font-size: 19px;
+}
+
+.viva-stretta .viva-cifra .etichetta {
+  display: none;
+}
+
+/* Classifica finale con tante pedine: podio a sinistra, tabella a tutta altezza a destra. */
+.finale-individuale .finale-tabella {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  align-self: start;
+}
+
+.finale-individuale .podio {
+  grid-row: 2 / 4;
+}

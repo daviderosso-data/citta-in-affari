@@ -1,6 +1,6 @@
 // Le forme dei dati che arrivano dal database (vedi docs/DATABASE.md).
 
-import type { Mode, Rules } from '../game';
+import type { GameState, Mode, Regia, Rules, SeatId } from '../game';
 
 export interface Classe {
   id: string;
@@ -58,6 +58,38 @@ export interface PubblicoAttesa {
   fase: 'attesa';
   modo: Mode;
   pedine: PedinaPubblica[];
+}
+
+/** Quello che il database scrive da solo quando la partita cambia stato (prima che pubblichi l'host). */
+export interface PubblicoCambio {
+  fase: 'in_corso' | 'finita';
+  modo: Mode;
+}
+
+/**
+ * Quello che l'host pubblica durante una partita individuale (e alla fine).
+ * "stato" è la vista pubblica dello stato di gioco: vedi src/game/public.ts.
+ */
+export interface PubblicoGioco {
+  fase: 'gioco';
+  modo: 'individuale';
+  stato: GameState;
+  /** Tempo di gioco (ms) al momento della pubblicazione: serve ai conti alla rovescia. */
+  trascorso: number;
+  /** Chi ha già detto "sono pronto" in questo passo. */
+  pronti: SeatId[];
+  /** Le pedine che la partita sta aspettando (chi sparisce per un po' non viene più aspettato). */
+  attesi: SeatId[];
+}
+
+export type Pubblico = PubblicoAttesa | PubblicoCambio | PubblicoGioco;
+
+/** Quello che l'host salva in game_state (lo legge solo il docente). */
+export interface SalvataggioHost {
+  v: 1;
+  regia: Regia;
+  /** L'ultima mossa dei giocatori già applicata (id in game_actions). */
+  ultimaAzione: number;
 }
 
 /** Chi sono in questa partita (lo restituisce il database quando entro). */

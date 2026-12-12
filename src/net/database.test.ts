@@ -255,13 +255,135 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
     await docente.from('classes').delete().eq('id', altraClasse.data!.id);
   });
 
+  // ───────────── Tappa d: partita individuale su più dispositivi ─────────────
+
+  async function individualeAvviata() {
+    const g = await partita('individuale', 3);
+    const tLeo = token();
+    const tSara = token();
+    const leo = (await entra(g.code, 'Leo', tLeo)).data as { seat_id: string };
+    const sara = (await entra(g.code, 'Sara', tSara)).data as { seat_id: string };
+    return { g, tLeo, tSara, leo, sara };
+  }
+  const avvia = (id: string) => docente.from('games').update({ status: 'in_corso', started_at: new Date().toISOString() }).eq('id', id);
+  const invia = (codice: string, t: string, azione: unknown) => anon.rpc('invia_azione', { p_codice: codice, p_token: t, p_azione: azione });
+
+  it('le mosse dei giocatori arrivano all\'host con la pedina ricavata dal token, non da quello che scrivono', async () => {
+    const { g, tLeo, leo, sara } = await individualeAvviata();
+    // Prima dell'inizio non si gioca.
+    expect((await invia(g.code, tLeo, { type: 'PRONTO' })).error?.message).toContain('partita_non_in_corso');
+    expect((await avvia(g.id)).error).toBeNull();
+
+    // Leo prova a muovere per Sara e a scegliersi l'orario: non conta.
+    const r = await invia(g.code, tLeo, { type: 'ANSWER', choice: 2, seatId: sara.seat_id, at: 1 });
+    expect(r.error).toBeNull();
+    const righe = (await docente.from('game_actions').select('id, seat_id, action').eq('game_id', g.id)).data!;
+    expect(righe).toHaveLength(1);
+    expect(righe[0].seat_id).toBe(leo.seat_id);
+    expect(righe[0].action).toEqual({ type: 'ANSWER', choice: 2 });
+    expect(r.data).toBe(righe[0].id);
+  });
+
+  it('dal telefono passano solo le mosse da giocatore: niente comandi del docente, niente dati strani', async () => {
+    const { g, tLeo } = await individualeAvviata();
+    await avvia(g.id);
+    for (const azione of [
+      { type: 'END_NOW' },
+      { type: 'ADJUST_CASH', seatId: 'x', delta: 5000 },
+      { type: 'PAUSE' },
+      { type: 'ROLL' },
+      { type: 'TIMEOUT' },
+      { type: 'NEXT' },
+      { type: 'SKIP_TURN' },
+      {},
+      'PRONTO',
+      ['PRONTO'],
+      null,
+      { type: 'ANSWER', choice: 0, zavorra: 'x'.repeat(5000) },
+    ]) {
+      expect((await invia(g.code, tLeo, azione)).error?.message, JSON.stringify(azione).slice(0, 40)).toContain('azione_non_valida');
+    }
+    // Token sbagliato, o troppo corto.
+    expect((await invia(g.code, token(), { type: 'PRONTO' })).error?.message).toContain('partita_non_in_corso');
+    expect((await invia(g.code, 'abc', { type: 'PRONTO' })).error?.message).toContain('token_non_valido');
+    expect((await docente.from('game_actions').select('id').eq('game_id', g.id)).data).toHaveLength(0);
+  });
+
+  it('un giocatore non può mandare mosse a raffica', async () => {
+    const { g, tLeo, tSara } = await individualeAvviata();
+    await avvia(g.id);
+    const esiti = [];
+    for (let i = 0; i < 14; i++) esiti.push(await invia(g.code, tLeo, { type: 'RAPID_ANSWER', choice: i % 4 }));
+    expect(esiti.filter((e) => e.error === null)).toHaveLength(12);
+    expect(esiti[13].error?.message).toContain('troppe_azioni');
+    // Il freno è per pedina: gli altri giocano normalmente.
+    expect((await invia(g.code, tSara, { type: 'PRONTO' })).error).toBeNull();
+  });
+
+  it('mosse e stato completo li vede solo il docente della partita', async () => {
+    const { g, tLeo } = await individualeAvviata();
+    await avvia(g.id);
+    await invia(g.code, tLeo, { type: 'PRONTO' });
+    const stato = { v: 1, segreto: 'risposta giusta: B' };
+    expect((await docente.from('game_state').upsert({ game_id: g.id, state: stato, host_id: 'scheda-1' })).error).toBeNull();
+
+    for (const estraneo of [anon, altro]) {
+      expect((await estraneo.from('game_state').select('*').eq('game_id', g.id)).data ?? []).toHaveLength(0);
+      expect((await estraneo.from('game_actions').select('*').eq('game_id', g.id)).data ?? []).toHaveLength(0);
+      expect((await estraneo.from('game_state').upsert({ game_id: g.id, state: { v: 1 }, host_id: 'x' })).error).not.toBeNull();
+      const tolte = await estraneo.from('game_actions').delete().eq('game_id', g.id).select('id');
+      expect(tolte.data ?? []).toHaveLength(0);
+    }
+    // Nemmeno il docente scrive mosse a mano: passano solo dalla funzione.
+    const pedina = (await docente.from('game_seats').select('id').eq('game_id', g.id).limit(1)).data![0].id;
+    expect((await docente.from('game_actions').insert({ game_id: g.id, seat_id: pedina, action: { type: 'PRONTO' } })).error).not.toBeNull();
+    expect((await docente.from('game_state').select('state').eq('game_id', g.id).single()).data!.state).toEqual(stato);
+    expect((await docente.from('game_actions').select('id').eq('game_id', g.id)).data).toHaveLength(1);
+
+    // Se la partita passa a un'altra scheda, la prima non salva più.
+    const vecchia = await docente.from('game_state').update({ state: { v: 2 } }).eq('game_id', g.id).eq('host_id', 'scheda-2').select('game_id');
+    expect(vecchia.data).toHaveLength(0);
+  });
+
+  it('la vista pubblica ha un numero di versione e la può scrivere solo il docente', async () => {
+    const { g, tLeo } = await individualeAvviata();
+    await avvia(g.id);
+    const prima = (await anon.rpc('vista_pubblica', { p_game: g.id, p_dopo: null })).data as { v: number; stato: unknown; eta: number };
+    expect(prima.stato).toEqual({ fase: 'in_corso', modo: 'individuale' });
+    expect(prima.eta).toBeGreaterThanOrEqual(0);
+    // Niente di nuovo: torna solo la versione.
+    expect((await anon.rpc('vista_pubblica', { p_game: g.id, p_dopo: prima.v })).data).toEqual({ v: prima.v });
+
+    for (const estraneo of [anon, altro]) {
+      await estraneo.from('game_public').update({ state: { fase: 'gioco', truccata: true } }).eq('game_id', g.id);
+    }
+    expect((await anon.rpc('vista_pubblica', { p_game: g.id, p_dopo: prima.v })).data).toEqual({ v: prima.v });
+
+    const gioco = { fase: 'gioco', modo: 'individuale', pronti: [] };
+    expect((await docente.from('game_public').update({ state: gioco }).eq('game_id', g.id)).error).toBeNull();
+    const dopo = (await anon.rpc('vista_pubblica', { p_game: g.id, p_dopo: prima.v })).data as { v: number; stato: unknown };
+    expect(dopo.v).toBe(prima.v + 1);
+    expect(dopo.stato).toEqual(gioco);
+    expect((await anon.rpc('vista_pubblica', { p_game: crypto.randomUUID(), p_dopo: null })).data).toBeNull();
+
+    // A partita finita non si mandano più mosse.
+    expect((await docente.from('games').update({ status: 'finita', ended_at: new Date().toISOString() }).eq('id', g.id)).error).toBeNull();
+    expect((await invia(g.code, tLeo, { type: 'PRONTO' })).error?.message).toContain('partita_non_in_corso');
+  });
+
   it('cancellare la classe cancella per sempre studenti, partite e sala d\'attesa', async () => {
     const g = await partita('squadre', 2, ['Rossi', 'Blu']);
     await entra(g.code, 'Leo', token());
+    const partite = (await docente.from('games').select('id').eq('class_id', classe)).data!.map((x) => x.id as string);
+    // Tra le partite della classe ce ne sono con stato salvato e mosse (dai test qui sopra).
+    expect((await docente.from('game_state').select('game_id').in('game_id', partite)).data!.length).toBeGreaterThan(0);
+    expect((await docente.from('game_actions').select('id').in('game_id', partite)).data!.length).toBeGreaterThan(0);
     expect((await docente.from('classes').delete().eq('id', classe).select('id')).data).toHaveLength(1);
     expect((await docente.from('students').select('id').eq('class_id', classe)).data).toHaveLength(0);
     expect((await docente.from('games').select('id').eq('class_id', classe)).data).toHaveLength(0);
     expect((await docente.from('game_members').select('id').eq('game_id', g.id)).data).toHaveLength(0);
+    expect((await docente.from('game_state').select('game_id').in('game_id', partite)).data).toHaveLength(0);
+    expect((await docente.from('game_actions').select('id').in('game_id', partite)).data).toHaveLength(0);
     expect((await anon.rpc('stato_pubblico', { p_game: g.id })).data).toBeNull();
     expect((await anon.rpc('trova_partita', { p_codice: g.code })).data).toBeNull();
   });

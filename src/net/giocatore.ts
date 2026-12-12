@@ -19,6 +19,9 @@ const MESSAGGI: Record<string, string> = {
   dati_mancanti: 'Scrivi anche nome e cognome: li vede solo il docente.',
   squadra_non_trovata: 'Questa squadra non c\'è più. Scegline un\'altra.',
   token_non_valido: 'Qualcosa non ha funzionato. Ricarica la pagina e riprova.',
+  partita_non_in_corso: 'La partita non è in corso.',
+  troppe_azioni: 'Piano! Aspetta un momento e riprova.',
+  azione_non_valida: 'Questa mossa non è valida.',
 };
 
 export function messaggioErrore(e: unknown): string {
@@ -99,4 +102,27 @@ export async function esciDallaPartita(codice: string): Promise<void> {
 
 export function dimenticaPartita(codice: string): void {
   cancella(chiaveToken(codice));
+}
+
+// ───────────────────────── Durante la partita ─────────────────────────
+
+/** Le mosse che un giocatore può mandare dal telefono (la pedina la ricava il database dal token). */
+export type MossaGiocatore =
+  | { type: 'PRONTO' }
+  | { type: 'BUY_DECISION'; buy: boolean }
+  | { type: 'ANSWER'; choice: number }
+  | { type: 'BANK'; amount: number }
+  | { type: 'SET_PRICE'; businessId: string; level: number }
+  | { type: 'INVEST'; businessId: string; investmentId: string }
+  | { type: 'INVEST_ANSWER'; choice: number }
+  | { type: 'BID'; businessId: string; amount: number }
+  | { type: 'AUCTION_PASS' }
+  | { type: 'RAPID_ANSWER'; choice: number };
+
+/** Lascia una mossa per l'host. Se il database la rifiuta, lancia un errore. */
+export async function inviaAzione(codice: string, mossa: MossaGiocatore): Promise<void> {
+  const token = tokenSalvato(codice);
+  if (!token) throw new Error('token_non_valido');
+  const { error } = await db().rpc('invia_azione', { p_codice: codicePulito(codice), p_token: token, p_azione: mossa });
+  if (error) throw error;
 }

@@ -353,3 +353,13 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 58. **Chi è già nella classe non riscrive nome e cognome:** tocca il suo nickname nell'elenco. Chi è nuovo li scrive una volta e resta nella classe per le partite successive.
 59. **Si entra solo finché la sala d'attesa è aperta.** A partita iniziata chi era dentro ritrova la sua pedina (stesso telefono), gli altri no.
 60. **La partita a squadre creata dall'area docente si gioca comunque su un solo schermo:** i telefoni servono solo per dire chi c'è in ogni squadra. I risultati per studente arrivano con la tappa e.
+61. **In Individuale il dado si tira dal telefono, ma parte per tutti insieme:** quando tutti hanno toccato "Tira il dado", oppure allo scadere del tempo del turno (45 secondi). Così il round resta simultaneo e nessuno aspetta il proprio turno.
+62. **Chi sparisce non blocca gli altri.** Una pedina che per due round di fila non tocca niente (telefono spento, studente uscito) non viene più aspettata: i suoi dadi partono con quelli degli altri e alle domande vale "tempo scaduto". Appena tocca di nuovo qualcosa torna fra i presenti. Lo stesso vale per chi è stato aggiunto dal docente senza telefono.
+63. **Il conto del Via si legge sul telefono, con un tempo massimo di 25 secondi.** Chi è passato dal Via tocca "Ho letto"; quando l'hanno fatto tutti (o dopo 25 secondi) il round prosegue. Sulla lavagna a Squadre il conto non ha timer; qui sì, perché altrimenti uno solo fermerebbe tutta la classe.
+64. **Il riepilogo di fine round dura al massimo 12 secondi,** meno se tutti toccano "Avanti".
+65. **In Individuale non c'è "Annulla l'ultima mossa".** Con tante mosse contemporanee non si saprebbe quale togliere. Al docente restano pausa, salta il round, correggi i contanti, termina.
+66. **Sulla lavagna non compare mai la risposta di nessuno:** si vede solo chi sta ancora decidendo e chi ha finito. Le domande si leggono sul telefono. A fine round ognuno vede sul suo telefono la soluzione e la spiegazione.
+67. **Domanda uguale per due giocatori** (stessa attività contesa, o lo stesso imprevisto): chi risponde per primo non vede la soluzione finché non ha risposto anche l'altro.
+68. **L'offerta in busta chiusa resta sul telefono di chi l'ha fatta** finché le buste non si aprono; poi chi ha perso vede chi ha vinto e con quale offerta.
+69. **La classifica in diretta sulla lavagna è a punti** (gli stessi della classifica finale), con il patrimonio accanto quando c'è spazio.
+70. **Una domanda d'investimento scaduta si chiude da sola** come "non risposta" (effetto dimezzato), senza aspettare la fine del round.

@@ -15,20 +15,22 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 | `npm start` | Serve `dist/` (è il comando usato da Railway) |
 | `npx supabase start` / `stop` | Accende o spegne il database locale (serve Docker; porte 55321-55329) |
 | `npx supabase db reset` | Svuota il database locale, riapplica le migrazioni e carica `supabase/seed.sql` |
-| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo database locale) |
+| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo database locale); con `gioca` in fondo giocano da soli una partita individuale |
 
 ## Struttura
 
 ```
-src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts)
+src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts).
+               public.ts = vista dello stato senza risposte; regia.ts = quando l'host muove da solo (Individuale)
 src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
 src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine)
 src/feedback/  (tappa e) commenti finali generati da regole
-src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica.
+src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica, host (stato e mosse).
                database.test.ts prova la sicurezza sul database locale (si salta se è spento)
 src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale),
-               home/, giocatore/ (telefono: ingresso e sala d'attesa),
-               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM)
+               home/, giocatore/ (telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
+               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM),
+               individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico
 src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
 scripts/       simula.ts, entra-finti.ts
@@ -67,9 +69,18 @@ Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il d
 
 Fatto con la tappa c: i giocatori non leggono nessuna tabella, nemmeno `game_public`: usano la funzione `stato_pubblico(id)`, riletta ogni 3 secondi (`src/net/pubblico.ts`), più un "campanello" Realtime (`partita:<id>`, evento `rileggi`) che non porta dati. In sala d'attesa `game_public` la scrive il database con dei trigger. Le pagine si scelgono dall'indirizzo (`src/lib/percorso.ts`): `/`, `/squadre`, `/g/CODICE`, `/docente/...`. Senza variabili `VITE_SUPABASE_*` (`src/net/config.ts`) l'app è solo la partita veloce a squadre. Una partita a squadre creata dall'area docente gira sul motore locale con gli id delle pedine del database come `seatId` e `gameId` nel salvataggio.
 
+Fatto con la tappa d (Individuale):
+
+- **Host** = `useHost` nella pagina `/docente/partita/:id` (dentro `SalaAttesa`, che resta montata e suona il campanello). Stato vero in un `ref`; legge `game_actions` (Realtime sul canale `mosse:<id>` + controllo ogni secondo), applica con `muovi`, salva `game_state` (`{ v, regia, ultimaAzione }`, con `host_id`: se un'altra scheda prende la partita questa si ferma) e pubblica `game_public`. Al ricaricamento riparte in pausa (`resumeSaved` + `ripresa`).
+- **Regia** (`src/game/regia.ts`, pura): `Regia = { gioco, passo, pronti, inizioPasso, visti, assenze }`. `muovi(regia, mossa, at, content, daGiocatore)` applica una mossa del motore oppure `PRONTO` (ho tirato / ho letto il Via / avanti); `prossima(regia, tempi)` dice la mossa automatica e a che tempo di gioco (ROLL, ARRIVE, TIMEOUT, AUCTION_END, NEXT, chiusura di una domanda d'investimento scaduta). Chi non dà segni di vita per `TEMPI_REGIA.roundDiAssenza` round non viene aspettato. Tempi in `TEMPI_REGIA` (`src/content/regole.ts`).
+- **Vista pubblica** (`publicState` in `src/game/public.ts`): stessa forma di `GameState`, ma senza `rng`, mazzi, storico risposte, `correct`/`explanation` delle domande aperte (`correct = NASCOSTA`) e offerte in busta prima dell'apertura. L'host pubblica `PubblicoGioco = { fase: 'gioco', stato, trascorso, pronti, attesi }`. Ogni volta che si aggiunge allo stato qualcosa di segreto va nascosto lì (c'è un test che gioca partite intere e cerca fughe).
+- **Telefono** (`Gioco.tsx`): riceve la vista con `useVista` (versione + età della pubblicazione, per riportare l'orologio della partita su quello del telefono), usa le stesse funzioni di calcolo del motore, manda le mosse con `inviaAzione` → funzione `invia_azione` (pedina ricavata dal token, solo mosse da giocatore, freno a 12 mosse in 3 secondi).
+- A fine partita l'host mette `games.status = 'finita'` (il trigger riscrive la vista pubblica, quindi la ripubblica subito dopo) e cancella le mosse.
+- In Individuale non c'è "Annulla"; la scheda dell'host deve restare in primo piano (i browser rallentano i timer delle schede nascoste).
+
 ## Database in sintesi (dettagli in docs/DATABASE.md)
 
-`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public`, `blocked_words`; da fare `game_state`, `game_actions` (tappa d), `seat_results`, `answers` (tappa e). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`). Le funzioni di servizio stanno nello schema `interno`, non esposto.
+`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public` (con `version`), `blocked_words`, `game_state`, `game_actions`; da fare `seat_results`, `answers` (tappa e). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `vista_pubblica`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`, `invia_azione`). Le funzioni di servizio stanno nello schema `interno`, non esposto.
 
 ## Vincoli
 
@@ -134,7 +145,7 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] b4) asta per comprare e quiz a raffica sul prezzo
 - [x] b5) investimenti e prezzi scelti dal proprietario
 - [x] c) database, login admin, creazione partita, sala d'attesa
-- [ ] d) modalità Individuale multi-dispositivo
+- [x] d) modalità Individuale multi-dispositivo
 - [ ] e) risultati, commento finale, classifiche
 - [ ] f) grafica: illustrazioni create con Gemini, poi animazioni 3D
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)

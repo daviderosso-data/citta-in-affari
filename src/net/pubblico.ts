@@ -3,7 +3,8 @@
 //
 // Come resta aggiornata:
 //   1. si rilegge ogni pochi secondi, così un messaggio perso (rete della scuola, telefono
-//      in standby) non lascia nessuno fermo;
+//      in standby) non lascia nessuno fermo. Ogni pubblicazione ha un numero di versione:
+//      se non è cambiato niente la risposta è di pochi byte;
 //   2. un "campanello" in tempo reale dice a tutti di rileggere subito. Il campanello non
 //      porta dati: anche se qualcuno lo suonasse a vuoto, il contenuto arriva solo dal database.
 
@@ -12,35 +13,77 @@ import { db } from './supabase';
 
 const RILETTURA_MS = 3000;
 
-export async function leggiPubblico<T>(gameId: string): Promise<T | null> {
-  const { data, error } = await db().rpc('stato_pubblico', { p_game: gameId });
+export interface Vista<T> {
+  /** Numero di versione: cresce a ogni pubblicazione. */
+  v: number;
+  stato: T;
+  /** Quando è stata pubblicata, sull'orologio di questo dispositivo (Date.now()). */
+  pubblicataAlle: number;
+}
+
+interface Risposta<T> {
+  v: number;
+  stato?: T;
+  eta?: number;
+}
+
+async function leggiVista<T>(gameId: string, dopo: number | null): Promise<Risposta<T> | null> {
+  const { data, error } = await db().rpc('vista_pubblica', { p_game: gameId, p_dopo: dopo });
   if (error) throw error;
-  return (data as T | null) ?? null;
+  return (data as Risposta<T> | null) ?? null;
+}
+
+/** Il canale del campanello di una partita. */
+export function nomeCanale(gameId: string): string {
+  return `partita:${gameId}`;
 }
 
 /**
- * Lo stato pubblico della partita, sempre aggiornato.
- * "undefined" = non ancora letto; "null" = la partita non esiste più.
- * Con "host" (lo schermo del docente) si ascoltano anche i cambiamenti del database e si
- * suona il campanello per i telefoni.
+ * La vista pubblica della partita, sempre aggiornata.
+ * "undefined" = non ancora letta; "null" = la partita non esiste più.
+ * Con "host" (la sala d'attesa sullo schermo del docente) si ascoltano anche i cambiamenti
+ * del database e si suona il campanello per i telefoni.
  */
-export function usePubblico<T>(gameId: string | null, host = false): T | null | undefined {
-  const [stato, setStato] = useState<{ id: string; valore: T | null } | null>(null);
+export function useVista<T>(gameId: string | null, host = false): Vista<T> | null | undefined {
+  const [letta, setLetta] = useState<{ id: string; vista: Vista<T> | null } | null>(null);
 
   useEffect(() => {
     if (!gameId) return;
     let vivo = true;
-    const rileggi = () =>
-      leggiPubblico<T>(gameId).then(
-        (valore) => {
-          if (vivo) setStato((prima) => (prima && prima.id === gameId && uguali(prima.valore, valore) ? prima : { id: gameId, valore }));
-        },
-        () => undefined, // rete assente: si riprova al prossimo giro
-      );
+    let versione: number | null = null;
+    let inCorso = false;
+    let ancora = false;
+    const rileggi = async () => {
+      // Una lettura alla volta: se nel frattempo suona il campanello, se ne fa un'altra subito dopo.
+      if (inCorso) {
+        ancora = true;
+        return;
+      }
+      inCorso = true;
+      try {
+        const r = await leggiVista<T>(gameId, versione);
+        if (!vivo) return;
+        if (r === null) {
+          versione = null;
+          setLetta({ id: gameId, vista: null });
+        } else if (r.stato !== undefined) {
+          versione = r.v;
+          setLetta({ id: gameId, vista: { v: r.v, stato: r.stato, pubblicataAlle: Date.now() - (r.eta ?? 0) } });
+        }
+      } catch {
+        // rete assente: si riprova al prossimo giro
+      } finally {
+        inCorso = false;
+        if (ancora && vivo) {
+          ancora = false;
+          void rileggi();
+        }
+      }
+    };
     void rileggi();
-    const timer = setInterval(rileggi, RILETTURA_MS);
+    const timer = setInterval(() => void rileggi(), RILETTURA_MS);
 
-    const canale = db().channel(`partita:${gameId}`);
+    const canale = db().channel(nomeCanale(gameId));
     canale.on('broadcast', { event: 'rileggi' }, () => void rileggi());
     if (host) {
       canale.on('postgres_changes', { event: '*', schema: 'public', table: 'game_public', filter: `game_id=eq.${gameId}` }, () => {
@@ -62,9 +105,11 @@ export function usePubblico<T>(gameId: string | null, host = false): T | null | 
     };
   }, [gameId, host]);
 
-  return stato && stato.id === gameId ? stato.valore : undefined;
+  return letta && letta.id === gameId ? letta.vista : undefined;
 }
 
-function uguali(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+/** Come useVista, ma restituisce solo il contenuto. */
+export function usePubblico<T>(gameId: string | null, host = false): T | null | undefined {
+  const vista = useVista<T>(gameId, host);
+  return vista ? vista.stato : vista;
 }

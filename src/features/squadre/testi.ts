@@ -64,7 +64,9 @@ export function etichettaPrezzo(pct: number): string {
   return pct === 0 ? 'listino' : `${pct > 0 ? '+' : ''}${pct}%`;
 }
 
-export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaEsito | null {
+/** "tu" = il testo si legge sul telefono di un giocatore (al singolare) e non sulla lavagna. */
+export function rigaEsito(o: Outcome, state: GameState, content: Content, tu = false): RigaEsito | null {
+  const v = (voi: string, singolare: string) => (tu ? singolare : voi);
   switch (o.type) {
     case 'via':
       return { testo: 'Conto del Via', importo: o.breakdown.net };
@@ -72,26 +74,26 @@ export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaE
       return {
         testo: 'Prestito obbligatorio dalla banca',
         importo: o.amount,
-        nota: 'I contanti non bastavano. Su questo prestito pagherete gli interessi a ogni giro.',
+        nota: `I contanti non bastavano. Su questo prestito ${v('pagherete', 'pagherai')} gli interessi a ogni giro.`,
       };
     case 'scontrino': {
       const owner = seatById(state, o.ownerId);
       return {
-        testo: `Scontrino pagato a ${owner?.name ?? 'un\'altra squadra'}`,
+        testo: `Scontrino pagato a ${owner?.name ?? v('un\'altra squadra', 'un altro giocatore')}`,
         importo: -o.amount,
         nota: businessById(content, o.businessId).name,
       };
     }
     case 'proprio':
-      return { testo: `${businessById(content, o.businessId).name} è vostra: nessuno scontrino da pagare` };
+      return { testo: `${businessById(content, o.businessId).name} è ${v('vostra', 'tua')}: nessuno scontrino da pagare` };
     case 'senzaContanti': {
       const b = businessById(content, o.businessId);
-      return { testo: `${b.name} è libera, ma costa ${euro(b.price)}`, nota: 'Non avete abbastanza contanti per comprarla.' };
+      return { testo: `${b.name} è libera, ma costa ${euro(b.price)}`, nota: `Non ${v('avete', 'hai')} abbastanza contanti per comprarla.` };
     }
     case 'acquisto': {
       const b = businessById(content, o.businessId);
       return {
-        testo: `Avete comprato: ${b.name}`,
+        testo: `${v('Avete comprato', 'Hai comprato')}: ${b.name}`,
         importo: -o.price,
         nota: o.discount > 0 ? `Sconto ottenuto: ${euro(o.discount)}` : 'Prezzo pieno, senza sconto',
       };
@@ -117,7 +119,7 @@ export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaE
         return o.supplierPct > 0
           ? {
               testo: `Sconto del fornitore: costi variabili -${o.supplierPct}%`,
-              nota: 'Vale per tutte le vostre attività, fino al prossimo passaggio dal Via.',
+              nota: `Vale per tutte le ${v('vostre', 'tue')} attività, fino al prossimo passaggio dal Via.`,
             }
           : { testo: 'Nessuno sconto dal fornitore' };
       }

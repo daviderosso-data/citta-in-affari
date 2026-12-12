@@ -14,7 +14,8 @@ Il lavoro procede per tappe: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md). Og
 
 - il **motore di gioco** (regole, calcoli, simulazione) con i suoi test;
 - la **modalità Squadre** su un solo schermo, giocabile anche senza database ("partita veloce");
-- il **database**: accesso del docente, classi e studenti, creazione della partita, ingresso degli studenti da link, QR o codice, sala d'attesa.
+- il **database**: accesso del docente, classi e studenti, creazione della partita, ingresso degli studenti da link, QR o codice, sala d'attesa;
+- la **modalità Individuale**: ognuno gioca dal proprio telefono, la lavagna mostra tabellone e classifica.
 
 Senza le variabili di Supabase l'app mostra solo la partita veloce a squadre, come prima.
 
@@ -103,6 +104,21 @@ Come provare:
 - **Studente:** apri in un'altra finestra (meglio stretta, come un telefono) l'indirizzo `http://localhost:5173/g/CODICE` con il codice che vedi nella sala d'attesa, scegli un nickname e una squadra.
 - **Tanti studenti insieme:** `npm run finti -- CODICE 12` fa entrare 12 giocatori finti.
 - Tocca un nickname nella sala d'attesa per rinominarlo, spostarlo o toglierlo. In Squadre, "Inizia la partita" apre la partita sulla lavagna.
+
+### Provare una partita individuale
+
+1. Dall'area docente crea una partita scegliendo **Individuale** e apri la sala d'attesa.
+2. In una finestra stretta apri `http://localhost:5173/g/CODICE` ed entra con un nickname: è il tuo "telefono".
+3. Fai entrare degli avversari che giocano da soli:
+
+```bash
+npm run finti -- CODICE 6 gioca
+```
+
+4. Tocca "Inizia la partita" sulla lavagna. Sul telefono: "Tira il dado", rispondi alle domande, fai un'offerta in busta chiusa, prova "Banca" e "Le mie attività".
+5. "Menu del docente" mette in pausa (anche i telefoni), salta il round, corregge i contanti o termina la partita. Se ricarichi la pagina della lavagna, la partita riprende in pausa da dove era.
+
+In classe la pagina della lavagna deve restare **aperta e in primo piano** per tutta la partita: è lei che fa andare avanti il gioco.
 
 Per ripartire da zero: `npx supabase db reset`. Per spegnere: `npx supabase stop`.
 
