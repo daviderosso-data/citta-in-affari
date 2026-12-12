@@ -1,14 +1,22 @@
 // Lo schermo principale della modalità Squadre (quello proiettato sulla LIM).
 
 import { useEffect, useState } from 'react';
-import { activeEvent, elapsedAt, netWorth, seatById } from '../../game';
+import { activeEvent, businessById, elapsedAt, netWorth, seatById } from '../../game';
 import type { SeatId } from '../../game';
 import { euro } from '../../lib/formato';
 import { Forma } from '../../ui/identita';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from './Finale';
 import { MenuDocente } from './MenuDocente';
-import { DialogoBanca, PannelloDecisione, PannelloLancio, PannelloMovimento, PannelloRiepilogo } from './Pannelli';
+import {
+  DialogoBanca,
+  PannelloAsta,
+  PannelloDecisione,
+  PannelloLancio,
+  PannelloMovimento,
+  PannelloRaffica,
+  PannelloRiepilogo,
+} from './Pannelli';
 import { useAdesso, type PartitaLocale } from './usePartitaLocale';
 
 function orologio(ms: number): string {
@@ -29,14 +37,27 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const fermo = inPausa || menu;
   const chiaveTurno = `${state.round}/${state.turnIndex}`;
 
-  // Due timer: prima del lancio (allo scadere i dadi partono da soli) e durante la decisione
-  // (allo scadere chi non ha deciso passa). Per il motore sono la stessa azione: TIMEOUT.
+  // I timer del turno: prima del lancio (allo scadere i dadi partono da soli), durante la
+  // decisione (chi non ha deciso passa), all'asta (aggiudicata) e nel quiz a raffica (prezzo
+  // fissato). Per il motore sono la stessa azione: TIMEOUT.
   const scadenza =
-    state.phase === 'lancio' ? state.turnDeadlineMs : state.phase === 'decisione' ? state.decisionDeadlineMs : null;
+    state.phase === 'lancio'
+      ? state.turnDeadlineMs
+      : state.phase === 'decisione'
+        ? state.decisionDeadlineMs
+        : (state.phase === 'asta' || state.phase === 'raffica') && state.auction
+          ? state.auction.deadlineMs
+          : null;
   useEffect(() => {
     if (scadenza === null || state.clock.paused) return;
-    const mancano = scadenza - elapsedAt(state, Date.now());
-    const t = setTimeout(() => dispatch({ type: 'TIMEOUT' }), Math.max(0, mancano));
+    // Il motore accetta il tempo scaduto solo a scadenza passata: se il timer del browser
+    // scatta un attimo prima, si riprova poco dopo.
+    let t: ReturnType<typeof setTimeout>;
+    const scatta = () => {
+      dispatch({ type: 'TIMEOUT' });
+      t = setTimeout(scatta, 300);
+    };
+    t = setTimeout(scatta, Math.max(0, scadenza - elapsedAt(state, Date.now())) + 30);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase, state.clock.paused, scadenza, state.clock.lastAt, dispatch]);
@@ -61,9 +82,34 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   }
 
   const secondiRimasti = scadenza === null ? null : Math.max(0, Math.ceil((scadenza - trascorso) / 1000));
-  const secondiTotali = state.phase === 'lancio' ? state.rules.turnSeconds : state.rules.decisionSeconds;
+  // All'asta la prima offerta ha il tempo di una decisione; poi ogni rilancio fa ripartire il conto breve.
+  const primaOfferta = state.phase === 'asta' && !state.auction?.lots[0]?.leader;
+  const secondiTotali =
+    state.phase === 'lancio'
+      ? state.rules.turnSeconds
+      : state.phase === 'asta'
+        ? primaOfferta
+          ? state.rules.decisionSeconds
+          : state.rules.auctionSeconds
+        : state.phase === 'raffica'
+          ? state.rules.rapidSeconds
+          : state.rules.decisionSeconds;
   const quotaTimer = secondiRimasti === null ? 0 : secondiRimasti / secondiTotali;
-  const ultimiSecondi = secondiRimasti !== null && secondiRimasti <= 10;
+  const ultimiSecondi = secondiRimasti !== null && secondiRimasti <= Math.min(10, Math.ceil(secondiTotali / 3));
+
+  // Asta (una sola attività per turno, a Squadre) e quiz a raffica di chi l'ha vinta.
+  const lotto = state.auction?.lots[0];
+  const quiz = state.phase === 'raffica' && lotto?.quiz && !lotto.quiz.done ? lotto.quiz : null;
+  const chiRisponde = quiz ? seatById(state, quiz.seatId) : undefined;
+  const inTesta = chiRisponde ?? seat;
+  const testoTimer =
+    state.phase === 'lancio'
+      ? 'secondi per tirare'
+      : state.phase === 'asta'
+        ? primaOfferta
+          ? 'secondi per offrire'
+          : 'poi aggiudicata'
+        : 'secondi';
   // La banca è aperta solo nel proprio turno, prima del lancio e durante le decisioni.
   const bancaAperta = state.phase === 'lancio' || state.phase === 'decisione';
   const chiaveBanca = `${chiaveTurno}/${state.phase}`;
@@ -94,6 +140,10 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
         dispatch={dispatch}
       />
     );
+  } else if (state.phase === 'asta' && lotto) {
+    corpo = <PannelloAsta key={chiaveTurno} state={state} content={content} lot={lotto} dispatch={dispatch} />;
+  } else if (quiz && lotto) {
+    corpo = <PannelloRaffica state={state} content={content} lot={lotto} quiz={quiz} dispatch={dispatch} />;
   } else if (turn) {
     corpo = (
       <PannelloRiepilogo
@@ -113,14 +163,18 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
         <section className="pannello" aria-live="polite">
           <header className="pannello-testa">
             <div className="di-turno">
-              <Forma indice={seat.color} size={44} />
+              <Forma indice={inTesta.color} size={44} />
               <div>
-                <span className="etichetta">Tocca a</span>
-                <strong className="di-turno-nome">{seat.name}</strong>
+                <span className="etichetta">{chiRisponde ? 'Quiz a raffica di' : 'Tocca a'}</span>
+                <strong className="di-turno-nome">{inTesta.name}</strong>
               </div>
             </div>
             {state.phase !== 'lancio' && state.phase !== 'movimento' && (
-              <div className="pannello-luogo">{content.board[seat.position].name}</div>
+              <div className="pannello-luogo">
+                {state.phase === 'asta' && lotto
+                  ? `All'asta: ${businessById(content, lotto.businessId).name}`
+                  : content.board[seat.position].name}
+              </div>
             )}
             {bancaAperta && (
               <button type="button" className="pulsante secondario pulsante-banca" onClick={() => setBanca(chiaveBanca)}>
@@ -134,11 +188,19 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
               <div
                 className={ultimiSecondi ? 'timer timer-urgente' : 'timer'}
                 role="timer"
-                aria-label={state.phase === 'lancio' ? 'Tempo per tirare i dadi' : 'Tempo per decidere'}
+                aria-label={
+                  state.phase === 'lancio'
+                    ? 'Tempo per tirare i dadi'
+                    : state.phase === 'asta'
+                      ? 'Tempo per rilanciare'
+                      : state.phase === 'raffica'
+                        ? 'Tempo del quiz a raffica'
+                        : 'Tempo per decidere'
+                }
               >
                 <div className="timer-numero">{secondiRimasti}</div>
                 <div className="timer-testo">
-                  {ultimiSecondi ? 'Ultimi secondi' : state.phase === 'lancio' ? 'secondi per tirare' : 'secondi'}
+                  {ultimiSecondi ? 'Ultimi secondi' : testoTimer}
                 </div>
                 <div className="timer-barra">
                   <div style={{ width: `${Math.min(100, quotaTimer * 100)}%` }} />

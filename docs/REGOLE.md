@@ -18,7 +18,8 @@ Una partita dura al massimo **45 minuti**.
 | Dadi | 2 | 1 |
 | Tempo per tirare i dadi | 60 secondi | 45 secondi |
 | Tempo per decidere | 45 secondi | 30 secondi |
-| Giri massimi | 4 | 7 |
+| Asta | al rialzo, sulla LIM | in busta chiusa, sui telefoni |
+| Giri massimi | 3 | 6 |
 
 In modalità Squadre si usano 2 dadi perché i turni sono in sequenza: con un dado solo in 45 minuti si farebbero appena 2 o 3 giri e nessuna attività farebbe in tempo a ripagarsi.
 
@@ -71,7 +72,33 @@ Ogni attività ha dei **clienti** a ogni giro. Ogni cliente paga un prezzo e cos
 
 La scheda di ogni attività mostra il **grafico del punto di pareggio**: la linea dell'incasso e quella dei costi totali, al variare dei clienti. Dove si incontrano c'è il pareggio; a sinistra si lavora in perdita, a destra c'è utile.
 
-### Comprare un'attività
+### Comprare un'attività: l'asta
+
+Un'attività libera non si compra direttamente: quando una pedina ci arriva sopra, **va all'asta fra tutti**, non solo fra chi ci è arrivato.
+
+- **Base d'asta:** metà del prezzo di listino, arrotondata ai 200 €. Per la Pasticceria (5.400 €) si parte da 2.800 €.
+- **Rilanci:** di 200 € alla volta, oppure di 1.000 € con il pulsante del rilancio grande.
+- **Quanto si può offrire:** al massimo i propri contanti più il prestito che la banca può ancora dare. Se alla fine i contanti non bastano, la banca presta la differenza (a multipli di 1.000 €) e sul prestito si pagano gli interessi.
+- **Modalità Squadre (asta al rialzo, sulla LIM):** ogni squadra ha i suoi due pulsanti con scritta la cifra che offre. Per la prima offerta c'è il "tempo per decidere" (45 secondi: bisogna leggere la scheda); da lì in poi ogni rilancio fa ripartire un conto alla rovescia di **8 secondi**. Quando arriva a zero, l'attività è aggiudicata a chi è in testa. Chi è in testa non può rilanciare su sé stesso. Se nessuno la vuole, il docente tocca "Nessuno la vuole" e si va avanti.
+- **Modalità Individuale (busta chiusa, sui telefoni):** ognuno fa **una sola offerta**, su una sola delle attività all'asta in quel round, oppure rinuncia. Ci sono 20 secondi. Vince l'offerta più alta; a parità, chi l'ha fatta prima.
+- **Nessuna offerta:** l'attività resta libera e tornerà all'asta la prossima volta che qualcuno ci capita sopra.
+
+### Il quiz a raffica sul prezzo
+
+Chi vince l'asta non paga subito la sua offerta: prima fa il **quiz a raffica**. Per 30 secondi (il docente può scegliere da 30 a 60) risponde a domande veloci, una dopo l'altra.
+
+- Ogni risposta **giusta**: prezzo **-5%**.
+- Ogni risposta **sbagliata**: prezzo **+5%**.
+- Lo sconto o il sovrapprezzo si accumula fino a un massimo del **25%**. Arrivati a -25% il quiz finisce subito.
+- Allo scadere del tempo si paga: offerta più o meno la percentuale accumulata.
+
+Esempio: offerta vincente 4.000 €, 3 risposte giuste e 1 sbagliata = -10% = **3.600 €**.
+
+Le domande veloci sono in `src/content/domandeRaffica.ts`: percentuali, sconti, aumenti, incassi, utili, costo al pezzo, metà e quarti. Durante il quiz non compare la spiegazione: si vede solo se la risposta era giusta e il prezzo che cambia.
+
+### Comprare senza asta
+
+Il docente può spegnere l'asta dalle impostazioni ("Per comprare": *Una domanda* oppure *Prezzo pieno*). In quel caso vale la regola di prima:
 
 1. Chi arriva su un'attività libera vede la scheda e sceglie: **Compra** o **Passa**.
 2. Per comprare servono i contanti per il **prezzo pieno**. Chi non li ha vede quanto manca e può chiedere un prestito con il pulsante **Banca**, senza lasciare la scheda. Se nemmeno il prestito massimo basta, l'attività non viene offerta.
@@ -80,7 +107,7 @@ La scheda di ogni attività mostra il **grafico del punto di pareggio**: la line
    - Risposta **sbagliata**: prezzo pieno, e viene mostrata la spiegazione del calcolo.
 4. Chi ha scelto Compra non può più tirarsi indietro dopo aver visto la domanda.
 
-Il docente può disattivare le domande all'acquisto: in quel caso si compra subito a prezzo pieno.
+Con *Prezzo pieno* non c'è nemmeno la domanda: si compra subito al prezzo di listino.
 
 ### Attività di un altro giocatore
 
@@ -176,14 +203,17 @@ Nel primo giro non ci sono eventi. Poi, ogni volta che la pedina più avanti com
 
 1. **Prima del lancio** si può passare dalla banca. C'è un tempo massimo scelto dal docente (60 secondi in Squadre): allo scadere **i dadi partono da soli**.
 2. **Lancio** dei dadi e movimento della pedina. Se si passa dal Via, si fa il conto del giro.
-3. **Decisione** sulla casella di arrivo, entro il tempo del timer. Chi non decide in tempo **passa**: niente acquisto, nessuno sconto dal fornitore, penale sull'imprevisto.
-4. **Riepilogo** di quello che è successo, che avanza da solo dopo pochi secondi.
+3. **Decisione** sulla casella di arrivo, entro il tempo del timer. Chi non decide in tempo **passa**: nessuno sconto dal fornitore, penale sull'imprevisto.
+4. Se la casella è un'attività libera: **asta** fra tutti e **quiz a raffica** di chi la vince.
+5. **Riepilogo** di quello che è successo, che avanza da solo dopo pochi secondi.
 
 ### Turni simultanei (modalità Individuale)
 
 A ogni round tutti tirano il dado insieme e ognuno risolve la propria casella sul proprio dispositivo. Quando tutti hanno deciso, o allo scadere del timer, si risolve tutto insieme e parte il round successivo.
 
-**Se due o più giocatori arrivano sulla stessa attività libera** e la vogliono comprare, ricevono la stessa domanda di calcolo:
+Tutte le attività libere toccate nel round vanno all'asta insieme, in busta chiusa; poi i vincitori fanno il quiz a raffica nello stesso momento.
+
+**Con l'asta spenta**, se due o più giocatori arrivano sulla stessa attività libera e la vogliono comprare, ricevono la stessa domanda di calcolo:
 
 - la ottiene chi risponde **correttamente** (con lo sconto del 10%);
 - se rispondono correttamente in più d'uno, vince **il più veloce** a rispondere;
@@ -205,7 +235,7 @@ Il docente può anche terminare la partita in qualsiasi momento.
 **Punteggio** = punti patrimonio + punti ragionamento
 
 - **Punti patrimonio** = patrimonio netto ÷ capitale iniziale × 100. Chi parte con 10.000 € e finisce con 14.500 € fa 145 punti. Non si va mai sotto zero.
-- **Punti ragionamento** = 10 punti per ogni risposta corretta (domande d'acquisto, imprevisti e fornitore).
+- **Punti ragionamento** = 10 punti per ogni risposta corretta (imprevisti, fornitore e, con l'asta spenta, domande d'acquisto). Le risposte del quiz a raffica **non danno punti**: il loro premio è il prezzo più basso.
 
 Esempio: patrimonio netto 14.500 € e 7 risposte corrette = 145 + 70 = **215 punti**.
 
@@ -236,7 +266,7 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 11. **Tasse con utile negativo:** zero. Non esistono "tasse negative".
 12. **Valore delle attività nel patrimonio:** sempre il prezzo di listino, anche se comprate con lo sconto. Chi risponde bene guadagna subito il 10%.
 13. **Imprevisti: importi uguali per tutte le carte.** Premio di 500 € e penale di 300 €, valori unici nelle regole (non scritti carta per carta). Il premio è più alto della penale perché le domande sono difficili.
-14. **Il fornitore non dà più un premio in euro:** dà uno sconto sui costi variabili. Le domande bonus non sono più sul tabellone: torneranno nel quiz a raffica (tappa b4).
+14. **Il fornitore non dà più un premio in euro:** dà uno sconto sui costi variabili. Le domande bonus non sono più sul tabellone: le più brevi sono nel quiz a raffica.
 15. **Stesso round, stessa attività:** nei turni simultanei un'attività comprata in un round cambia proprietario a fine round. Chi ci arriva nello stesso round non paga lo scontrino: la contende.
 16. **Fine per tempo in modalità Squadre:** "completare il round" significa far giocare tutte le squadre che mancano, così tutte fanno lo stesso numero di turni.
 17. **Il menu del docente mette in pausa.** Aprire il menu ferma il tempo della partita e il timer della decisione; si riparte con "Riprendi la partita".
@@ -253,4 +283,14 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 28. **Lo sconto del fornitore si usa una volta sola:** al primo passaggio dal Via, per tutte le attività possedute in quel momento. Chi non ha attività lo spreca.
 29. **Attività offerta anche a chi ha pochi contanti,** se con il prestito ancora disponibile può arrivare al prezzo pieno. Altrimenti non viene offerta ("non avete abbastanza contanti").
 30. **Imprevisto senza risposta:** il tempo scaduto vale come risposta sbagliata, quindi si paga la penale.
-31. **Giri massimi ridotti** a 4 (Squadre) e 7 (Individuale): con il nuovo turno una partita da 5 giri supererebbe i 45 minuti. Nelle partite simulate la durata media è di 41,5 minuti in Squadre e 44,1 in Individuale.
+31. **Giri massimi ridotti** (tappa b3) a 4 in Squadre e 7 in Individuale; con asta e quiz a raffica (tappa b4) sono scesi ancora, vedi il punto 41.
+32. **All'asta partecipano tutti alla pari.** Chi è arrivato sulla casella non ha vantaggi né sconti: fa solo partire l'asta.
+33. **Base d'asta a metà del listino,** rilanci da 200 € (rilancio grande 1.000 €). Nelle partite simulate le attività si pagano in media il 70% circa del listino. Sono numeri in `src/content/regole.ts`, da tarare dopo le prime prove in classe.
+34. **Si può offrire più dei contanti che si hanno,** fino a contanti + prestito ancora disponibile: la banca presta la differenza da sola. Se il quiz va male, il sovrapprezzo può portare il prestito oltre il tetto dei 5.000 €.
+35. **Tempo della prima offerta.** Nell'asta al rialzo la prima offerta ha il "tempo per decidere" (45 secondi), i rilanci successivi 8 secondi. Con 8 secondi fin dall'inizio non ci sarebbe il tempo di leggere la scheda.
+36. **Le risposte del quiz a raffica non danno punti ragionamento.** Con 10 punti a risposta, 6 risposte in 30 secondi varrebbero più di qualunque affare: tutti offrirebbero qualsiasi cifra pur di fare il quiz. Il quiz premia con il prezzo. Le risposte restano registrate (serviranno per i risultati, tappa e).
+37. **Il quiz a raffica finisce prima se si arriva a -25%.** Continuare non cambierebbe più il prezzo.
+38. **Il quiz a raffica esiste solo con l'asta.** Con l'asta spenta resta la domanda singola con lo sconto del 10%.
+39. **"Salta il turno" durante un'asta la annulla** (l'attività resta libera, nessuno paga); durante il quiz a raffica lo chiude e si paga con la percentuale accumulata fin lì.
+40. **Nessuno può permettersi la base d'asta:** l'asta non parte nemmeno e l'attività resta libera.
+41. **Giri massimi: 3 in Squadre, 6 in Individuale.** Ogni asta con quiz dura circa un minuto. Con 4 giri la partita a Squadre arriverebbe a 45,8 minuti di media, chiusa quasi sempre dal tempo; con 3 giri dura in media 37 minuti (massimo 45). In Individuale con 6 giri dura in media 42 minuti. Il docente può alzare i giri dalle impostazioni: resta comunque il limite di 45 minuti.

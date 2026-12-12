@@ -11,6 +11,38 @@ export interface RigaEsito {
   nota?: string;
 }
 
+/** L'esito delle aste del turno: chi ha comprato, a quanto, e com'è andato il quiz a raffica. */
+export function righeAsta(state: GameState, content: Content): RigaEsito[] {
+  const righe: RigaEsito[] = [];
+  for (const lot of state.auction?.lots ?? []) {
+    const r = lot.result;
+    if (!r) continue;
+    const b = businessById(content, lot.businessId);
+    const vincitore = r.winner ? seatById(state, r.winner) : undefined;
+    if (!vincitore) {
+      righe.push({ testo: `Asta: nessuna offerta per ${b.name}`, nota: 'Resta libera: tornerà all\'asta quando qualcuno ci capiterà sopra.' });
+      continue;
+    }
+    const quiz =
+      r.correct + r.wrong === 0
+        ? 'Nessuna risposta al quiz: prezzo uguale all\'offerta.'
+        : `Quiz: ${r.correct} ${r.correct === 1 ? 'giusta' : 'giuste'}, ${r.wrong} ${r.wrong === 1 ? 'sbagliata' : 'sbagliate'}, prezzo ${r.pct > 0 ? '+' : ''}${r.pct}%.`;
+    righe.push({
+      testo: `${vincitore.name} compra: ${b.name}`,
+      nota: state.rules.features.rapidQuiz ? `Offerta ${euro(r.bid)}. ${quiz}` : `Offerta vincente: ${euro(r.bid)}.`,
+      importo: -r.price,
+    });
+    if (r.loan > 0) {
+      righe.push({
+        testo: `Prestito della banca a ${vincitore.name}`,
+        nota: 'I contanti non bastavano per pagare. Sul prestito si pagano gli interessi a ogni giro.',
+        importo: r.loan,
+      });
+    }
+  }
+  return righe;
+}
+
 export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaEsito | null {
   switch (o.type) {
     case 'via':
@@ -43,6 +75,9 @@ export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaE
         nota: o.discount > 0 ? `Sconto ottenuto: ${euro(o.discount)}` : 'Prezzo pieno, senza sconto',
       };
     }
+    case 'asta':
+      // L'esito dell'asta ha un riquadro dedicato nel riepilogo.
+      return null;
     case 'rinuncia':
       return { testo: `${businessById(content, o.businessId).name} non è stata comprata` };
     case 'contesaPersa': {

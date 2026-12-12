@@ -44,6 +44,21 @@ export function checkInvariants(s: GameState, content: Content): string[] {
   // Ogni scontrino pagato da qualcuno è incassato da qualcun altro.
   if (rentPaid + rentReceived !== 0) errors.push(`Scontrini pagati (${rentPaid}) e incassati (${rentReceived}) non coincidono`);
 
+  // Asta: le attività contese non hanno ancora un proprietario e le offerte stanno nelle regole.
+  if ((s.phase === 'asta' || s.phase === 'raffica') && !s.auction) errors.push(`Fase "${s.phase}" senza un'asta aperta`);
+  for (const lot of s.auction?.lots ?? []) {
+    const what = `[asta ${lot.businessId}]`;
+    if (!content.businesses.some((b) => b.id === lot.businessId)) errors.push(`${what} attività inesistente`);
+    if (lot.result === null && owned.has(lot.businessId)) errors.push(`${what} l'attività ha già un proprietario`);
+    if (lot.leader !== null && !s.seats.some((x) => x.id === lot.leader)) errors.push(`${what} offerta di una pedina inesistente`);
+    if (lot.leader !== null && lot.amount < lot.base) errors.push(`${what} offerta ${lot.amount} sotto la base ${lot.base}`);
+    if (lot.quiz && Math.abs(lot.quiz.pct) > s.rules.rapidMaxPct) errors.push(`${what} variazione del quiz fuori scala: ${lot.quiz.pct}`);
+    if (lot.result?.winner && owned.get(lot.businessId) !== lot.result.winner) errors.push(`${what} il vincitore non è il proprietario`);
+  }
+  for (const seat of s.seats) {
+    if (seat.rapidCorrect > seat.rapidAsked) errors.push(`[${seat.name}] quiz a raffica: più risposte corrette che domande`);
+  }
+
   if (s.phase !== 'finita') {
     if (s.active.length === 0) errors.push('Nessuna pedina attiva a partita in corso');
     if (s.rules.mode === 'squadre' && s.active.length !== 1) errors.push('In modalità Squadre deve giocare una pedina alla volta');

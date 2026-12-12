@@ -59,12 +59,13 @@ Tutti i contenuti stanno in `src/content/`:
 
 | File | Contenuto |
 |---|---|
-| `regole.ts` | capitale iniziale, stipendio, scaglioni delle tasse, prestiti, timer, numero di dadi, premio e penale degli imprevisti |
+| `regole.ts` | capitale iniziale, stipendio, scaglioni delle tasse, prestiti, timer, numero di dadi, premio e penale degli imprevisti, base e rilanci dell'asta, durata e percentuali del quiz a raffica |
 | `tabellone.ts` | le 24 caselle e le 16 attività: prezzo d'acquisto, clienti, prezzo e costo per cliente, costi fissi |
 | `domandeImprevisto.ts` | le domande difficili degli Imprevisti |
 | `domandeFornitore.ts` | i quesiti del fornitore, ognuno con il suo sconto (10, 20 o 30%) |
 | `domandeAcquisto.ts` | le domande di calcolo sulla scheda dell'attività |
-| `domandeBonus.ts` | domande facili, oggi non usate: serviranno per il quiz a raffica (tappa b4) |
+| `domandeRaffica.ts` | le domande veloci del quiz a raffica (generate da tabelle di numeri) |
+| `domandeBonus.ts` | domande facili del vecchio mazzo: le più brevi entrano nel quiz a raffica |
 | `eventi.ts` | gli eventi di mercato |
 
 Dopo ogni modifica lancia `npm test`: i test controllano anche che i contenuti siano coerenti (per esempio che ogni domanda abbia 4 risposte diverse).

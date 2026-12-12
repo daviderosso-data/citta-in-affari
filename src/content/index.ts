@@ -4,6 +4,7 @@ import { EVENTI } from './eventi';
 import { DOMANDE_IMPREVISTO } from './domandeImprevisto';
 import { DOMANDE_FORNITORE } from './domandeFornitore';
 import { domandeAcquisto } from './domandeAcquisto';
+import { DOMANDE_RAFFICA } from './domandeRaffica';
 
 /** Mazzo generico dell'MVP. I mazzi "bar" e "salone" si aggiungeranno qui. */
 export const MAZZO_GENERICO: Content = {
@@ -13,6 +14,7 @@ export const MAZZO_GENERICO: Content = {
   chanceQuestions: DOMANDE_IMPREVISTO,
   supplierQuestions: DOMANDE_FORNITORE,
   events: EVENTI,
+  rapidQuestions: DOMANDE_RAFFICA,
   purchaseQuestions: domandeAcquisto,
 };
 
@@ -24,5 +26,5 @@ export function mazzo(deckId: string): Content {
   return MAZZI[deckId] ?? MAZZO_GENERICO;
 }
 
-export { regoleDefault, MAX_PEDINE, STIMA_TEMPI, LIVELLO_1, SCAGLIONI, TEMPI_UI } from './regole';
+export { regoleDefault, MAX_PEDINE, STIMA_TEMPI, LIVELLO_1, SCAGLIONI, TEMPI_UI, RILANCIO_GRANDE } from './regole';
 export type { StimaTempi } from './regole';

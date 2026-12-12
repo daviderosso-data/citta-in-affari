@@ -9,8 +9,8 @@ import { cancella, carica, salva } from '../../lib/salvataggio';
 
 // La versione cambia quando cambiano le regole salvate dentro lo stato: una partita
 // iniziata con le regole vecchie non si può riprendere con quelle nuove.
-const CHIAVE = 'citta-in-affari/squadre/v3';
-const CHIAVI_VECCHIE = ['citta-in-affari/squadre/v1', 'citta-in-affari/squadre/v2'];
+const CHIAVE = 'citta-in-affari/squadre/v4';
+const CHIAVI_VECCHIE = ['citta-in-affari/squadre/v1', 'citta-in-affari/squadre/v2', 'citta-in-affari/squadre/v3'];
 
 export interface Squadra {
   id: string;

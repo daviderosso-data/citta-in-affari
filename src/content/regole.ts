@@ -5,6 +5,9 @@ import type { FeatureFlags, Mode, Rules, TaxBracket } from '../game/types';
 
 export const LIVELLO_1: FeatureFlags = {
   progressiveTax: true,
+  // Attività libere all'asta, e quiz a raffica sul prezzo per chi vince.
+  auction: true,
+  rapidQuiz: true,
   ownerPricing: false,
   employees: false,
   upgrades: false,
@@ -40,6 +43,12 @@ const COMUNI = {
   loanMax: 5000,
   purchaseQuestions: true,
   purchaseDiscountPct: 10,
+  // Asta: si parte da metà del prezzo di listino, con rilanci da 200 €.
+  auctionBasePct: 50,
+  auctionStep: 200,
+  // Quiz a raffica: -5% sul prezzo per ogni risposta giusta, +5% per ogni sbagliata, al massimo 25%.
+  rapidStepPct: 5,
+  rapidMaxPct: 25,
   // Imprevisto: domanda difficile. Giusta: premio. Sbagliata o non data: penale.
   chanceBonus: 500,
   chanceMalus: 300,
@@ -49,10 +58,35 @@ const COMUNI = {
 export function regoleDefault(mode: Mode): Rules {
   if (mode === 'squadre') {
     // Squadre: turni in sequenza, quindi 2 dadi per fare più giri nello stesso tempo.
-    return { ...COMUNI, mode, diceCount: 2, maxLaps: 4, decisionSeconds: 45, turnSeconds: 60, features: { ...LIVELLO_1 } };
+    // Asta al rialzo: l'attività è aggiudicata dopo 8 secondi senza rilanci.
+    return {
+      ...COMUNI,
+      mode,
+      diceCount: 2,
+      maxLaps: 3,
+      decisionSeconds: 45,
+      turnSeconds: 60,
+      auctionSeconds: 8,
+      rapidSeconds: 30,
+      features: { ...LIVELLO_1 },
+    };
   }
-  return { ...COMUNI, mode, diceCount: 1, maxLaps: 7, decisionSeconds: 30, turnSeconds: 45, features: { ...LIVELLO_1 } };
+  // Asta in busta chiusa: 20 secondi per fare la propria offerta sul telefono.
+  return {
+    ...COMUNI,
+    mode,
+    diceCount: 1,
+    maxLaps: 6,
+    decisionSeconds: 30,
+    turnSeconds: 45,
+    auctionSeconds: 20,
+    rapidSeconds: 30,
+    features: { ...LIVELLO_1 },
+  };
 }
+
+/** Asta sulla LIM: ogni squadra ha anche un rilancio grande, pari a tanti rilanci minimi. */
+export const RILANCIO_GRANDE = 5;
 
 /** Numero massimo di pedine per modalità. */
 export const MAX_PEDINE: Record<Mode, number> = { squadre: 4, individuale: 9 };
@@ -78,6 +112,12 @@ export interface StimaTempi {
   banca: [number, number];
   /** Probabilità di passare dalla banca prima del lancio (0-1). */
   bancaPrimaDelLancio: number;
+  /** Asta al rialzo: secondi tra un rilancio e il successivo. */
+  rilancio: [number, number];
+  /** Asta in busta chiusa: secondi per decidere e scrivere l'offerta. */
+  busta: [number, number];
+  /** Quiz a raffica: secondi per ogni risposta. */
+  raffica: [number, number];
 }
 
 export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
@@ -92,6 +132,10 @@ export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
     imprevisto: [20, 50],
     banca: [8, 20],
     bancaPrimaDelLancio: 0.1,
+    rilancio: [2, 5],
+    busta: [8, 18],
+    // Alla LIM la squadra legge ad alta voce e si consulta: più lenta di chi gioca da solo.
+    raffica: [4, 9],
   },
   individuale: {
     cambioTurno: 0,
@@ -103,6 +147,9 @@ export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
     imprevisto: [15, 36],
     banca: [5, 15],
     bancaPrimaDelLancio: 0.1,
+    rilancio: [2, 5],
+    busta: [8, 18],
+    raffica: [3, 8],
   },
 };
 
@@ -123,4 +170,8 @@ export const TEMPI_UI = {
   riepilogo: 5000,
   /** Riepilogo con la spiegazione di una risposta. */
   riepilogoConSpiegazione: 11000,
+  /** Riepilogo con l'esito di un'asta. */
+  riepilogoAsta: 8000,
+  /** Quiz a raffica: pausa prima che i pulsanti della domanda successiva si attivino (evita il doppio tocco). */
+  raffica: 350,
 };

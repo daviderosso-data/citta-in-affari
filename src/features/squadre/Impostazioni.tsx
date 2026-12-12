@@ -11,6 +11,13 @@ import type { Squadra } from './usePartitaLocale';
 
 const MAX_NOME = 18;
 
+type Acquisto = 'asta' | 'domanda' | 'pieno';
+const COME_SI_COMPRA: Array<{ id: Acquisto; nome: string }> = [
+  { id: 'asta', nome: 'Asta e quiz' },
+  { id: 'domanda', nome: 'Una domanda' },
+  { id: 'pieno', nome: 'Prezzo pieno' },
+];
+
 /** "90" diventa "1 min 30 s": il tempo dopo il quale i dadi partono da soli. */
 function durata(secondi: number): string {
   const min = Math.floor(secondi / 60);
@@ -28,6 +35,16 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
 
   const cambia = (lista: string[], i: number, valore: string) => lista.map((v, j) => (j === i ? valore : v));
   const regola = <K extends keyof Rules>(chiave: K, valore: Rules[K]) => setRegole((r) => ({ ...r, [chiave]: valore }));
+
+  // Tre modi di comprare un'attività libera: asta fra tutte le squadre con quiz a raffica sul
+  // prezzo, una domanda di calcolo per avere lo sconto, oppure subito a prezzo pieno.
+  const comeSiCompra: Acquisto = regole.features.auction ? 'asta' : regole.purchaseQuestions ? 'domanda' : 'pieno';
+  const scegliAcquisto = (scelta: Acquisto) =>
+    setRegole((r) => ({
+      ...r,
+      purchaseQuestions: scelta === 'domanda',
+      features: { ...r.features, auction: scelta === 'asta', rapidQuiz: scelta === 'asta' },
+    }));
 
   const avvia = () => {
     const usati = new Set<string>();
@@ -159,21 +176,35 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
           />
         </div>
         <div className="regola">
-          <span>Domande di calcolo all'acquisto</span>
-          <div className="quante" role="group" aria-label="Domande di calcolo all'acquisto">
-            {[true, false].map((attive) => (
+          <span>Per comprare</span>
+          <div className="quante quante-strette" role="group" aria-label="Come si compra un'attività libera">
+            {COME_SI_COMPRA.map((scelta) => (
               <button
-                key={String(attive)}
+                key={scelta.id}
                 type="button"
-                className={regole.purchaseQuestions === attive ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
-                aria-pressed={regole.purchaseQuestions === attive}
-                onClick={() => regola('purchaseQuestions', attive)}
+                className={comeSiCompra === scelta.id ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                aria-pressed={comeSiCompra === scelta.id}
+                onClick={() => scegliAcquisto(scelta.id)}
               >
-                {attive ? 'Attive' : 'Disattivate'}
+                {scelta.nome}
               </button>
             ))}
           </div>
         </div>
+        {comeSiCompra === 'asta' && (
+          <div className="regola">
+            <span>Durata del quiz a raffica</span>
+            <Passo
+              valore={regole.rapidSeconds}
+              min={30}
+              max={60}
+              passo={5}
+              onCambia={(n) => regola('rapidSeconds', n)}
+              etichetta="Durata del quiz a raffica dopo l'asta"
+              mostra={(n) => `${n} secondi`}
+            />
+          </div>
+        )}
         <button type="button" className="pulsante primario enorme" onClick={avvia}>
           Avvia la partita
         </button>

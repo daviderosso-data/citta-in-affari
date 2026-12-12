@@ -17,6 +17,10 @@ export {
   effectiveReceipt,
   effectiveLoanPct,
   discountedPrice,
+  auctionBase,
+  bidLimit,
+  minBid,
+  rapidPrice,
 } from './engine';
 export { netWorth, businessValue, scoreOf, ranking } from './scoring';
 export type { Score, RankRow } from './scoring';

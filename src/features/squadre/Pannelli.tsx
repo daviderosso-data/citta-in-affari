@@ -1,16 +1,17 @@
 // I pannelli al centro del tabellone, uno per ogni fase del turno.
 
 import { useEffect, useRef, useState } from 'react';
-import { TEMPI_UI } from '../../content';
-import { borrowable, businessById, businessFigures, effectiveLoanPct } from '../../game';
-import type { AskedQuestion, Content, GameState, Pending, SeatState, TurnInfo } from '../../game';
+import { RILANCIO_GRANDE, TEMPI_UI } from '../../content';
+import { bidLimit, borrowable, businessById, businessFigures, effectiveLoanPct, minBid, rapidPrice, seatById } from '../../game';
+import type { AskedQuestion, AuctionLot, Content, GameState, Pending, RapidQuiz, SeatState, TurnInfo } from '../../game';
 import { euro, euroConSegno, numero } from '../../lib/formato';
 import { Avanza } from '../../ui/Avanza';
 import { Dado } from '../../ui/Dado';
+import { Forma } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Passo } from '../../ui/Passo';
 import { ContoVia } from './ContoVia';
-import { rigaEsito } from './testi';
+import { rigaEsito, righeAsta } from './testi';
 import type { Azione } from './usePartitaLocale';
 
 const LETTERE = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -292,6 +293,215 @@ export function PannelloDecisione({
   );
 }
 
+// ───────────────────────── Asta al rialzo ─────────────────────────
+
+/**
+ * Un'attività libera va all'asta fra tutte le squadre. Ognuna ha i suoi due pulsanti:
+ * il rilancio minimo e un rilancio grande. Su ogni pulsante c'è scritta la cifra che si offre.
+ * A ogni rilancio il conto alla rovescia (in alto) riparte.
+ */
+export function PannelloAsta({
+  state,
+  content,
+  lot,
+  dispatch,
+}: {
+  state: GameState;
+  content: Content;
+  lot: AuctionLot;
+  dispatch: (a: Azione) => void;
+}) {
+  const pronto = useAttesaTocco();
+  const b = businessById(content, lot.businessId);
+  const f = businessFigures(state, content, b);
+  const minimo = minBid(state.rules, lot);
+  const grande = minimo + (RILANCIO_GRANDE - 1) * state.rules.auctionStep;
+  const inTesta = lot.leader ? seatById(state, lot.leader) : undefined;
+
+  return (
+    <div className="pannello-corpo asta">
+      <div className="asta-scheda">
+        <div className="insegna">
+          <div className="tenda tenda-grande" />
+          <div className="insegna-corpo">
+            <h2 className="insegna-nome">{b.name}</h2>
+            <dl className="scheda-dati">
+              <div>
+                <dt>Prezzo di listino</dt>
+                <dd>{euro(b.price)}</dd>
+              </div>
+              <div>
+                <dt>Clienti per giro</dt>
+                <dd>{numero(f.customers)}</dd>
+              </div>
+              <div>
+                <dt>Ogni cliente paga</dt>
+                <dd>{euro(f.servicePrice)}</dd>
+              </div>
+              <div>
+                <dt>Ogni cliente costa</dt>
+                <dd>{euro(f.variableCost)}</dd>
+              </div>
+              <div>
+                <dt>Costi fissi per giro</dt>
+                <dd>{euro(f.fixedCosts)}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        {!inTesta && (
+          <button type="button" className="pulsante secondario" disabled={!pronto} onClick={() => dispatch({ type: 'AUCTION_END' })}>
+            Nessuno la vuole
+          </button>
+        )}
+      </div>
+
+      <div className="asta-gara">
+        <div className="asta-offerta">
+          <div>
+            <span className="etichetta">{inTesta ? 'Offerta più alta' : "Base d'asta"}</span>
+            <strong className="asta-cifra">{euro(inTesta ? lot.amount : lot.base)}</strong>
+          </div>
+          {inTesta ? (
+            <div className="asta-capofila">
+              <Forma indice={inTesta.color} size={40} />
+              <div>
+                <span className="etichetta">In testa</span>
+                <strong>{inTesta.name}</strong>
+              </div>
+            </div>
+          ) : (
+            <p className="asta-attesa">Ancora nessuna offerta</p>
+          )}
+        </div>
+
+        <ul className="asta-squadre">
+          {state.seats.map((s) => {
+            const limite = bidLimit(state.rules, s);
+            const suaOfferta = s.id === lot.leader;
+            return (
+              <li key={s.id} className={suaOfferta ? 'asta-squadra asta-in-testa' : 'asta-squadra'}>
+                <div className="asta-squadra-nome">
+                  <Forma indice={s.color} size={26} />
+                  <strong>{s.name}</strong>
+                  {suaOfferta && <span className="squadra-turno">in testa</span>}
+                  {!suaOfferta && limite < minimo && <span className="asta-fuori">non può offrire</span>}
+                </div>
+                <div className="asta-rilanci">
+                  {[minimo, grande].map((importo, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className={i === 0 ? 'pulsante primario' : 'pulsante secondario'}
+                      disabled={!pronto || suaOfferta || importo > limite}
+                      aria-label={`${s.name} offre ${euro(importo)}`}
+                      onClick={() => dispatch({ type: 'BID', seatId: s.id, businessId: lot.businessId, amount: importo })}
+                    >
+                      {euro(importo)}
+                    </button>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="suggerimento">
+          Ogni squadra tocca la cifra che vuole offrire. Chi vince farà il quiz a raffica: il prezzo può scendere o salire.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ───────────────────────── Quiz a raffica ─────────────────────────
+
+/** Chi ha vinto l'asta risponde a più domande possibili: ogni risposta sposta il prezzo. */
+export function PannelloRaffica({
+  state,
+  content,
+  lot,
+  quiz,
+  dispatch,
+}: {
+  state: GameState;
+  content: Content;
+  lot: AuctionLot;
+  quiz: RapidQuiz;
+  dispatch: (a: Azione) => void;
+}) {
+  const b = businessById(content, lot.businessId);
+  const passo = state.rules.rapidStepPct;
+  const prezzo = rapidPrice(lot.amount, quiz.pct);
+  const variazione = quiz.pct === 0 ? 'come l\'offerta' : `${quiz.pct > 0 ? '+' : ''}${quiz.pct}%`;
+
+  return (
+    <div className="pannello-corpo raffica">
+      <div className="raffica-stato">
+        <div>
+          <span className="etichetta">Offerta per {b.name}</span>
+          <strong>{euro(lot.amount)}</strong>
+        </div>
+        <div className="raffica-conta" aria-label={`${quiz.correct} risposte giuste, ${quiz.wrong} sbagliate`}>
+          <span className="raffica-giuste">
+            <span aria-hidden="true">✓</span> {quiz.correct}
+          </span>
+          <span className="raffica-sbagliate">
+            <span aria-hidden="true">✗</span> {quiz.wrong}
+          </span>
+        </div>
+        <div className="raffica-prezzo">
+          <span className="etichetta">Prezzo adesso ({variazione})</span>
+          <strong>{euro(prezzo)}</strong>
+        </div>
+      </div>
+      {quiz.question && (
+        <DomandaVeloce
+          key={quiz.correct + quiz.wrong}
+          domanda={quiz.question}
+          ultima={quiz.last}
+          passo={passo}
+          onRisposta={(choice) => dispatch({ type: 'RAPID_ANSWER', seatId: quiz.seatId, choice })}
+        />
+      )}
+    </div>
+  );
+}
+
+function DomandaVeloce({
+  domanda,
+  ultima,
+  passo,
+  onRisposta,
+}: {
+  domanda: AskedQuestion;
+  ultima: boolean | null;
+  passo: number;
+  onRisposta: (choice: number) => void;
+}) {
+  // Una pausa brevissima: un doppio tocco non deve rispondere anche alla domanda successiva.
+  const pronto = useAttesaTocco(TEMPI_UI.raffica);
+  return (
+    <>
+      <p className="raffica-ultima">
+        {ultima === null
+          ? `Risposta giusta: prezzo -${passo}%. Risposta sbagliata: prezzo +${passo}%.`
+          : ultima
+            ? `✓ Giusta: prezzo -${passo}%`
+            : `✗ Sbagliata: prezzo +${passo}%`}
+      </p>
+      <h2 className="domanda-testo raffica-testo">{domanda.text}</h2>
+      <div className="opzioni">
+        {domanda.options.map((opzione, i) => (
+          <button key={i} type="button" className="pulsante opzione" disabled={!pronto} onClick={() => onRisposta(i)}>
+            <span className="opzione-lettera">{LETTERE[i]}</span>
+            <span>{opzione}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /**
  * La banca è sempre aperta nel proprio turno: si apre con il pulsante "Banca" in alto,
  * prima del lancio e durante le decisioni. Il tempo intanto continua a scorrere.
@@ -395,6 +605,8 @@ export function PannelloRiepilogo({
   const domanda = p && p.answer ? { q: p.question as AskedQuestion, a: p.answer } : null;
   const righe = turn.outcomes.map((o) => rigaEsito(o, state, content)).filter((r) => r !== null);
   if (turn.auto) righe.unshift({ testo: 'Tempo scaduto prima del lancio: i dadi sono partiti da soli' });
+  const asta = righeAsta(state, content);
+  righe.push(...asta);
 
   return (
     <div className="pannello-corpo riepilogo">
@@ -438,7 +650,7 @@ export function PannelloRiepilogo({
       </ul>
       <div className="riepilogo-azioni">
         <Avanza
-          ms={domanda ? TEMPI_UI.riepilogoConSpiegazione : TEMPI_UI.riepilogo}
+          ms={domanda ? TEMPI_UI.riepilogoConSpiegazione : asta.length > 0 ? TEMPI_UI.riepilogoAsta : TEMPI_UI.riepilogo}
           fermo={fermo}
           onFine={onFine}
           etichetta="Prossimo turno"

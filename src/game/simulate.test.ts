@@ -24,7 +24,7 @@ function partita(mode: Mode, seats: number, seed: number, over: Partial<Rules> =
 
 describe('simulazione di partite complete con mosse casuali', () => {
   for (const mode of ['squadre', 'individuale'] as Mode[]) {
-    it(`${mode}: non si blocca mai e i conti tornano sempre`, () => {
+    it(`${mode}: non si blocca mai e i conti tornano sempre`, { timeout: 30_000 }, () => {
       for (let seats = 1; seats <= MAX_PEDINE[mode]; seats++) {
         for (let seed = 1; seed <= 25; seed++) {
           const res = partita(mode, seats, seed * 7919 + seats);
@@ -38,7 +38,7 @@ describe('simulazione di partite complete con mosse casuali', () => {
       }
     });
 
-    it(`${mode}: regge anche i casi estremi`, () => {
+    it(`${mode}: regge anche i casi estremi`, { timeout: 30_000 }, () => {
       const casi: Array<[Partial<Rules>, { skill?: number; buyProb?: number }]> = [
         [{}, { skill: 0, buyProb: 1 }], // sbagliano sempre e comprano sempre
         [{}, { skill: 1, buyProb: 1 }], // rispondono sempre bene
@@ -53,6 +53,13 @@ describe('simulazione di partite complete con mosse casuali', () => {
         [{ maxMinutes: 3, maxLaps: 99 }, {}],
         [{ diceCount: mode === 'squadre' ? 1 : 2 }, {}],
         [{ taxRatePct: 50, loanRatePct: 40 }, { buyProb: 1 }],
+        // Asta e quiz a raffica
+        [{ features: { ...regoleDefault(mode).features, rapidQuiz: false } }, {}], // asta senza quiz
+        [{ features: { ...regoleDefault(mode).features, auction: false, rapidQuiz: false } }, { buyProb: 1 }], // acquisto diretto
+        [{ auctionBasePct: 100, auctionStep: 500 }, { buyProb: 1 }], // base al prezzo pieno
+        [{ auctionBasePct: 10, rapidSeconds: 60, rapidMaxPct: 50 }, { skill: 0, buyProb: 1 }], // quiz lungo, sempre sbagliato
+        [{ auctionSeconds: 2, rapidSeconds: 5 }, { skill: 1, buyProb: 1 }], // tempi strettissimi
+        [{ startingCash: 2000, loanMax: 1000 }, { buyProb: 1 }], // quasi nessuno può offrire
       ];
       casi.forEach(([over, bot], i) => {
         for (let seed = 1; seed <= 8; seed++) {
@@ -102,6 +109,8 @@ describe('durata stimata con i parametri di default', () => {
         imprevisto: [rules.decisionSeconds * 0.9, rules.decisionSeconds * 1.2] as [number, number],
         banca: [rules.turnSeconds * 0.5, rules.turnSeconds] as [number, number],
         bancaPrimaDelLancio: 0.5,
+        rilancio: [rules.auctionSeconds * 0.6, rules.auctionSeconds * 0.9] as [number, number],
+        busta: [rules.auctionSeconds * 0.8, rules.auctionSeconds * 1.2] as [number, number],
         riepilogo: 10,
         via: 60,
       };

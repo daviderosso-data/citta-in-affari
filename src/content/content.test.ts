@@ -86,10 +86,26 @@ describe('attività', () => {
 });
 
 describe('domande', () => {
-  it('domande facili (in attesa del quiz a raffica): almeno 40, ben formate e con id unici', () => {
+  it('domande facili del vecchio mazzo bonus: almeno 40, ben formate e con id unici', () => {
     expect(DOMANDE_BONUS.length).toBeGreaterThanOrEqual(40);
     DOMANDE_BONUS.forEach(controllaDomanda);
     expect(new Set(DOMANDE_BONUS.map((q) => q.id)).size).toBe(DOMANDE_BONUS.length);
+  });
+
+  it('quiz a raffica: almeno 100 domande veloci, ben formate, brevi da leggere', () => {
+    expect(C.rapidQuestions.length).toBeGreaterThanOrEqual(100);
+    C.rapidQuestions.forEach(controllaDomanda);
+    expect(new Set(C.rapidQuestions.map((q) => q.id)).size).toBe(C.rapidQuestions.length);
+    for (const q of C.rapidQuestions) {
+      expect(q.text.length, q.id).toBeLessThanOrEqual(72);
+      expect(Math.max(...q.options.map((o) => o.length)), q.id).toBeLessThanOrEqual(20);
+    }
+    // Una parte viene dal vecchio mazzo delle domande bonus.
+    expect(C.rapidQuestions.some((q) => q.id.startsWith('bon-'))).toBe(true);
+    const argomenti = new Set(C.rapidQuestions.map((q) => q.topic));
+    for (const t of ['percentuali', 'sconti', 'ricavi-costi-utile', 'proporzioni']) {
+      expect(argomenti.has(t as Question['topic']), t).toBe(true);
+    }
   });
 
   it('imprevisti: almeno 16 domande difficili, ben formate, su tutti gli argomenti di base', () => {
@@ -157,8 +173,11 @@ describe('regole di default', () => {
         chanceMalus: 300,
         level: 1,
       });
-      const { progressiveTax, ...futuri } = r.features;
+      const { progressiveTax, auction, rapidQuiz, ...futuri } = r.features;
       expect(progressiveTax).toBe(true);
+      expect(auction).toBe(true);
+      expect(rapidQuiz).toBe(true);
+      expect(r).toMatchObject({ auctionBasePct: 50, auctionStep: 200, rapidSeconds: 30, rapidStepPct: 5, rapidMaxPct: 25 });
       expect(Object.values(futuri).every((v) => v === false)).toBe(true);
       // Scaglioni in ordine crescente, l'ultimo senza limite, fino al 43%.
       const soglie = r.taxBrackets.map((b) => b.upTo);

@@ -10,6 +10,10 @@ export type Level = 1 | 2 | 3 | 4;
 export interface FeatureFlags {
   /** Tasse a scaglioni (rules.taxBrackets). Spento: aliquota unica (rules.taxRatePct). */
   progressiveTax: boolean;
+  /** Un'attività libera va all'asta fra tutte le pedine. Spento: la compra chi ci arriva. */
+  auction: boolean;
+  /** Dopo l'asta, chi vince fa il quiz a raffica che abbassa o alza il prezzo. Vale solo con l'asta. */
+  rapidQuiz: boolean;
   // Livello 2
   ownerPricing: boolean;
   employees: boolean;
@@ -51,6 +55,21 @@ export interface Rules {
   /** Domande di calcolo all'acquisto attive o no. */
   purchaseQuestions: boolean;
   purchaseDiscountPct: number;
+  /** Asta: base in percentuale del prezzo di listino (50 = si parte da metà prezzo). */
+  auctionBasePct: number;
+  /** Asta: rilancio minimo. Anche la base è arrotondata a questo taglio. */
+  auctionStep: number;
+  /**
+   * Asta al rialzo (Squadre): secondi senza rilanci dopo i quali l'attività è aggiudicata.
+   * Asta in busta chiusa (Individuale): secondi a disposizione per fare la propria offerta.
+   */
+  auctionSeconds: number;
+  /** Durata del quiz a raffica, in secondi. */
+  rapidSeconds: number;
+  /** Quiz a raffica: punti percentuali tolti dal prezzo (risposta giusta) o aggiunti (sbagliata). */
+  rapidStepPct: number;
+  /** Quiz a raffica: sconto o sovrapprezzo massimo, in punti percentuali. */
+  rapidMaxPct: number;
   /** Imprevisto: premio per la risposta corretta. */
   chanceBonus: number;
   /** Imprevisto: penale per la risposta sbagliata o non data. */
@@ -146,6 +165,8 @@ export interface Content {
   chanceQuestions: Question[];
   supplierQuestions: SupplierQuestion[];
   events: MarketEvent[];
+  /** Quiz a raffica: domande di calcolo veloce, da risolvere a mente. */
+  rapidQuestions: Question[];
   /** Domande di calcolo sulla scheda di un'attività (all'acquisto). */
   purchaseQuestions: (business: Business, discountPct: number) => Question[];
 }
@@ -197,6 +218,9 @@ export interface SeatState {
   correct: number;
   /** Domande ricevute (comprese quelle scadute senza risposta). */
   asked: number;
+  /** Quiz a raffica: risposte date e risposte corrette. Cambiano il prezzo, non danno punti. */
+  rapidAsked: number;
+  rapidCorrect: number;
   /** Patrimonio netto: alla partenza e poi a ogni passaggio dal Via. */
   netWorthByLap: number[];
 }
@@ -219,7 +243,7 @@ export interface Answer {
   ms: number;
 }
 
-export type QuestionSource = 'acquisto' | 'imprevisto' | 'fornitore';
+export type QuestionSource = 'acquisto' | 'imprevisto' | 'fornitore' | 'raffica';
 
 /** Decisione in sospeso di una pedina nel turno corrente. */
 export type Pending =
@@ -244,6 +268,76 @@ export type Pending =
       questionShownMs: number;
       answer: Answer | null;
     };
+
+// ───────────────────────── Asta e quiz a raffica ─────────────────────────
+
+export interface AuctionBid {
+  seatId: SeatId;
+  amount: number;
+  /** Millisecondi dall'apertura dell'asta. */
+  ms: number;
+}
+
+/** Il quiz a raffica di chi ha vinto un'asta: una domanda dopo l'altra fino allo scadere. */
+export interface RapidQuiz {
+  seatId: SeatId;
+  /** Variazione del prezzo accumulata, in punti percentuali (negativa = sconto). */
+  pct: number;
+  correct: number;
+  wrong: number;
+  /** Domanda aperta (null a quiz finito). */
+  question: AskedQuestion | null;
+  questionShownMs: number;
+  /** Esito dell'ultima risposta (null prima della prima). */
+  last: boolean | null;
+  done: boolean;
+}
+
+/** Com'è finita l'asta di un'attività. */
+export interface AuctionResult {
+  /** null = nessuna offerta: l'attività resta libera. */
+  winner: SeatId | null;
+  /** Offerta vincente. */
+  bid: number;
+  /** Variazione ottenuta con il quiz a raffica (negativa = sconto). */
+  pct: number;
+  /** Prezzo pagato davvero: offerta con la variazione del quiz. */
+  price: number;
+  correct: number;
+  wrong: number;
+  /** Prestito concesso in automatico perché i contanti non bastavano (0 = nessuno). */
+  loan: number;
+}
+
+/** Un'attività libera messa all'asta. */
+export interface AuctionLot {
+  businessId: string;
+  /** Base d'asta. */
+  base: number;
+  /** Al rialzo: tutti i rilanci in ordine. In busta chiusa: un'offerta per pedina. */
+  bids: AuctionBid[];
+  /** Chi ha l'offerta più alta (in busta chiusa si sa solo alla chiusura). */
+  leader: SeatId | null;
+  amount: number;
+  quiz: RapidQuiz | null;
+  /** Compilato quando l'asta è chiusa e pagata. */
+  result: AuctionResult | null;
+}
+
+/**
+ * Le aste del turno (Squadre) o del round (Individuale).
+ * "rialzo": tutti vedono l'offerta più alta e possono superarla; ogni rilancio fa ripartire il tempo.
+ * "busta": ognuno fa una sola offerta segreta su una sola attività; vince la più alta.
+ */
+export interface AuctionState {
+  kind: 'rialzo' | 'busta';
+  lots: AuctionLot[];
+  /** Busta chiusa: chi ha già offerto o rinunciato. */
+  done: SeatId[];
+  startMs: number;
+  /** Scadenza della fase in corso: offerte (fase "asta") o quiz (fase "raffica"). */
+  deadlineMs: number;
+}
 
 /** I numeri di un'attività in un giro, con gli eventi di mercato già applicati. */
 export interface BusinessFigures {
@@ -305,6 +399,8 @@ export type Outcome =
   | { type: 'scontrino'; businessId: string; ownerId: SeatId; amount: number }
   | { type: 'proprio'; businessId: string }
   | { type: 'senzaContanti'; businessId: string }
+  /** Attività libera: va all'asta fra tutte le pedine (l'esito è in state.auction). */
+  | { type: 'asta'; businessId: string }
   | { type: 'acquisto'; businessId: string; price: number; discount: number }
   | { type: 'rinuncia'; businessId: string }
   | { type: 'contesaPersa'; businessId: string; winnerId: SeatId | null }
@@ -350,9 +446,10 @@ export interface AnswerRecord {
 /**
  * Fasi di un turno:
  * lancio (banca, poi i dadi; allo scadere partono da soli) -> movimento (animazione di dado
- * e pedine, conto del Via) -> decisione (timer) -> riepilogo.
+ * e pedine, conto del Via) -> decisione (timer) -> asta (se qualcuno è arrivato su un'attività
+ * libera) -> raffica (quiz di chi ha vinto) -> riepilogo.
  */
-export type Phase = 'lancio' | 'movimento' | 'decisione' | 'riepilogo' | 'finita';
+export type Phase = 'lancio' | 'movimento' | 'decisione' | 'asta' | 'raffica' | 'riepilogo' | 'finita';
 export type EndReason = 'giri' | 'tempo' | 'admin';
 
 export interface GameState {
@@ -376,7 +473,9 @@ export interface GameState {
   sharedQuestions: Record<string, AskedQuestion>;
   /** Operazioni in banca fatte prima del lancio: finiscono nel riepilogo del turno. */
   preRoll: Record<SeatId, Outcome[]>;
-  decks: { chance: string[]; supplier: string[]; events: string[] };
+  /** Aste del turno o del round in corso, con il loro esito (null se non ce ne sono). */
+  auction: AuctionState | null;
+  decks: { chance: string[]; supplier: string[]; events: string[]; rapid: string[] };
   clock: {
     /** Tempo di gioco trascorso, pause escluse. */
     elapsedMs: number;
@@ -402,7 +501,17 @@ export type Action =
   | { type: 'ANSWER'; at: number; seatId: SeatId; choice: number }
   /** Banca, sempre aperta nel proprio turno: amount > 0 prestito, amount < 0 rimborso. */
   | { type: 'BANK'; at: number; seatId: SeatId; amount: number }
-  /** Tempo scaduto: prima del lancio fa partire i dadi, durante una decisione la chiude. */
+  /** Offerta all'asta. Al rialzo deve superare l'offerta più alta; in busta chiusa è una sola. */
+  | { type: 'BID'; at: number; seatId: SeatId; businessId: string; amount: number }
+  /** Busta chiusa: la pedina rinuncia a fare offerte in questo round. */
+  | { type: 'AUCTION_PASS'; at: number; seatId: SeatId }
+  /** L'host chiude subito le offerte (per esempio quando nessuno vuole l'attività). */
+  | { type: 'AUCTION_END'; at: number }
+  | { type: 'RAPID_ANSWER'; at: number; seatId: SeatId; choice: number }
+  /**
+   * Tempo scaduto: prima del lancio fa partire i dadi, durante una decisione la chiude,
+   * all'asta aggiudica, nel quiz a raffica fissa il prezzo.
+   */
   | { type: 'TIMEOUT'; at: number }
   | { type: 'NEXT'; at: number }
   | { type: 'PAUSE'; at: number }

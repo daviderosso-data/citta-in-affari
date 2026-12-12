@@ -18,6 +18,11 @@ export function newGame(mode: Mode, seats: number, over: Partial<Rules> = {}, co
   return createGame({ ...regoleDefault(mode), ...over }, list, content, 42, 0);
 }
 
+/** Regole da passare a newGame per provare l'acquisto diretto, senza asta e senza quiz a raffica. */
+export function senzaAsta(mode: Mode, over: Partial<Rules> = {}): Partial<Rules> {
+  return { ...over, features: { ...regoleDefault(mode).features, auction: false, rapidQuiz: false } };
+}
+
 /** Copia lo stato e lo modifica: serve a preparare una situazione precisa. */
 export function patch(state: GameState, fn: (s: GameState) => void): GameState {
   const s = structuredClone(state);

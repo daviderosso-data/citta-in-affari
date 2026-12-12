@@ -6,6 +6,8 @@ import type {
   Action,
   Answer,
   AskedQuestion,
+  AuctionLot,
+  AuctionResult,
   Business,
   BusinessFigures,
   Content,
@@ -60,7 +62,8 @@ export function createGame(rules: Rules, seats: SeatInit[], content: Content, se
     turns: {},
     sharedQuestions: {},
     preRoll: {},
-    decks: { chance: [], supplier: [], events: [] },
+    auction: null,
+    decks: { chance: [], supplier: [], events: [], rapid: [] },
     clock: { elapsedMs: 0, lastAt: at, paused: false },
     turnDeadlineMs: null,
     decisionStartMs: null,
@@ -92,6 +95,8 @@ function newSeat(init: SeatInit, index: number, rules: Rules): SeatState {
     forcedLoans: 0,
     correct: 0,
     asked: 0,
+    rapidAsked: 0,
+    rapidCorrect: 0,
     netWorthByLap: [],
   };
 }
@@ -214,6 +219,27 @@ export function discountedPrice(rules: Rules, b: Business): number {
   return Math.round((b.price * (100 - rules.purchaseDiscountPct)) / 100);
 }
 
+/** Base d'asta di un'attività: una percentuale del prezzo di listino, arrotondata al taglio dei rilanci. */
+export function auctionBase(rules: Rules, b: Business): number {
+  const step = rules.auctionStep;
+  return Math.max(step, Math.round((b.price * rules.auctionBasePct) / 100 / step) * step);
+}
+
+/** Offerta massima di una pedina: i contanti più il prestito che può ancora chiedere. */
+export function bidLimit(rules: Rules, seat: SeatState): number {
+  return seat.cash + borrowable(rules, seat);
+}
+
+/** Offerta minima valida adesso: la base, oppure l'offerta più alta più un rilancio. */
+export function minBid(rules: Rules, lot: AuctionLot): number {
+  return lot.leader ? lot.amount + rules.auctionStep : lot.base;
+}
+
+/** Prezzo dopo il quiz a raffica: l'offerta con lo sconto o il sovrapprezzo accumulato. */
+export function rapidPrice(amount: number, pct: number): number {
+  return withPct(amount, pct);
+}
+
 /**
  * Tempo di gioco trascorso fino a "now" (pause escluse). Lo stato registra il tempo solo
  * a ogni azione: questa funzione serve all'interfaccia per mostrare i conti alla rovescia.
@@ -284,6 +310,7 @@ function startTurn(s: GameState): void {
   s.active = s.rules.mode === 'squadre' ? [s.seats[s.turnIndex].id] : s.seats.map((x) => x.id);
   s.turns = {};
   s.preRoll = {};
+  s.auction = null;
   s.sharedQuestions = {};
   s.decisionStartMs = null;
   s.decisionDeadlineMs = null;
@@ -298,6 +325,7 @@ function finish(s: GameState, reason: GameState['endReason']): void {
   s.active = [];
   s.turns = {};
   s.preRoll = {};
+  s.auction = null;
   s.sharedQuestions = {};
   s.turnDeadlineMs = null;
   s.decisionStartMs = null;
@@ -369,7 +397,10 @@ function land(s: GameState, content: Content, seat: SeatState, turn: TurnInfo): 
     case 'attivita': {
       const b = businessById(content, tile.businessId as string);
       const owner = ownerOf(s, b.id);
-      if (!owner) {
+      if (!owner && s.rules.features.auction) {
+        // Con l'asta nessuno compra direttamente: l'attività viene contesa da tutte le pedine.
+        turn.outcomes.push({ type: 'asta', businessId: b.id });
+      } else if (!owner) {
         // La banca è sempre aperta: l'offerta arriva anche a chi può arrivare al prezzo con un prestito.
         if (seat.cash + borrowable(s.rules, seat) >= b.price) {
           turn.pending = {
@@ -473,6 +504,17 @@ function doRoll(s: GameState, content: Content, dice: Record<SeatId, number[]>, 
   for (const id of s.active) {
     land(s, content, seatById(s, id) as SeatState, s.turns[id]);
   }
+  // 3) Le attività libere toccate in questo lancio vanno all'asta, dopo le altre decisioni.
+  const lots: AuctionLot[] = [];
+  for (const id of s.active) {
+    for (const o of s.turns[id].outcomes) {
+      if (o.type !== 'asta' || lots.some((l) => l.businessId === o.businessId)) continue;
+      const base = auctionBase(s.rules, businessById(content, o.businessId));
+      lots.push({ businessId: o.businessId, base, bids: [], leader: null, amount: 0, quiz: null, result: null });
+    }
+  }
+  s.auction =
+    lots.length > 0 ? { kind: s.rules.mode === 'squadre' ? 'rialzo' : 'busta', lots, done: [], startMs: 0, deadlineMs: 0 } : null;
   s.preRoll = {};
   s.phase = 'movimento';
 }
@@ -625,7 +667,193 @@ function finishDecision(s: GameState, content: Content): void {
     }
   }
   s.decisionDeadlineMs = null;
+  openAuction(s, content);
+}
+
+// ───────────────────────── Asta e quiz a raffica ─────────────────────────
+
+const NESSUN_VINCITORE: AuctionResult = { winner: null, bid: 0, pct: 0, price: 0, correct: 0, wrong: 0, loan: 0 };
+
+/** Dopo le decisioni: se qualcuno è arrivato su un'attività libera si aprono le offerte. */
+function openAuction(s: GameState, content: Content): void {
+  const a = s.auction;
+  if (!a) {
+    s.phase = 'riepilogo';
+    return;
+  }
+  const now = s.clock.elapsedMs;
+  a.startMs = now;
+  // Se nessuno può permettersi nemmeno la base, non si perde tempo ad aspettare.
+  const qualcunoPuo = a.lots.some((lot) => s.seats.some((seat) => bidLimit(s.rules, seat) >= lot.base));
+  if (!qualcunoPuo) {
+    closeBidding(s, content);
+    return;
+  }
+  // Al rialzo la prima offerta ha il tempo di una decisione (bisogna leggere la scheda);
+  // da lì in poi ogni rilancio fa ripartire il conto alla rovescia breve.
+  const secondi = a.kind === 'rialzo' ? s.rules.decisionSeconds : s.rules.auctionSeconds;
+  a.deadlineMs = now + secondi * 1000;
+  s.phase = 'asta';
+}
+
+function bid(s: GameState, content: Content, seatId: SeatId, businessId: string, amount: number): boolean {
+  const a = s.auction;
+  if (s.phase !== 'asta' || !a) return false;
+  const seat = seatById(s, seatId);
+  const lot = a.lots.find((l) => l.businessId === businessId);
+  if (!seat || !lot) return false;
+  const step = s.rules.auctionStep;
+  if (!Number.isInteger(amount) || amount < lot.base || (amount - lot.base) % step !== 0) return false;
+  if (amount > bidLimit(s.rules, seat)) return false;
+  const now = s.clock.elapsedMs;
+  if (a.kind === 'rialzo') {
+    // Non ci si rilancia da soli, e ogni rilancio deve superare l'offerta più alta.
+    if (lot.leader === seatId || amount < minBid(s.rules, lot)) return false;
+    lot.leader = seatId;
+    lot.amount = amount;
+    lot.bids.push({ seatId, amount, ms: now - a.startMs });
+    a.deadlineMs = now + s.rules.auctionSeconds * 1000;
+    return true;
+  }
+  // Busta chiusa: una sola offerta per pedina, su una sola attività.
+  if (a.done.includes(seatId)) return false;
+  lot.bids.push({ seatId, amount, ms: now - a.startMs });
+  a.done.push(seatId);
+  if (a.done.length >= s.seats.length) closeBidding(s, content);
+  return true;
+}
+
+function auctionPass(s: GameState, content: Content, seatId: SeatId): boolean {
+  const a = s.auction;
+  if (s.phase !== 'asta' || !a || a.kind !== 'busta') return false;
+  if (!seatById(s, seatId) || a.done.includes(seatId)) return false;
+  a.done.push(seatId);
+  if (a.done.length >= s.seats.length) closeBidding(s, content);
+  return true;
+}
+
+/** Pesca la prossima domanda veloce. */
+function nextRapidQuestion(s: GameState, content: Content): AskedQuestion | null {
+  const id = draw(
+    s,
+    'rapid',
+    content.rapidQuestions.map((q) => q.id),
+  );
+  const q = content.rapidQuestions.find((x) => x.id === id);
+  return q ? askQuestion(s, q) : null;
+}
+
+/** Chiude le offerte: chi ha vinto passa al quiz a raffica, oppure paga subito. */
+function closeBidding(s: GameState, content: Content): void {
+  const a = s.auction;
+  if (!a) return;
+  if (a.kind === 'busta') {
+    // Vince l'offerta più alta; a parità chi l'ha fatta prima.
+    for (const lot of a.lots) {
+      const best = [...lot.bids].sort((x, y) => y.amount - x.amount || x.ms - y.ms)[0];
+      lot.leader = best ? best.seatId : null;
+      lot.amount = best ? best.amount : 0;
+    }
+  }
+  const now = s.clock.elapsedMs;
+  const sold = a.lots.filter((lot) => lot.leader !== null);
+  if (sold.length === 0 || !s.rules.features.rapidQuiz || content.rapidQuestions.length === 0) {
+    settleAuction(s);
+    return;
+  }
+  for (const lot of sold) {
+    lot.quiz = {
+      seatId: lot.leader as SeatId,
+      pct: 0,
+      correct: 0,
+      wrong: 0,
+      question: nextRapidQuestion(s, content),
+      questionShownMs: now,
+      last: null,
+      done: false,
+    };
+  }
+  a.deadlineMs = now + s.rules.rapidSeconds * 1000;
+  s.phase = 'raffica';
+}
+
+function rapidAnswer(s: GameState, content: Content, seatId: SeatId, choice: number): boolean {
+  const a = s.auction;
+  if (s.phase !== 'raffica' || !a) return false;
+  const seat = seatById(s, seatId);
+  const quiz = a.lots.find((lot) => lot.quiz && lot.quiz.seatId === seatId && !lot.quiz.done)?.quiz;
+  if (!seat || !quiz || !quiz.question || !validChoice(quiz.question, choice)) return false;
+  const now = s.clock.elapsedMs;
+  const correct = choice === quiz.question.correct;
+  const max = s.rules.rapidMaxPct;
+  quiz.pct = Math.max(-max, Math.min(max, quiz.pct + (correct ? -s.rules.rapidStepPct : s.rules.rapidStepPct)));
+  if (correct) quiz.correct += 1;
+  else quiz.wrong += 1;
+  quiz.last = correct;
+  seat.rapidAsked += 1;
+  if (correct) seat.rapidCorrect += 1;
+  s.answers.push({
+    seatId,
+    round: s.round,
+    source: 'raffica',
+    questionId: quiz.question.id,
+    topic: quiz.question.topic,
+    answered: true,
+    correct,
+    ms: now - quiz.questionShownMs,
+  });
+  if (quiz.pct <= -max) {
+    // Sconto massimo raggiunto: il quiz finisce qui.
+    quiz.done = true;
+    quiz.question = null;
+  } else {
+    quiz.question = nextRapidQuestion(s, content);
+    quiz.questionShownMs = now;
+  }
+  if (a.lots.every((lot) => !lot.quiz || lot.quiz.done)) settleAuction(s);
+  return true;
+}
+
+/**
+ * Fine dell'asta: chi ha vinto paga l'offerta, corretta dal quiz a raffica, e diventa proprietario.
+ * Se i contanti non bastano la banca presta la differenza, a tagli interi.
+ */
+function settleAuction(s: GameState): void {
+  const a = s.auction;
+  if (a) {
+    for (const lot of a.lots) {
+      const seat = lot.leader ? seatById(s, lot.leader) : undefined;
+      if (!seat) {
+        lot.leader = null;
+        lot.result = { ...NESSUN_VINCITORE };
+        continue;
+      }
+      const pct = lot.quiz ? lot.quiz.pct : 0;
+      const price = rapidPrice(lot.amount, pct);
+      let loan = 0;
+      if (seat.cash < price) {
+        const step = s.rules.loanStep;
+        loan = Math.ceil((price - seat.cash) / step) * step;
+        seat.debt += loan;
+        seat.loansTaken += loan;
+        moveCash(seat, loan, 'prestito');
+      }
+      moveCash(seat, -price, 'acquisto');
+      seat.businesses.push(lot.businessId);
+      if (lot.quiz) {
+        lot.quiz.done = true;
+        lot.quiz.question = null;
+      }
+      lot.result = { winner: seat.id, bid: lot.amount, pct, price, correct: lot.quiz?.correct ?? 0, wrong: lot.quiz?.wrong ?? 0, loan };
+    }
+  }
   s.phase = 'riepilogo';
+}
+
+/** Asta annullata dal docente ("salta turno" durante le offerte): le attività restano libere. */
+function cancelAuction(s: GameState): void {
+  for (const lot of s.auction?.lots ?? []) lot.leader = null;
+  settleAuction(s);
 }
 
 // ───────────────────────── Avanzamento ─────────────────────────
@@ -711,11 +939,28 @@ function apply(s: GameState, a: Action, content: Content): boolean {
       return answer(s, content, a.seatId, a.choice);
     case 'BANK':
       return bank(s, a.seatId, a.amount);
+    case 'BID':
+      return bid(s, content, a.seatId, a.businessId, a.amount);
+    case 'AUCTION_PASS':
+      return auctionPass(s, content, a.seatId);
+    case 'AUCTION_END':
+      if (s.phase !== 'asta') return false;
+      closeBidding(s, content);
+      return true;
+    case 'RAPID_ANSWER':
+      return rapidAnswer(s, content, a.seatId, a.choice);
     case 'TIMEOUT':
       if (s.phase === 'lancio') {
         // Tempo scaduto prima del lancio: i dadi partono da soli.
         if (s.turnDeadlineMs === null || s.clock.elapsedMs < s.turnDeadlineMs) return false;
         rollDice(s, content, true);
+        return true;
+      }
+      if (s.phase === 'asta' || s.phase === 'raffica') {
+        // Vale solo a tempo davvero scaduto: un rilancio arrivato all'ultimo fa ripartire il conto.
+        if (!s.auction || s.clock.elapsedMs < s.auction.deadlineMs) return false;
+        if (s.phase === 'asta') closeBidding(s, content);
+        else settleAuction(s);
         return true;
       }
       if (s.phase !== 'decisione') return false;
@@ -731,22 +976,23 @@ function apply(s: GameState, a: Action, content: Content): boolean {
       return true;
     case 'RESUME':
       return false;
-    case 'SKIP_TURN':
-      if (s.phase === 'lancio') {
+    case 'SKIP_TURN': {
+      // Prima del lancio o nel riepilogo si passa oltre; a turno in corso si chiude tutto
+      // quello che è aperto (decisioni scadute, asta annullata, quiz fermato) e si va al riepilogo.
+      if (s.phase === 'lancio' || s.phase === 'riepilogo') {
         advance(s, content);
-      } else if (s.phase === 'movimento') {
-        arrive(s, content);
-        if ((s.phase as string) === 'decisione') {
-          timeoutAll(s);
-          finishDecision(s, content);
-        }
-      } else if (s.phase === 'decisione') {
+        return true;
+      }
+      const fase = (): string => s.phase;
+      if (fase() === 'movimento') arrive(s, content);
+      if (fase() === 'decisione') {
         timeoutAll(s);
         finishDecision(s, content);
-      } else {
-        advance(s, content);
       }
+      if (fase() === 'asta') cancelAuction(s);
+      if (fase() === 'raffica') settleAuction(s);
       return true;
+    }
     case 'ADJUST_CASH':
       return adjustCash(s, a.seatId, a.delta);
     case 'END_NOW':

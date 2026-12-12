@@ -1,7 +1,7 @@
 import type { Question, Topic } from '../game/types';
 
-// IN ATTESA DELLA TAPPA b4: le caselle "Domanda bonus" non esistono più sul tabellone.
-// Queste domande facili serviranno al quiz a raffica sul prezzo d'acquisto.
+// Le caselle "Domanda bonus" non esistono più sul tabellone. Le domande più brevi di questo
+// mazzo entrano nel quiz a raffica (vedi domandeRaffica.ts); le altre restano qui di scorta.
 //
 // Domande bonus: economia di base e percentuali, livello prima-seconda superiore,
 // con esempi da bar e salone. Ogni domanda ha una spiegazione breve.

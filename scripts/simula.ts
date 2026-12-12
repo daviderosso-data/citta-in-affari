@@ -19,6 +19,8 @@ function prova(titolo: string, mode: Mode, pedine: number, modifica: Partial<Rul
   const giriUltimo: number[] = [];
   const vendute: number[] = [];
   const domande: number[] = [];
+  const raffica: number[] = [];
+  const pagato: number[] = [];
   const fine = { giri: 0, tempo: 0, admin: 0 };
   let problemi = 0;
 
@@ -31,6 +33,11 @@ function prova(titolo: string, mode: Mode, pedine: number, modifica: Partial<Rul
     giriUltimo.push(Math.min(...laps));
     vendute.push(res.state.seats.reduce((n, s) => n + s.businesses.length, 0));
     domande.push(media(res.state.seats.map((s) => s.asked)));
+    raffica.push(media(res.state.seats.map((s) => s.rapidAsked)));
+    // Quanto si paga in media un'attività, in percentuale del prezzo di listino.
+    const speso = res.state.seats.reduce((n, s) => n - s.flows.acquisto, 0);
+    const listino = res.state.seats.reduce((n, s) => n + s.businesses.reduce((m, id) => m + (MAZZO_GENERICO.businesses.find((b) => b.id === id)?.price ?? 0), 0), 0);
+    if (listino > 0) pagato.push((speso / listino) * 100);
     if (res.state.endReason) fine[res.state.endReason]++;
     if (i === 0) ranking(res.state, MAZZO_GENERICO); // verifica che la classifica si calcoli
   }
@@ -38,7 +45,7 @@ function prova(titolo: string, mode: Mode, pedine: number, modifica: Partial<Rul
   const f = (n: number) => n.toFixed(1).padStart(5);
   console.log(
     `${titolo.padEnd(34)} durata ${f(media(minuti))} min (max ${f(Math.max(...minuti))}) | giri primo ${f(media(giriPrimo))} ultimo ${f(media(giriUltimo))} | ` +
-      `attività vendute ${f(media(vendute))}/${MAZZO_GENERICO.businesses.length} | domande a testa ${f(media(domande))} | fine: giri ${fine.giri}, tempo ${fine.tempo} | problemi ${problemi}`,
+      `attività vendute ${f(media(vendute))}/${MAZZO_GENERICO.businesses.length} (pagate ${f(media(pagato))}% del listino) | domande a testa ${f(media(domande))} + raffica ${f(media(raffica))} | fine: giri ${fine.giri}, tempo ${fine.tempo} | problemi ${problemi}`,
   );
 }
 
@@ -48,6 +55,9 @@ prova('Squadre, 3 squadre, 2 dadi', 'squadre', 3);
 prova('Squadre, 2 squadre, 2 dadi', 'squadre', 2);
 prova('Squadre, 4 squadre, 1 dado', 'squadre', 4, { diceCount: 1 });
 prova('Squadre, 4 squadre, senza limite giri', 'squadre', 4, { maxLaps: 99 });
+prova('Squadre, 4 squadre, 4 giri', 'squadre', 4, { maxLaps: 4 });
+prova('Squadre, 4 squadre, quiz da 60 s', 'squadre', 4, { rapidSeconds: 60 });
+prova('Squadre, 4 squadre, senza asta', 'squadre', 4, { features: { ...regoleDefault('squadre').features, auction: false, rapidQuiz: false } });
 prova('Individuale, 9 giocatori', 'individuale', 9);
 prova('Individuale, 6 giocatori', 'individuale', 6);
 prova('Individuale, 3 giocatori', 'individuale', 3);
