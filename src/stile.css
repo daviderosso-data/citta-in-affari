@@ -2877,3 +2877,69 @@ td.totale {
   font-size: 30px;
   line-height: 1.3;
 }
+
+/* ───────────── Scene 3D (tappa f): dadi e podio. Con la grafica semplificata non esistono. ───────────── */
+
+.dadi-3d {
+  /* la tela è più grande del dado, per lasciargli lo spazio di rotolare: non deve spostare il resto */
+  margin: -24px 0;
+}
+
+.dadi-3d canvas,
+.podio-scena canvas {
+  display: block;
+}
+
+.podio.podio-3d {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+}
+
+.podio-scena {
+  flex: none;
+  position: relative;
+}
+
+.podio-nomi {
+  display: flex;
+  justify-content: center;
+}
+
+.podio-cartello {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.podio-cartello .podio-nome {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.menu-griglia .menu-largo {
+  grid-column: 1 / -1;
+}
+
+/* ───────────── Illustrazioni delle attività (tappa f) ───────────── */
+
+.insegna-testa {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.insegna-testa .insegna-nome {
+  margin-bottom: 0;
+}
+
+.insegna-testa .illustrazione {
+  flex: none;
+  margin: -10px -4px 0 0;
+}

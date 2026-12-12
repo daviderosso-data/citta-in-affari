@@ -252,3 +252,15 @@ describe('regole di default', () => {
     expect(individuale.turnSeconds).toBe(45);
   });
 });
+
+describe('illustrazioni delle attività', () => {
+  it('ogni illustrazione elencata è di una vera attività e il suo file esiste', async () => {
+    const { existsSync } = await import('node:fs');
+    const { ILLUSTRAZIONI } = await import('./illustrazioni');
+    const attivita = new Set(C.businesses.map((b) => b.id));
+    for (const id of ILLUSTRAZIONI) {
+      expect(attivita.has(id), `"${id}" non è un'attività`).toBe(true);
+      expect(existsSync(`public/illustrazioni/${id}.webp`), `manca public/illustrazioni/${id}.webp`).toBe(true);
+    }
+  });
+});

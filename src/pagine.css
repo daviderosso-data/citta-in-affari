@@ -1033,3 +1033,34 @@ input[type='text'].codice-grande::placeholder {
     color: var(--tenue);
   }
 }
+
+/* Una scelta sì/no con la sua spiegazione (pagina iniziale: grafica semplificata). */
+.spunta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.spunta input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 2px 0 0;
+  accent-color: #14213d;
+}
+
+.spunta small {
+  display: block;
+  font-size: 16px;
+  color: #4b5873;
+}
+
+/* Disegno dell'attività sopra il titolo di una schermata del telefono. */
+.illustrazione-testa {
+  display: block;
+  margin: 0 auto 4px;
+}

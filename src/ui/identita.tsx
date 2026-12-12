@@ -48,6 +48,29 @@ function stella(): string {
   }).join(' ');
 }
 
+const TRIANGOLO = '12,2 22.5,20.5 1.5,20.5';
+const ROMBO = '12,1 23,12 12,23 1,12';
+const CROCE = '8,2 16,2 16,8 22,8 22,16 16,16 16,22 8,22 8,16 2,16 2,8 8,8';
+
+/**
+ * Il contorno delle forme fatte di lati dritti, su un quadrato 24 × 24 (y verso il basso).
+ * Cerchio, quadrato e anello non hanno una lista di punti: restituisce null.
+ * Serve alle pedine 3D, che devono avere la stessa identica forma di quelle disegnate.
+ */
+export function contornoForma(forma: FormaTipo): Array<[number, number]> | null {
+  const punti: Partial<Record<FormaTipo, string>> = {
+    triangolo: TRIANGOLO,
+    rombo: ROMBO,
+    stella: stella(),
+    esagono: poligono(6, 11, 0),
+    croce: CROCE,
+    pentagono: poligono(5, 11),
+  };
+  const testo = punti[forma];
+  if (!testo) return null;
+  return testo.split(' ').map((coppia) => coppia.split(',').map(Number) as [number, number]);
+}
+
 /** Il simbolo di una pedina: forma piena del suo colore, con bordo bianco per staccare dallo sfondo. */
 export function Forma({ indice, size = 28, bordo = true }: { indice: number; size?: number; bordo?: boolean }) {
   const { colore, forma } = identita(indice);
@@ -63,13 +86,13 @@ export function Forma({ indice, size = 28, bordo = true }: { indice: number; siz
       figura = <circle cx="12" cy="12" r="10" {...comune} />;
       break;
     case 'triangolo':
-      figura = <polygon points="12,2 22.5,20.5 1.5,20.5" {...comune} />;
+      figura = <polygon points={TRIANGOLO} {...comune} />;
       break;
     case 'quadrato':
       figura = <rect x="2.5" y="2.5" width="19" height="19" rx="2" {...comune} />;
       break;
     case 'rombo':
-      figura = <polygon points="12,1 23,12 12,23 1,12" {...comune} />;
+      figura = <polygon points={ROMBO} {...comune} />;
       break;
     case 'stella':
       figura = <polygon points={stella()} {...comune} />;
@@ -78,7 +101,7 @@ export function Forma({ indice, size = 28, bordo = true }: { indice: number; siz
       figura = <polygon points={poligono(6, 11, 0)} {...comune} />;
       break;
     case 'croce':
-      figura = <polygon points="8,2 16,2 16,8 22,8 22,16 16,16 16,22 8,22 8,16 2,16 2,8 8,8" {...comune} />;
+      figura = <polygon points={CROCE} {...comune} />;
       break;
     case 'pentagono':
       figura = <polygon points={poligono(5, 11)} {...comune} />;

@@ -131,6 +131,14 @@ In classe la pagina della lavagna deve restare **aperta e in primo piano** per t
 
 La "partita veloce a squadre" continua a non salvare niente: mostra solo classifica e commenti sulla lavagna.
 
+### Provare la grafica 3D
+
+1. "Partita veloce a squadre" → "Avvia la partita" → "Tira i dadi": i dadi rotolano in 3D e si fermano sul numero uscito.
+2. "Menu del docente" → "Termina ora": nella classifica finale il podio è in 3D, con le pedine che ci cadono sopra.
+3. Per tornare al 2D: "Menu del docente" → "Grafica semplificata", oppure la spunta in fondo alla pagina iniziale. Se il computer non ha WebGL succede da solo.
+
+Il 3D si scarica solo quando serve (la prima volta i dadi compaiono un attimo in 2D).
+
 Per ripartire da zero: `npx supabase db reset`. Per spegnere: `npx supabase stop`.
 
 ## Mettere online il database (Supabase)

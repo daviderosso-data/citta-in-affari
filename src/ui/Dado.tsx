@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const PUNTI: Record<number, Array<[number, number]>> = {
+/** Posizione dei punti di ogni faccia, su un quadrato 100 × 100 (li usa anche il dado 3D). */
+export const PUNTI: Record<number, Array<[number, number]>> = {
   1: [[50, 50]],
   2: [
     [28, 28],

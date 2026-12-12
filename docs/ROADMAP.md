@@ -15,7 +15,7 @@ Ogni sotto-tappa segue il metodo di sempre: prima motore e test, poi simulazione
 | **b4** ✅ fatta. Asta e quiz a raffica | Un'attività libera non si compra più direttamente: parte un'asta. Chi vince risponde a domande una dopo l'altra per un tempo scelto dal docente (30-60 secondi): ogni risposta giusta -5% sul prezzo, ogni sbagliata +5%. | 5, 6 |
 | **b5** ✅ fatta. Investimenti e prezzi | Investimenti nelle proprie attività, presentati come quiz. Prezzo dei servizi scelto dal proprietario, con clienti che reagiscono a prezzo, qualità e quantità. | 4a, 4b |
 | **c, d, e** | Come prima, ma sulle regole nuove: i preset del docente comprendono i nuovi parametri; in Individuale asta, quiz e gestione avvengono sui telefoni. | |
-| **f** Grafica | Illustrazioni create con Gemini (attività, carte, pedine) e poi 3D. Le illustrazioni delle attività si possono anticipare dopo la b3, quando il tabellone è definitivo: farle prima vorrebbe dire rifarle. | 1 |
+| **f** Grafica | **3D fatto** (dadi in Squadre, podio con la città, "grafica semplificata"). Illustrazioni delle 16 attività: create con Gemini in un foglio 4 × 4, da ritagliare con `scripts/ritaglia-icone.py`. In origine: illustrazioni create con Gemini (attività, carte, pedine) e poi 3D. Le illustrazioni delle attività si possono anticipare dopo la b3, quando il tabellone è definitivo: farle prima vorrebbe dire rifarle. | 1 |
 | **g** | Deploy completo, come prima. | |
 
 ### Come sono state interpretate le richieste

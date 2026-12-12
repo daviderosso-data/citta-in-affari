@@ -3,6 +3,7 @@
 // Qui arriva solo la vista pubblica dello stato: le risposte giuste non ci sono finché
 // la domanda è aperta (vedi src/game/public.ts).
 
+import { Illustrazione } from '../../ui/Illustrazione';
 import { useEffect, useMemo, useState } from 'react';
 import { mazzo, TEMPI_UI } from '../../content';
 import { bidLimit, businessById, elapsedAt, NASCOSTA, netWorth, ranking, rapidPrice } from '../../game';
@@ -440,6 +441,7 @@ function Decisione({ tavolo, turn }: { tavolo: Tavolo; turn: TurnInfo | undefine
     const mancano = b.price - seat.cash;
     return (
       <section className="foglio">
+        <Illustrazione id={b.id} size={76} className="illustrazione-testa" />
         <h2>{b.name} è libera</h2>
         <p className="prezzo-grande">{euro(b.price)}</p>
         {tempo}
@@ -524,6 +526,7 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
     const prestito = Math.max(0, importo - seat.cash);
     return (
       <section className="foglio">
+        <Illustrazione id={b.id} size={76} className="illustrazione-testa" />
         <h2>La tua offerta per {b.name}</h2>
         {tempo}
         <Passo
@@ -618,6 +621,7 @@ function Raffica({ tavolo }: { tavolo: Tavolo }) {
   const segno = quiz.pct > 0 ? '+' : '';
   return (
     <section className="foglio">
+      <Illustrazione id={b.id} size={76} className="illustrazione-testa" />
       <h2>Hai vinto: {b.name}</h2>
       <p className="nota">
         Ogni risposta giusta abbassa il prezzo del {stato.rules.rapidStepPct}%, ogni sbagliata lo alza del {stato.rules.rapidStepPct}%.

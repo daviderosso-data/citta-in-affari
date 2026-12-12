@@ -1,6 +1,7 @@
 // La pagina iniziale: funziona sia sul telefono degli studenti sia sul PC del docente.
 
 import { useState } from 'react';
+import { scegliGraficaSemplice, useGraficaSemplice } from '../../lib/grafica';
 import { vai } from '../../lib/percorso';
 
 const LUNGHEZZA_CODICE = 6;
@@ -50,6 +51,7 @@ export function CampoCodice({ errore }: { errore?: string }) {
 }
 
 export function Home({ partitaInCorso }: { partitaInCorso: boolean }) {
+  const semplice = useGraficaSemplice();
   return (
     <div className="pagina">
       <main className="colonna">
@@ -78,6 +80,13 @@ export function Home({ partitaInCorso }: { partitaInCorso: boolean }) {
               Partita veloce a squadre
             </button>
             <p className="nota">La partita veloce si gioca su un solo schermo e non salva i risultati.</p>
+            <label className="spunta">
+              <input type="checkbox" checked={semplice} onChange={(e) => scegliGraficaSemplice(e.target.checked)} />
+              <span>
+                Grafica semplificata
+                <small>Niente 3D per dadi e podio. Utile su un computer lento.</small>
+              </span>
+            </label>
           </div>
         </section>
       </main>

@@ -7,6 +7,7 @@ import { ranking, seatById } from '../../game';
 import { euro, numero } from '../../lib/formato';
 import { GraficoPatrimonio } from '../../ui/GraficoPatrimonio';
 import { Forma } from '../../ui/identita';
+import { Podio } from '../../ui/Podio';
 import type { PartitaLocale } from './usePartitaLocale';
 
 const MOTIVO = {
@@ -43,8 +44,15 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
         </p>
       </header>
 
-      <section className="podio" aria-label="Podio">
-        {ordinePodio.map((r) => {
+      <Podio
+        posti={ordinePodio.map((r) => ({
+          seatId: r.seatId,
+          posizione: r.position,
+          indice: seatById(state, r.seatId)?.color ?? 0,
+          nome: r.name,
+          punti: `${numero(r.total)} punti`,
+        }))}
+        piano={ordinePodio.map((r) => {
           const seat = seatById(state, r.seatId);
           return (
             <div key={r.seatId} className={`podio-posto podio-${r.position}`}>
@@ -55,7 +63,7 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
             </div>
           );
         })}
-      </section>
+      />
 
       <section className="finale-tabella">
         <table>

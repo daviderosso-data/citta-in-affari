@@ -23,7 +23,7 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts).
                public.ts = vista dello stato senza risposte; regia.ts = quando l'host muove da solo (Individuale)
 src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
-src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine)
+src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine, grafica.ts = 3D o semplificata)
 src/feedback/  risultati di una partita (risultati.ts) e commento finale generato da regole (commento.ts);
                testi e soglie del commento stanno in src/content/commenti.ts
 src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica, host (stato e mosse),
@@ -33,9 +33,12 @@ src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestion
                home/, giocatore/ (telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
                docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica),
                individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
-src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico
-src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
-scripts/       simula.ts, entra-finti.ts
+src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico;
+               Dadi.tsx e Podio.tsx scelgono fra 2D e 3D, Ripiego.tsx torna al 2D se il 3D si rompe, Illustrazione.tsx
+src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi della città), disegni.ts (texture disegnate al volo).
+               Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
+public/illustrazioni/  disegni delle attività (<id>.webp); l'elenco di quelli presenti è in src/content/illustrazioni.ts
+scripts/       simula.ts, entra-finti.ts, ritaglia-icone.py (foglio 4 × 4 di Gemini → 16 file .webp)
 supabase/migrations/  SQL versionato, una migrazione per tappa; config.toml per il database locale
 docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 ```
@@ -126,6 +129,14 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Gestione** (`src/features/squadre/Gestione.tsx`): dialogo aperto dal pulsante in alto prima del lancio; prezzo con previsione "adesso / nuovo prezzo", carte degli investimenti, domanda ed esito. Con una domanda aperta non si chiude.
 - **Mai mostrare la risposta prima del tempo:** nei testi che accompagnano una domanda non compare nessun numero calcolato (per esempio il prezzo scontato).
 
+## Grafica (tappa f)
+
+- **Il 3D è solo sulla lavagna e solo un abbellimento:** dadi della modalità Squadre (`Dadi`) e podio della schermata finale (`Podio`, usato da entrambe le modalità). Telefono e dado piccolo della lavagna individuale restano 2D. Il numero del dado lo decide sempre il motore: la scena lo mostra soltanto.
+- **Scelta 2D/3D:** `useGrafica3D()` in `src/lib/grafica.ts` = scelta del docente (`localStorage`, chiave `citta-in-affari/grafica`; pulsante nel menu del docente e spunta in pagina iniziale) **e** WebGL presente. Senza scelta salvata: 3D, tranne con "riduci animazioni" del sistema. Mentre il 3D si scarica, o se si rompe (`Ripiego`), si vede il 2D.
+- **Camera ortografica** in tutte le scene: così i cartellini HTML con nome e punti si allineano ai gradini (`PASSO × zoom` px; le misure sono ripetute in `src/ui/Podio.tsx` per non importare la scena). Nessun testo da leggere dentro la scena, a parte la posizione sul gradino.
+- Finito l'ingresso delle pedine il podio passa a `frameloop="demand"`: la schermata finale resta aperta a lungo e non deve scaldare il PC.
+- **Illustrazioni:** `Illustrazione` non mostra niente se l'id non è in `ILLUSTRAZIONI` (un test controlla che il file esista). Sono decorative (`alt=""`): il nome è sempre scritto accanto.
+
 ## Decisioni prese
 
 - Dadi: 2 in Squadre, 1 in Individuale (`rules.diceCount`). Con 1 dado in Squadre si fanno 2 o 3 giri in 45 minuti.
@@ -157,5 +168,5 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] c) database, login admin, creazione partita, sala d'attesa
 - [x] d) modalità Individuale multi-dispositivo
 - [x] e) risultati, commento finale, classifiche
-- [ ] f) grafica: illustrazioni create con Gemini, poi animazioni 3D
+- [ ] f) grafica: 3D fatto (dadi, podio con la città, grafica semplificata); illustrazioni delle attività create con Gemini, da scaricare e ritagliare
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)

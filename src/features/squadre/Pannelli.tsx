@@ -6,7 +6,8 @@ import { bidLimit, borrowable, businessById, businessFigures, effectiveLoanPct, 
 import type { AskedQuestion, AuctionLot, Content, GameState, Pending, RapidQuiz, SeatState, TurnInfo } from '../../game';
 import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
 import { Avanza } from '../../ui/Avanza';
-import { Dado } from '../../ui/Dado';
+import { Dadi } from '../../ui/Dadi';
+import { Illustrazione } from '../../ui/Illustrazione';
 import { Forma } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Passo } from '../../ui/Passo';
@@ -150,11 +151,7 @@ export function PannelloMovimento({
       onClick={() => (passo === 'dado' ? setPasso('pedina') : dopo.current())}
       aria-label="Salta l'animazione"
     >
-      <div className="dadi">
-        {turn.dice.map((d, i) => (
-          <Dado key={i} valore={d} rotola={passo === 'dado' && !fermo} size={150} />
-        ))}
-      </div>
+      <Dadi valori={turn.dice} rotola={passo === 'dado' && !fermo} size={150} />
       <p className="testo-grande">
         {passo === 'dado' ? 'Il dado rotola...' : passi === 1 ? 'Avanti di 1 casella' : `Avanti di ${passi} caselle`}
       </p>
@@ -191,7 +188,10 @@ export function PannelloDecisione({
         <div className="insegna">
           <div className="tenda tenda-grande" />
           <div className="insegna-corpo">
-            <h2 className="insegna-nome">{b.name}</h2>
+            <div className="insegna-testa">
+              <h2 className="insegna-nome">{b.name}</h2>
+              <Illustrazione id={b.id} size={84} />
+            </div>
             <dl className="scheda-dati">
               <div>
                 <dt>Prezzo d'acquisto</dt>
@@ -329,7 +329,10 @@ export function PannelloAsta({
         <div className="insegna">
           <div className="tenda tenda-grande" />
           <div className="insegna-corpo">
-            <h2 className="insegna-nome">{b.name}</h2>
+            <div className="insegna-testa">
+              <h2 className="insegna-nome">{b.name}</h2>
+              <Illustrazione id={b.id} size={84} />
+            </div>
             <dl className="scheda-dati">
               <div>
                 <dt>Prezzo di listino</dt>

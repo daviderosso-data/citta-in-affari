@@ -371,3 +371,7 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 76. **Le risposte per argomento contano tutte le domande** (anche quiz a raffica e investimenti, che non danno punti): per capire che cosa ripassare servono tutte.
 77. **Il commento personale lo vede solo chi ha giocato,** sul proprio telefono; sulla lavagna a squadre si apre con "Commenti delle squadre". In Individuale sulla lavagna resta solo la classifica: i commenti dei singoli li vede il docente nella pagina dei risultati.
 78. **Una partita a squadre abbandonata a metà viene cancellata** (non avrebbe una classifica). Per chiuderla con i risultati si usa "Termina ora".
+79. **Il 3D c'è solo sulla lavagna:** dadi della modalità Squadre e podio finale (con i negozi della città sullo sfondo). Sui telefoni resta tutto in 2D: sono tanti, diversi e spesso lenti, e lì conta solo leggere bene.
+80. **Il 3D non cambia mai il gioco:** il numero del dado lo decide il motore, la scena lo mostra. Il dado fermo è girato appena, con i lati in ombra, perché si legga solo la faccia uscita.
+81. **Grafica semplificata:** si sceglie dalla pagina iniziale o dal menu del docente e vale per quel computer. Parte già attiva se il sistema chiede meno animazioni; senza WebGL il gioco passa al 2D da solo.
+82. **Sul podio 3D le pedine hanno la stessa forma e lo stesso colore di sempre;** nome e punti restano scritti sotto, in testo normale.

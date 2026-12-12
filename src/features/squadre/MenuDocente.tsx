@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { euro, euroConSegno } from '../../lib/formato';
+import { scegliGraficaSemplice, useGraficaSemplice } from '../../lib/grafica';
 import { Forma } from '../../ui/identita';
 import { schermoIntero } from '../../ui/Palco';
 import { Passo } from '../../ui/Passo';
@@ -14,6 +15,7 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
   const [vista, setVista] = useState<Vista>('menu');
   const [squadra, setSquadra] = useState(state.seats[0].id);
   const [importo, setImporto] = useState(0);
+  const semplice = useGraficaSemplice();
 
   const riprendi = () => {
     dispatch({ type: 'RESUME' });
@@ -151,6 +153,14 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
           </button>
           <button type="button" className="pulsante secondario" onClick={() => setVista('abbandona')}>
             Abbandona la partita
+          </button>
+          <button
+            type="button"
+            className="pulsante secondario menu-largo"
+            aria-pressed={semplice}
+            onClick={() => scegliGraficaSemplice(!semplice)}
+          >
+            {semplice ? 'Grafica semplificata: sì (tocca per il 3D)' : 'Grafica semplificata: no (tocca per togliere il 3D)'}
           </button>
         </div>
       </div>
