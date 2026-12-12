@@ -17,6 +17,7 @@ import type { Classe, PartitaDb } from '../../net/tipi';
 import type { Squadra } from '../squadre/usePartitaLocale';
 import { PaginaClasse } from './Classe';
 import { NuovaPartita } from './NuovaPartita';
+import { ClassificaClasse, RisultatiPartita } from './Risultati';
 import { SalaAttesa } from './SalaAttesa';
 
 export type AvviaSquadre = (squadre: Squadra[], regole: Rules, gameId: string) => void;
@@ -25,7 +26,9 @@ export function AreaDocente({ parti, onAvviaSquadre }: { parti: string[]; onAvvi
   const sessione = useSessione();
   if (sessione === undefined) return <Pagina titolo="Area docente">{<p>Un attimo…</p>}</Pagina>;
   if (sessione === null) return <Accesso />;
+  if (parti[0] === 'classe' && parti[1] && parti[2] === 'classifica') return <ClassificaClasse key={parti[1]} id={parti[1]} />;
   if (parti[0] === 'classe' && parti[1]) return <PaginaClasse key={parti[1]} id={parti[1]} />;
+  if (parti[0] === 'risultati' && parti[1]) return <RisultatiPartita key={parti[1]} id={parti[1]} />;
   if (parti[0] === 'nuova') return <NuovaPartita />;
   if (parti[0] === 'partita' && parti[1]) return <SalaAttesa key={parti[1]} id={parti[1]} onAvviaSquadre={onAvviaSquadre} />;
   return <Cruscotto email={sessione.user.email ?? ''} />;
@@ -194,9 +197,14 @@ function Cruscotto({ email }: { email: string }) {
             {classi.map((c) => (
               <li key={c.id}>
                 <strong>{c.name}</strong>
-                <button type="button" className="pulsante" onClick={() => vai(`/docente/classe/${c.id}`)}>
-                  Studenti
-                </button>
+                <div className="riga-azioni">
+                  <button type="button" className="pulsante" onClick={() => vai(`/docente/classe/${c.id}/classifica`)}>
+                    Classifica
+                  </button>
+                  <button type="button" className="pulsante" onClick={() => vai(`/docente/classe/${c.id}`)}>
+                    Studenti
+                  </button>
+                </div>
               </li>
             ))}
             {classi.length === 0 && <li className="vuoto">Ancora nessuna classe.</li>}
@@ -243,7 +251,11 @@ function Cruscotto({ email }: { email: string }) {
                 </div>
               ) : (
                 <div className="riga-azioni">
-                  {p.status !== 'finita' && (
+                  {p.status === 'finita' ? (
+                    <button type="button" className="pulsante" onClick={() => vai(`/docente/risultati/${p.id}`)}>
+                      Risultati
+                    </button>
+                  ) : (
                     <button type="button" className="pulsante" onClick={() => vai(`/docente/partita/${p.id}`)}>
                       Apri
                     </button>

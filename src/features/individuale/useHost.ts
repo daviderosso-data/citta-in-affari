@@ -8,8 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { mazzo, TEMPI_REGIA } from '../../content';
 import { attesaProssima, attesi, createGame, elapsedAt, muovi, nuovaRegia, publicState, resumeSaved, ripresa } from '../../game';
 import type { Content, Mossa, Pronto, Regia } from '../../game';
-import { cambiaStato } from '../../net/docente';
 import { chiConduce, leggiAzioni, leggiSalvataggio, pedineDellaPartita, prendiConduzione, pubblica, pulisciAzioni, salvaStato } from '../../net/host';
+import { salvaRisultati } from '../../net/risultati';
 import { db } from '../../net/supabase';
 import type { PartitaDb, PubblicoGioco } from '../../net/tipi';
 
@@ -149,8 +149,9 @@ export function useHost(partita: PartitaDb): Conduzione {
         const ultima = r.ultimaAzione;
         let daPubblicare = !r.pubblicata || r.pubblicata.gioco !== corrente.gioco || r.pubblicata.pronti !== corrente.pronti;
         if (corrente.gioco.phase === 'finita' && !r.chiusa) {
-          // Cambiando stato il database riscrive la vista pubblica: per questo si pubblica subito dopo.
-          await cambiaStato(partita.id, 'finita');
+          // Risultati e commenti nel database: la stessa funzione segna la partita come finita.
+          // Se non riesce (rete assente) tutto il giro si riprova fra due secondi.
+          await salvaRisultati(partita.id, corrente.gioco, content);
           r.chiusa = true;
           daPubblicare = true;
           void pulisciAzioni(partita.id).catch(() => undefined);
@@ -178,7 +179,7 @@ export function useHost(partita: PartitaDb): Conduzione {
     } finally {
       lavoro.current.inCorso = false;
     }
-  }, [partita.id]);
+  }, [partita.id, content]);
 
   useEffect(() => {
     if (stato === 'attiva' && regia) void sincronizza();

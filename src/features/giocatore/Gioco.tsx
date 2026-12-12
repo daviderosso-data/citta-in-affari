@@ -17,6 +17,7 @@ import { Passo } from '../../ui/Passo';
 import { righeAsta, rigaEsito, type RigaEsito } from '../squadre/testi';
 import { useAdesso } from '../squadre/usePartitaLocale';
 import { Attivita, Banca, DomandaInvestimento } from './Gestione';
+import { Commento, useMioRisultato } from './Risultato';
 
 const LETTERE = ['A', 'B', 'C', 'D'];
 const NOME_CASELLA = { via: 'Via', imprevisto: 'Imprevisto', fornitore: 'Fornitore', sosta: 'Sosta libera' } as const;
@@ -101,7 +102,7 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
   const tempoRimasto = stato.rules.maxMinutes * 60_000 - trascorso;
 
   let corpo;
-  if (finita) corpo = <Fine tavolo={tavolo} />;
+  if (finita) corpo = <Fine tavolo={tavolo} codice={codice} />;
   else if (inPausa)
     corpo = (
       <section className="foglio centrato">
@@ -678,10 +679,11 @@ function Riepilogo({ tavolo, turn, pronto }: { tavolo: Tavolo; turn: TurnInfo | 
   );
 }
 
-function Fine({ tavolo }: { tavolo: Tavolo }) {
+function Fine({ tavolo, codice }: { tavolo: Tavolo; codice: string }) {
   const { stato, content, seat } = tavolo;
   const classifica = ranking(stato, content);
   const mia = classifica.find((r) => r.seatId === seat.id);
+  const risultato = useMioRisultato(codice);
   return (
     <>
       <section className="foglio centrato">
@@ -723,6 +725,7 @@ function Fine({ tavolo }: { tavolo: Tavolo }) {
           <p className="nota">La classifica completa è sulla lavagna.</p>
         </section>
       )}
+      {risultato && <Commento risultato={risultato} />}
     </>
   );
 }

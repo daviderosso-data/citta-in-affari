@@ -2841,3 +2841,39 @@ td.totale {
 .finale-individuale .podio {
   grid-row: 2 / 4;
 }
+
+/* ───────────── Schermata finale: commenti e salvataggio dei risultati (tappa e) ───────────── */
+
+.finale {
+  position: relative;
+}
+
+.finale-salvataggio {
+  margin-right: auto;
+  font-size: 22px;
+  color: var(--tenue);
+}
+
+.finale-salvataggio.errore {
+  color: var(--negativo);
+  font-weight: 700;
+}
+
+.dialogo.dialogo-commenti {
+  width: 1180px;
+}
+
+.commento-lavagna {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 330px;
+}
+
+.commento-lavagna li {
+  padding-left: 20px;
+  border-left: 6px solid var(--segnale);
+  font-size: 30px;
+  line-height: 1.3;
+}

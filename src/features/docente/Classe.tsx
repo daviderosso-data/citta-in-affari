@@ -206,6 +206,9 @@ export function PaginaClasse({ id }: { id: string }) {
           </button>
         </form>
         <div className="riga-azioni">
+          <button type="button" className="pulsante" onClick={() => vai(`/docente/classe/${id}/classifica`)}>
+            Classifica della classe
+          </button>
           <button type="button" className="pulsante" disabled={studenti.length === 0} onClick={() => esporta(classe.name, studenti)}>
             Esporta l'elenco (CSV)
           </button>

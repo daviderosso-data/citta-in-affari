@@ -43,7 +43,14 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
   const [occupato, setOccupato] = useState(false);
 
   useEffect(() => {
-    leggiPartita(id).then(setPartita, (e) => setErrore(messaggioDocente(e)));
+    leggiPartita(id).then(
+      (p) => {
+        // Una partita già finita si riapre dai risultati, non da qui.
+        if (p?.status === 'finita') vai(`/docente/risultati/${p.id}`, true);
+        else setPartita(p);
+      },
+      (e) => setErrore(messaggioDocente(e)),
+    );
   }, [id]);
 
   const classe = partita?.class_id;

@@ -363,3 +363,11 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 68. **L'offerta in busta chiusa resta sul telefono di chi l'ha fatta** finché le buste non si aprono; poi chi ha perso vede chi ha vinto e con quale offerta.
 69. **La classifica in diretta sulla lavagna è a punti** (gli stessi della classifica finale), con il patrimonio accanto quando c'è spazio.
 70. **Una domanda d'investimento scaduta si chiude da sola** come "non risposta" (effetto dimezzato), senza aspettare la fine del round.
+71. **Il commento finale è fatto da regole fisse,** non da un'intelligenza artificiale: stessi numeri, stesso commento. Al massimo 5 frasi brevi: posizione, patrimonio rispetto alla partenza, **una sola** osservazione economica (la più importante fra: nessuna attività, prestiti obbligati, interessi pagati, attività migliore), le tasse solo se hanno pesato, i calcoli, un argomento da ripassare o un punto forte. Testi e soglie sono in `src/content/commenti.ts`.
+72. **Il commento descrive fatti e dà un consiglio, senza giudizi sulla persona.** Con meno di 3 domande non dice né "bene" né "da allenare": riporta solo il conto. Un argomento si nomina solo con almeno 2 domande.
+73. **A squadre e in coppia il commento parla al plurale** ("avete") ed è lo stesso per tutti i componenti: il risultato è della pedina.
+74. **Classifica della classe: di default per punti totali,** con il pulsante per passare alla media a partita. I punti totali premiano anche chi c'è sempre; la media è più giusta se qualcuno ha saltato delle partite. Si possono contare tutte le partite, solo le individuali o solo quelle a squadre.
+75. **Nella classifica della classe chi gioca in squadra prende i punti della squadra.** Non si dividono per il numero dei componenti.
+76. **Le risposte per argomento contano tutte le domande** (anche quiz a raffica e investimenti, che non danno punti): per capire che cosa ripassare servono tutte.
+77. **Il commento personale lo vede solo chi ha giocato,** sul proprio telefono; sulla lavagna a squadre si apre con "Commenti delle squadre". In Individuale sulla lavagna resta solo la classifica: i commenti dei singoli li vede il docente nella pagina dei risultati.
+78. **Una partita a squadre abbandonata a metà viene cancellata** (non avrebbe una classifica). Per chiuderla con i risultati si usa "Termina ora".

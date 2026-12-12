@@ -2,7 +2,7 @@
 
 Database Postgres su Supabase, progetto in **regione europea**. Lo schema è scritto nelle migrazioni SQL della cartella `supabase/migrations/` (una per tappa): questo documento le riassume.
 
-> **Stato:** le tabelle delle tappe c e d sono fatte e provate su un Supabase locale. Quelle segnate "tappa e" sono ancora da scrivere.
+> **Stato:** tutte le tabelle (tappe c, d, e) sono fatte e provate su un Supabase locale.
 
 ## Chi accede
 
@@ -26,8 +26,8 @@ Database Postgres su Supabase, progetto in **regione europea**. Lo schema è scr
 | `blocked_words` | Parole non ammesse nei nickname | nessuno (solo la funzione di controllo) |
 | `game_state` | Partita individuale: stato completo (JSON del motore, con le risposte giuste), salvato a ogni mossa; `host_id` dice quale scheda del browser la sta conducendo | **solo il docente** |
 | `game_actions` | Partita individuale: le mosse lasciate dai giocatori, in ordine di arrivo | il docente; si scrivono solo con la funzione `invia_azione` |
-| `seat_results` (tappa e) | Per pedina: patrimonio giro per giro, attività, prestiti, tasse, posizione, punteggio, commento finale | il docente |
-| `answers` (tappa e) | Per risposta: domanda, argomento, corretta o no, tempo di risposta | il docente |
+| `seat_results` | Una riga per pedina di una partita finita: posizione, punteggio, patrimonio, risposte corrette, commento finale, e in `details` i numeri di contorno (contanti, prestiti, tasse, interessi, attività, patrimonio giro per giro, risposte per argomento). Nessun nome | il docente; il giocatore solo la propria riga, con `mio_risultato` |
+| `answers` | Una riga per ogni domanda ricevuta: round, tipo di domanda, argomento, corretta o no, tempo di risposta | il docente |
 
 ## Relazioni
 
@@ -38,11 +38,14 @@ auth.users ── admins ──< classes ──< students
                  └──< rule_presets  │
                                     ├── game_public (1 a 1)
                                     ├── game_state (1 a 1, solo Individuale)
-                                    └──< game_actions
+                                    ├──< game_actions
+                                    ├──< seat_results  (una per pedina, a partita finita)
+                                    └──< answers       (una per domanda)
 ```
 
 - Una **pedina** (`game_seats`) può avere una persona (giocatore singolo), due (coppia) o più (squadra). Così i risultati arriveranno sempre ai singoli studenti.
-- La cancellazione di una classe elimina **a cascata** studenti, partite, pedine e partecipazioni; quella di uno studente elimina le sue partecipazioni (e, dalla tappa e, i suoi risultati).
+- La cancellazione di una classe elimina **a cascata** studenti, partite, pedine, partecipazioni e risultati.
+- La cancellazione di uno studente elimina le sue partecipazioni. Se dietro una pedina di una partita finita non resta nessuno, spariscono anche i risultati e le risposte di quella pedina; lo stato salvato e la vista pubblica di quelle partite (che contenevano il nickname) vengono tolti.
 - Uno studente può essere messo solo in partite della propria classe (lo controlla il database).
 
 ## Regole di sicurezza (RLS)
@@ -58,11 +61,14 @@ Tutte le tabelle hanno la Row Level Security attiva.
    - `riprendi_partita(codice, token)`: chi era già entrato da quel telefono ritrova la sua pedina, anche a partita iniziata;
    - `esci_dalla_partita(codice, token)`: esce dalla sala d'attesa;
    - `vista_pubblica(partita, dopo)`: come `stato_pubblico`, con il numero di versione e da quanti millisecondi è stata pubblicata (serve ai conti alla rovescia). Se la versione è ancora `dopo`, risponde solo con il numero;
-   - `invia_azione(codice, token, mossa)`: lascia una mossa per l'host, solo a partita in corso. La pedina la ricava il database dal token: quello che il giocatore scrive nella mossa su chi è, o sull'orario, viene buttato. Passano solo le mosse da giocatore (pronto, risposta, banca, prezzo, investimento, offerta, rinuncia): mai i comandi del docente. Al massimo 12 mosse in 3 secondi per pedina.
+   - `invia_azione(codice, token, mossa)`: lascia una mossa per l'host, solo a partita in corso. La pedina la ricava il database dal token: quello che il giocatore scrive nella mossa su chi è, o sull'orario, viene buttato. Passano solo le mosse da giocatore (pronto, risposta, banca, prezzo, investimento, offerta, rinuncia): mai i comandi del docente. Al massimo 12 mosse in 3 secondi per pedina;
+   - `mio_risultato(codice, token)`: a partita finita, posizione, punteggio, commento e risposte per argomento **della propria pedina**. Quello degli altri non si può chiedere.
 3. Del token di riconnessione il database conserva solo l'**impronta** (SHA-256): chi leggesse la tabella non potrebbe usarlo. Il token vero resta nel browser del giocatore.
 4. `game_public` in sala d'attesa è scritta **dal database** (a ogni ingresso, uscita, spostamento o cambio di nickname). Contiene identificativi casuali, nickname e nomi delle squadre: mai nome e cognome, mai il token.
 5. **A partita individuale in corso** `game_public` la scrive lo schermo del docente (l'host), che ci mette lo stato di gioco *senza* quello che permetterebbe di barare: le risposte giuste e le spiegazioni delle domande ancora aperte, le offerte in busta chiusa prima dell'apertura, il generatore dei dadi e l'ordine dei mazzi (`src/game/public.ts`, con i suoi test). Lo stato vero sta in `game_state`, che i giocatori non possono leggere.
-6. La registrazione libera è spenta (`enable_signup = false` in locale; online va spenta dal pannello: vedi README).
+6. **I risultati li scrive solo il docente**, con la funzione `salva_risultati(partita, pedine, risposte)`: in un colpo solo riscrive risultati e risposte e segna la partita come finita. Si può richiamare (l'ultima chiamata vince) e scarta le pedine che non sono di quella partita. Gira con i permessi di chi la chiama: per un altro docente la partita "non esiste".
+7. **Classifiche:** `classifica_classe(classe, modalità)` e `argomenti_classe(classe, partita)` sono solo per il docente e restituiscono **nickname e numeri**, mai nome e cognome.
+8. La registrazione libera è spenta (`enable_signup = false` in locale; online va spenta dal pannello: vedi README).
 
 Limiti noti, accettati per semplicità:
 
@@ -93,12 +99,13 @@ telefono <── vista_pubblica <── game_public <── pubblica la vista se
 ## Privacy
 
 - Dati raccolti: solo **nickname, nome e cognome**. Niente email, data di nascita, indirizzo IP salvato o identificativi del dispositivo, a parte l'impronta del token casuale.
-- **Esportare:** dalla pagina della classe, "Esporta l'elenco (CSV)".
-- **Cancellare definitivamente:** dalla pagina della classe, "Elimina" su uno studente oppure "Elimina la classe". La cancellazione è vera (non un "nascondi") e si porta via tutto quello che è collegato.
+- **Esportare:** dalla pagina della classe, "Esporta l'elenco (CSV)"; dalla pagina dei risultati di una partita, "Esporta i risultati (CSV)". Sono gli unici due posti, con la pagina della classe, in cui compaiono nome e cognome.
+- **Risultati e commenti** non contengono nomi: sono legati alla pedina, e chi c'era dietro lo dice solo `game_members`.
+- **Cancellare definitivamente:** dalla pagina della classe, "Elimina" su uno studente oppure "Elimina la classe"; dall'area docente, "Elimina" su una partita. La cancellazione è vera (non un "nascondi") e si porta via tutto quello che è collegato, risultati compresi.
 
 ## Database locale per lo sviluppo
 
-Serve Docker Desktop acceso. Le porte sono spostate a 55321-55329 (vedi `supabase/config.toml`).
+Serve Docker Desktop acceso. Le porte sono spostate a 55321-55329 (vedi `supabase/config.toml`, scritto per lo strumento Supabase dalla versione 3: `npx supabase` scarica da solo l'ultima).
 
 | Comando | Cosa fa |
 |---|---|

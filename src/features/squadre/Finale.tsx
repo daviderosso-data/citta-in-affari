@@ -1,6 +1,8 @@
-// Schermata finale: podio, classifica con il dettaglio del calcolo, grafico del patrimonio.
-// Il commento personale e il riepilogo di classe arrivano con la tappa e.
+// Schermata finale: podio, classifica con il dettaglio del calcolo, grafico del patrimonio,
+// commento di ogni squadra. Se la partita viene dall'area docente, i risultati vanno nel database.
 
+import { useEffect, useMemo, useState } from 'react';
+import { risultatiCommentati } from '../../feedback';
 import { ranking, seatById } from '../../game';
 import { euro, numero } from '../../lib/formato';
 import { GraficoPatrimonio } from '../../ui/GraficoPatrimonio';
@@ -21,6 +23,8 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
   // Sul podio il primo sta al centro: ordine visivo 2°, 1°, 3°.
   const ordinePodio = [podio[1], podio[0], podio[2]].filter((r) => r !== undefined);
   const minuti = Math.round(state.clock.elapsedMs / 60_000);
+  const salvataggio = useSalvataggio(partita, individuale);
+  const [commenti, setCommenti] = useState(false);
 
   const serie = state.seats.map((s) => ({
     nome: s.name,
@@ -104,15 +108,104 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
       )}
 
       <footer className="finale-azioni">
+        {salvataggio.esito !== 'nessuno' && (
+          <p className={salvataggio.esito === 'errore' ? 'finale-salvataggio errore' : 'finale-salvataggio'} role="status">
+            {salvataggio.esito === 'salvo' && 'Salvo i risultati…'}
+            {salvataggio.esito === 'fatto' && '✓ Risultati salvati nell\'area docente'}
+            {salvataggio.esito === 'errore' && '! Risultati non salvati: controlla la connessione'}
+          </p>
+        )}
+        {salvataggio.esito === 'errore' && (
+          <button type="button" className="pulsante secondario" onClick={salvataggio.riprova}>
+            Riprova
+          </button>
+        )}
+        {!individuale && (
+          <button type="button" className="pulsante secondario" onClick={() => setCommenti(true)}>
+            Commenti delle squadre
+          </button>
+        )}
         {state.endReason === 'admin' && partita.puoAnnullare && (
           <button type="button" className="pulsante secondario" onClick={partita.annulla}>
             Torna alla partita
           </button>
         )}
         <button type="button" className="pulsante primario" onClick={partita.abbandona}>
-          {individuale ? 'Torna all\'area docente' : 'Nuova partita'}
+          {individuale ? 'Torna all\'area docente' : partita.gameId ? 'Vai ai risultati' : 'Nuova partita'}
         </button>
       </footer>
+
+      {commenti && <Commenti partita={partita} onChiudi={() => setCommenti(false)} />}
+    </div>
+  );
+}
+
+/**
+ * Le partite create dall'area docente salvano i risultati nel database appena finiscono.
+ * In Individuale ci pensa già lo schermo che conduce la partita (useHost).
+ */
+function useSalvataggio(partita: PartitaLocale, individuale: boolean): { esito: 'nessuno' | 'salvo' | 'fatto' | 'errore'; riprova: () => void } {
+  const { gameId, state, content } = partita;
+  const daSalvare = gameId !== null && !individuale;
+  const [esito, setEsito] = useState<'nessuno' | 'salvo' | 'fatto' | 'errore'>(daSalvare ? 'salvo' : 'nessuno');
+  const [giro, setGiro] = useState(0);
+  useEffect(() => {
+    if (!daSalvare || gameId === null) return;
+    let vivo = true;
+    setEsito('salvo');
+    // Il codice del database si scarica solo qui: la partita veloce non ne ha bisogno.
+    import('../../net/risultati')
+      .then((m) => m.salvaRisultati(gameId, state, content))
+      .then(
+        () => vivo && setEsito('fatto'),
+        () => vivo && setEsito('errore'),
+      );
+    return () => {
+      vivo = false;
+    };
+  }, [daSalvare, gameId, state, content, giro]);
+  return { esito, riprova: () => setGiro((n) => n + 1) };
+}
+
+/** Il commento finale di ogni squadra, da leggere insieme alla lavagna. */
+function Commenti({ partita, onChiudi }: { partita: PartitaLocale; onChiudi: () => void }) {
+  const { state, content } = partita;
+  const risultati = useMemo(() => risultatiCommentati(state, content, () => 'voi'), [state, content]);
+  const [scelta, setScelta] = useState(risultati.pedine[0]?.seatId ?? '');
+  const r = risultati.pedine.find((p) => p.seatId === scelta) ?? risultati.pedine[0];
+  if (!r) return null;
+  return (
+    <div className="velo">
+      <div className="dialogo dialogo-commenti">
+        <h2>Com'è andata</h2>
+        <div className="scelta-squadra">
+          {risultati.pedine.map((p) => {
+            const seat = seatById(state, p.seatId);
+            return (
+              <button
+                key={p.seatId}
+                type="button"
+                className={p.seatId === r.seatId ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                aria-pressed={p.seatId === r.seatId}
+                onClick={() => setScelta(p.seatId)}
+              >
+                <Forma indice={seat?.color ?? 0} size={30} />
+                {seat?.name}
+              </button>
+            );
+          })}
+        </div>
+        <ul className="commento-lavagna">
+          {r.comment.map((frase, i) => (
+            <li key={i}>{frase}</li>
+          ))}
+        </ul>
+        <div className="dialogo-azioni">
+          <button type="button" className="pulsante primario" onClick={onChiudi}>
+            Chiudi
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

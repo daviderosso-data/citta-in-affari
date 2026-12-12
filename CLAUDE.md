@@ -24,12 +24,14 @@ src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (
                public.ts = vista dello stato senza risposte; regia.ts = quando l'host muove da solo (Individuale)
 src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
 src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine)
-src/feedback/  (tappa e) commenti finali generati da regole
-src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica, host (stato e mosse).
+src/feedback/  risultati di una partita (risultati.ts) e commento finale generato da regole (commento.ts);
+               testi e soglie del commento stanno in src/content/commenti.ts
+src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica, host (stato e mosse),
+               risultati (salvataggio, lettura, classifiche).
                database.test.ts prova la sicurezza sul database locale (si salta se è spento)
 src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale),
                home/, giocatore/ (telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
-               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM),
+               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica),
                individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico
 src/three/     (tappa f) dado, città, podio in 3D, caricati solo se servono
@@ -78,9 +80,17 @@ Fatto con la tappa d (Individuale):
 - A fine partita l'host mette `games.status = 'finita'` (il trigger riscrive la vista pubblica, quindi la ripubblica subito dopo) e cancella le mosse.
 - In Individuale non c'è "Annulla"; la scheda dell'host deve restare in primo piano (i browser rallentano i timer delle schede nascoste).
 
+## Risultati (tappa e)
+
+- `risultatiCommentati(state, content, voce)` in `src/feedback/` è pura: classifica, numeri di contorno e commento ("tu" per chi gioca da solo, "voi" per squadre e coppie). La usano la lavagna (Finale, "Commenti delle squadre") e `salvaRisultati` in `src/net/risultati.ts`.
+- Chi salva: in Individuale `useHost` appena la partita finisce (al posto del vecchio cambio di stato: `salva_risultati` segna anche la partita come finita); in Squadre `Finale.tsx`, solo se la partita ha un `gameId` (codice del database caricato con `import()` dinamico, così la partita veloce non lo scarica).
+- Chi legge: telefono con `mioRisultato` (`src/features/giocatore/Risultato.tsx`), docente in `/docente/risultati/:id` e `/docente/classe/:id/classifica`. Una partita finita riaperta da `/docente/partita/:id` porta ai risultati.
+- Nome e cognome compaiono solo nella pagina della classe e nei due file CSV. Risultati e commenti non contengono nomi.
+- Eliminare uno studente toglie anche i risultati delle pedine rimaste senza nessuno e il suo nickname dalle partite finite (trigger `interno.membro_tolto`).
+
 ## Database in sintesi (dettagli in docs/DATABASE.md)
 
-`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public` (con `version`), `blocked_words`, `game_state`, `game_actions`; da fare `seat_results`, `answers` (tappa e). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `vista_pubblica`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`, `invia_azione`). Le funzioni di servizio stanno nello schema `interno`, non esposto.
+`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public` (con `version`), `blocked_words`, `game_state`, `game_actions`, `seat_results` (una riga per pedina: punteggio, `details`, `comment`), `answers` (una riga per domanda). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `vista_pubblica`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`, `invia_azione`, `mio_risultato`). Il docente salva con `salva_risultati` e legge le classifiche con `classifica_classe` e `argomenti_classe` (solo nickname). Le funzioni di servizio stanno nello schema `interno`, non esposto.
 
 ## Vincoli
 
@@ -146,6 +156,6 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] b5) investimenti e prezzi scelti dal proprietario
 - [x] c) database, login admin, creazione partita, sala d'attesa
 - [x] d) modalità Individuale multi-dispositivo
-- [ ] e) risultati, commento finale, classifiche
+- [x] e) risultati, commento finale, classifiche
 - [ ] f) grafica: illustrazioni create con Gemini, poi animazioni 3D
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)

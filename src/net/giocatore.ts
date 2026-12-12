@@ -126,3 +126,26 @@ export async function inviaAzione(codice: string, mossa: MossaGiocatore): Promis
   const { error } = await db().rpc('invia_azione', { p_codice: codicePulito(codice), p_token: token, p_azione: mossa });
   if (error) throw error;
 }
+
+/** Il risultato del giocatore a partita finita: lo vede solo lui, grazie al token nel browser. */
+export interface MioRisultato {
+  posizione: number;
+  pedine: number;
+  punteggio: number;
+  patrimonio: number;
+  puntiPatrimonio: number;
+  puntiRisposte: number;
+  corrette: number;
+  domande: number;
+  commento: string[];
+  argomenti: { topic: string; domande: number; corrette: number }[];
+}
+
+/** Null finché il docente non ha salvato i risultati (o se questo telefono non era in partita). */
+export async function mioRisultato(codice: string): Promise<MioRisultato | null> {
+  const token = tokenSalvato(codice);
+  if (!token) return null;
+  const { data, error } = await db().rpc('mio_risultato', { p_codice: codicePulito(codice), p_token: token });
+  if (error) throw error;
+  return (data as MioRisultato | null) ?? null;
+}

@@ -15,7 +15,8 @@ Il lavoro procede per tappe: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md). Og
 - il **motore di gioco** (regole, calcoli, simulazione) con i suoi test;
 - la **modalità Squadre** su un solo schermo, giocabile anche senza database ("partita veloce");
 - il **database**: accesso del docente, classi e studenti, creazione della partita, ingresso degli studenti da link, QR o codice, sala d'attesa;
-- la **modalità Individuale**: ognuno gioca dal proprio telefono, la lavagna mostra tabellone e classifica.
+- la **modalità Individuale**: ognuno gioca dal proprio telefono, la lavagna mostra tabellone e classifica;
+- i **risultati**: classifica e commento finale salvati per ogni partita, risposte per argomento, classifica cumulativa della classe.
 
 Senza le variabili di Supabase l'app mostra solo la partita veloce a squadre, come prima.
 
@@ -119,6 +120,16 @@ npm run finti -- CODICE 6 gioca
 5. "Menu del docente" mette in pausa (anche i telefoni), salta il round, corregge i contanti o termina la partita. Se ricarichi la pagina della lavagna, la partita riprende in pausa da dove era.
 
 In classe la pagina della lavagna deve restare **aperta e in primo piano** per tutta la partita: è lei che fa andare avanti il gioco.
+
+### Provare risultati e classifiche
+
+1. Gioca una partita come qui sopra e chiudila con "Menu del docente" → "Termina ora" (oppure aspetta la fine).
+2. Sul telefono compaiono posizione, punteggio, **commento finale** e risposte per argomento.
+3. Sulla lavagna tocca "Torna all'area docente": la partita è nell'elenco con il pulsante **Risultati** (classifica, "Dettagli" per ogni giocatore, risposte per argomento, esportazione CSV).
+4. Dall'area docente, **Classifica** accanto alla classe: punti totali o media, tutte le partite o una sola modalità. Mostra solo i nickname, quindi si può proiettare.
+5. Una partita **a squadre** creata dall'area docente salva i risultati quando finisce: sulla schermata finale compare "Risultati salvati" e il pulsante "Commenti delle squadre". Chi era entrato dal telefono vede lì il risultato della sua squadra.
+
+La "partita veloce a squadre" continua a non salvare niente: mostra solo classifica e commenti sulla lavagna.
 
 Per ripartire da zero: `npx supabase db reset`. Per spegnere: `npx supabase stop`.
 

@@ -17,6 +17,7 @@ import { usePubblico, useVista, type Vista } from '../../net/pubblico';
 import { nomePedina, type Identita, type PedinaPubblica, type Pubblico, type PubblicoGioco } from '../../net/tipi';
 import { Forma } from '../../ui/identita';
 import { CampoCodice } from '../home/Home';
+import { RisultatoSquadra } from './Risultato';
 
 type Passo =
   | { tipo: 'carico' }
@@ -368,14 +369,15 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
       <Cornice codice={codice}>
         <section className="foglio">
           <h2>{pubblico!.fase === 'finita' ? 'Partita finita' : 'La partita è iniziata!'}</h2>
-          {pubblico!.modo === 'squadre' ? (
-            <p>Si gioca sulla lavagna: metti via il telefono e segui la tua squadra.</p>
-          ) : pubblico!.fase === 'finita' ? (
+          {pubblico!.fase === 'finita' ? (
             <p>La classifica è sulla lavagna.</p>
+          ) : pubblico!.modo === 'squadre' ? (
+            <p>Si gioca sulla lavagna: metti via il telefono e segui la tua squadra.</p>
           ) : (
             <p>Tieni aperta questa pagina: tra un attimo si comincia.</p>
           )}
         </section>
+        {pubblico!.fase === 'finita' && <RisultatoSquadra codice={codice} />}
       </Cornice>
     );
 

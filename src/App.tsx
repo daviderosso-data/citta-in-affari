@@ -9,7 +9,7 @@ import { lazy, Suspense } from 'react';
 import { Home } from './features/home/Home';
 import { Impostazioni } from './features/squadre/Impostazioni';
 import { Schermo } from './features/squadre/Schermo';
-import { usePartitaLocale } from './features/squadre/usePartitaLocale';
+import { usePartitaLocale, type PartitaLocale } from './features/squadre/usePartitaLocale';
 import { usePercorso, vai } from './lib/percorso';
 import { databaseAttivo } from './net/config';
 import { Palco } from './ui/Palco';
@@ -23,7 +23,7 @@ export function App() {
   const { partita, nuova } = usePartitaLocale();
 
   if (parti[0] === 'squadre' || !databaseAttivo)
-    return <Palco>{partita ? <Schermo partita={partita} /> : <Impostazioni onAvvia={nuova} />}</Palco>;
+    return <Palco>{partita ? <Schermo partita={conRitorno(partita)} /> : <Impostazioni onAvvia={nuova} />}</Palco>;
 
   if (parti[0] === 'g')
     return (
@@ -46,6 +46,28 @@ export function App() {
     );
 
   return <Home partitaInCorso={partita !== null} />;
+}
+
+/**
+ * Una partita a squadre creata dall'area docente, quando si lascia, torna all'area docente:
+ * se è finita i risultati sono già salvati; se viene abbandonata a metà si cancella anche dal
+ * database (non avrebbe mai una classifica).
+ */
+function conRitorno(partita: PartitaLocale): PartitaLocale {
+  const id = partita.gameId;
+  if (!id) return partita;
+  return {
+    ...partita,
+    abbandona: () => {
+      const finita = partita.state.phase === 'finita';
+      partita.abbandona();
+      if (!finita)
+        void import('./net/docente')
+          .then((m) => m.cancellaPartita(id))
+          .catch(() => undefined);
+      vai(finita ? `/docente/risultati/${id}` : '/docente', true);
+    },
+  };
 }
 
 function Carico() {
