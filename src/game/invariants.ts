@@ -29,6 +29,7 @@ export function checkInvariants(s: GameState, content: Content): string[] {
       errors.push(`${who} debito ${seat.debt} diverso da prestiti - rimborsi`);
     }
     if (seat.correct > seat.asked) errors.push(`${who} più risposte corrette che domande`);
+    if (seat.supplierDiscountPct < 0 || seat.supplierDiscountPct > 100) errors.push(`${who} sconto del fornitore fuori scala: ${seat.supplierDiscountPct}`);
     if (seat.netWorthByLap.length !== seat.laps + 1) errors.push(`${who} storico del patrimonio non allineato ai giri`);
 
     for (const id of seat.businesses) {

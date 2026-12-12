@@ -11,7 +11,7 @@ Ogni sotto-tappa segue il metodo di sempre: prima motore e test, poi simulazione
 | Tappa | Contenuto | Richieste |
 |---|---|---|
 | **b2** ✅ fatta. Nuovo modello economico e conto del Via | Ogni attività ha clienti per giro, prezzo del servizio, costo variabile per cliente e costi fissi. Conto del Via completo (incassi, costi variabili, costi fissi, investimenti, perdite, tasse) per tutte le attività. Tasse progressive a scaglioni fino al 43%. Al Via nessun timer e nessun avanzamento automatico. Grafico del punto di pareggio sulla scheda dell'attività. | 7, 4c |
-| **b3** Nuovo tabellone e nuovo turno | Imprevisti nei 4 angoli, via banche e domande bonus, 4 attività nuove (16 in tutto). Imprevisto = domanda difficile con bonus o malus. Fornitore = risposta giusta abbassa i costi variabili di tutte le attività del 10, 20 o 30%. Banca sempre disponibile nel proprio turno. Durata massima del turno scelta dal docente: allo scadere i dadi partono da soli. | 2, 3, 4, 8 |
+| **b3** ✅ fatta. Nuovo tabellone e nuovo turno | Imprevisti nei 4 angoli, via banche e domande bonus, 4 attività nuove (16 in tutto). Imprevisto = domanda difficile con bonus o malus. Fornitore = risposta giusta abbassa i costi variabili di tutte le attività del 10, 20 o 30%. Banca sempre disponibile nel proprio turno. Durata massima del turno scelta dal docente: allo scadere i dadi partono da soli. | 2, 3, 4, 8 |
 | **b4** Asta e quiz a raffica | Un'attività libera non si compra più direttamente: parte un'asta. Chi vince risponde a domande una dopo l'altra per un tempo scelto dal docente (30-60 secondi): ogni risposta giusta -5% sul prezzo, ogni sbagliata +5%. | 5, 6 |
 | **b5** Investimenti e prezzi | Investimenti nelle proprie attività, presentati come quiz. Prezzo dei servizi scelto dal proprietario, con clienti che reagiscono a prezzo, qualità e quantità. | 4a, 4b |
 | **c, d, e** | Come prima, ma sulle regole nuove: i preset del docente comprendono i nuovi parametri; in Individuale asta, quiz e gestione avvengono sui telefoni. | |
@@ -26,7 +26,7 @@ Dove la richiesta lasciava più strade è stata scelta la più semplice. Sono pr
 2. **Imprevisto.** Ogni carta ha una situazione e una domanda a più passaggi. Risposta giusta: bonus in euro. Sbagliata o tempo scaduto: malus in euro. Le domande facili del vecchio mazzo "bonus" passano al quiz a raffica.
 3. **Fornitore.** Lo sconto sulle forniture vale fino al prossimo passaggio dal Via e non si somma: resta il migliore. La percentuale (10, 20, 30) dipende dalla difficoltà della domanda. Risposta sbagliata: nessun effetto.
 4. **Banca.** Un pulsante "Banca" è sempre presente nel proprio turno, prima del lancio e durante le decisioni.
-5. **Durata del turno.** Il turno comincia con una fase di gestione (banca, investimenti, prezzi). Se la squadra non tira entro il tempo scelto dal docente, i dadi partono da soli. Lo stesso tempo massimo vale per tutto il turno: allo scadere le scelte ancora aperte si chiudono come "tempo scaduto".
+5. **Durata del turno.** Il turno comincia con una fase di gestione (banca, investimenti, prezzi). Se la squadra non tira entro il tempo scelto dal docente, i dadi partono da soli. *Nella tappa b3 è stata scelta la strada più semplice:* il tempo massimo vale solo per questa fase; le decisioni dopo il lancio tengono il loro timer e il conto del Via resta senza timer. Da rivedere con il docente.
 6. **Asta.** In Squadre, sulla LIM: asta al rialzo, ogni squadra ha il suo pulsante di rilancio e un conto alla rovescia che riparte a ogni rilancio. In Individuale, sui telefoni: offerta in busta chiusa, una sola per giocatore, vince la più alta. Partecipano tutti, non solo chi è arrivato sulla casella. Base d'asta sotto il prezzo di listino, da tarare con la simulazione.
 7. **Quiz a raffica.** Domande di calcolo veloce generate dal programma. Lo sconto o il sovrapprezzo si accumula fino a un massimo del 25% in più o in meno.
 8. **Investimenti.** Si fanno nel proprio turno, uno per turno. Ogni investimento ha un costo e un effetto (clienti, costi fissi, costi variabili, qualità). Prima di confermare arriva una domanda di calcolo su quell'investimento: risposta giusta, effetto pieno; sbagliata, effetto dimezzato. Due famiglie: **qualità** (per esempio il super parrucchiere, la campagna social) e **quantità** (per esempio la nuova insegna).
@@ -40,6 +40,8 @@ Oggi un turno a Squadre dura in media circa 30 secondi e in 45 minuti si fanno 5
 
 **Misura dopo la tappa b2** (200 partite simulate, 4 squadre, 2 dadi). Il solo conto del Via senza timer, stimato in 40 secondi di lettura, porta la partita da 34,7 a 43,0 minuti di media (massimo 49,1): il margine sui 45 minuti è già finito, prima ancora di asta, quiz a raffica e investimenti. Circa una partita su 15 finisce per tempo invece che per giri. In Individuale, con 25 secondi a round, si passa da 32,7 a 43,4 minuti.
 
+**Misura dopo la tappa b3** (200 partite simulate). Con imprevisti a domanda, banca e gestione prima del lancio, una partita da 5 giri a Squadre arrivava a 46,4 minuti di media, con 4 partite su 5 chiuse dal tempo invece che dai giri. Per questo i giri massimi di default sono scesi a **4 in Squadre** (41,5 minuti di media, massimo 48,5; 10 attività vendute su 16; 7 domande a squadra) e a **7 in Individuale** (44,1 minuti, massimo 46,2). Il margine per asta e quiz a raffica (b4) resta molto stretto: probabilmente serviranno 3 giri, oppure la partita su due lezioni.
+
 Ogni sotto-tappa aggiorna la simulazione (`npm run simula`) con i nuovi tempi, prima di disegnare le schermate. Se i giri restano pochi, le leve sono:
 
 - asta e quiz corti (20-30 secondi), tetto al turno di 2 minuti;
@@ -49,9 +51,9 @@ Ogni sotto-tappa aggiorna la simulazione (`npm run simula`) con i nuovi tempi, p
 
 ### Contenuti da scrivere e da far rivedere al docente
 
-- Domande difficili per gli Imprevisti (a più passaggi).
-- Domande per i Fornitori su tre livelli di difficoltà.
-- Schede delle 16 attività con clienti, prezzo, costo variabile e costi fissi.
+- Domande difficili per gli Imprevisti (a più passaggi): **scritte 18, da rivedere** (`src/content/domandeImprevisto.ts`).
+- Domande per i Fornitori su tre livelli di difficoltà: **scritte 18, da rivedere** (`src/content/domandeFornitore.ts`).
+- Schede delle 16 attività con clienti, prezzo, costo variabile e costi fissi: **fatte, da rivedere** le 4 nuove (Pasticceria, Centro unghie, Cocktail bar, Profumeria).
 - Catalogo degli investimenti, con le varianti per tipo di attività.
 
 ## Livello 2: gestire l'attività

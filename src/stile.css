@@ -378,9 +378,7 @@ ul {
 
 /* Caselle speciali: fondo tinto e un simbolo grande */
 .casella-via,
-.casella-banca,
 .casella-imprevisto,
-.casella-bonus,
 .casella-fornitore,
 .casella-sosta {
   background: var(--piazza-scura);
@@ -427,9 +425,7 @@ ul {
 
 .casella-speciale-nome,
 .casella-via .casella-nome,
-.casella-banca .casella-nome,
 .casella-imprevisto .casella-nome,
-.casella-bonus .casella-nome,
 .casella-fornitore .casella-nome,
 .casella-sosta .casella-nome {
   padding-top: 8px;
@@ -682,12 +678,31 @@ ul {
 }
 
 /* Banca */
-.banca {
-  display: flex;
-  flex-direction: column;
+/* La banca: un dialogo sopra il tabellone, aperto dal pulsante in alto */
+.pulsante.pulsante-banca {
+  flex: none;
+  min-height: 64px;
+  padding: 0 22px 0 12px;
+  gap: 12px;
+  font-size: 24px;
+}
+
+.pulsante-banca-glifo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--inchiostro);
+  background: var(--segnale);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.dialogo.banca {
+  width: 860px;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 18px;
   text-align: center;
 }
 
@@ -707,6 +722,22 @@ ul {
   gap: 48px;
   font-size: 18px;
   color: var(--tenue);
+}
+
+.banca-azioni {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 16px;
+  width: 100%;
+}
+
+/* Offerta: mancano i contanti per comprare */
+.offerta-azioni .avviso-contanti {
+  padding: 6px 10px;
+  border: 2px dashed var(--negativo);
+  border-radius: 8px;
+  color: var(--inchiostro);
+  font-weight: 700;
 }
 
 /* Riepilogo del turno */
@@ -904,6 +935,10 @@ ul {
   font-weight: 400;
 }
 
+.conto-nome .etichetta {
+  white-space: nowrap;
+}
+
 .conto-riga {
   animation: stampa 0.22s ease-out;
 }
@@ -965,6 +1000,19 @@ ul {
 
 .conto-fittissimo .conto-nome {
   min-height: 36px;
+}
+
+.conto-fornitore {
+  margin-top: auto;
+  padding: 8px 12px;
+  border: 2px dashed var(--inchiostro);
+  border-radius: 8px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.conto-fornitore + .conto-formula {
+  margin-top: 0;
 }
 
 .conto-formula {
@@ -1326,6 +1374,15 @@ ul {
   white-space: nowrap;
 }
 
+/* Sconto del fornitore attivo: resta finché la squadra non passa dal Via */
+.squadra-fornitore {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--inchiostro);
+  color: #ffffff;
+  font-weight: 700;
+}
+
 /* ───────────── Veli e dialoghi ───────────── */
 
 .velo {
@@ -1460,7 +1517,7 @@ input[type='text']:focus {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 92px;
+  min-height: 84px;
   border-top: 2px solid var(--linea);
   font-size: 24px;
   font-weight: 700;

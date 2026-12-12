@@ -52,17 +52,24 @@ export function rigaEsito(o: Outcome, state: GameState, content: Content): RigaE
         nota: vincitore ? `L'ha ottenuta ${vincitore}.` : 'Nessuno ha risposto correttamente: resta libera.',
       };
     }
-    case 'carta': {
-      const card = content.cards.find((c) => c.id === o.cardId);
-      return { testo: card?.text ?? 'Imprevisto', importo: o.amount };
-    }
     case 'risposta':
-      // Le risposte hanno un riquadro dedicato, con la spiegazione.
+      // La spiegazione ha un riquadro dedicato; qui va solo l'effetto della risposta.
+      if (o.source === 'imprevisto') {
+        return { testo: o.correct ? 'Imprevisto superato: premio' : 'Imprevisto: penale', importo: o.prize };
+      }
+      if (o.source === 'fornitore') {
+        return o.supplierPct > 0
+          ? {
+              testo: `Sconto del fornitore: costi variabili -${o.supplierPct}%`,
+              nota: 'Vale per tutte le vostre attività, fino al prossimo passaggio dal Via.',
+            }
+          : { testo: 'Nessuno sconto dal fornitore' };
+      }
       return null;
     case 'banca':
-      if (o.amount > 0) return { testo: `Prestito di ${euro(o.amount)}`, importo: o.amount };
-      if (o.amount < 0) return { testo: `Rimborso di ${euro(-o.amount)}`, importo: o.amount };
-      return { testo: 'Nessuna operazione in banca' };
+      return o.amount > 0
+        ? { testo: `Banca: prestito di ${euro(o.amount)}`, importo: o.amount }
+        : { testo: `Banca: rimborso di ${euro(-o.amount)}`, importo: o.amount };
     case 'sosta':
       return { testo: 'Sosta libera: un turno tranquillo' };
   }

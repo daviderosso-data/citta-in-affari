@@ -42,7 +42,10 @@ docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 ## Motore in breve
 
 - Modello di un'attività: `customers`, `servicePrice`, `variableCost`, `fixedCosts`. `businessFigures(state, content, b)` restituisce i numeri del giro con l'evento applicato; `breakEvenCustomers` il punto di pareggio; `taxesOn` le tasse a scaglioni (`rules.taxBrackets`, interruttore `features.progressiveTax`).
-- Fasi del turno: `lancio` → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `riepilogo` → prossimo turno/round, oppure `finita`.
+- Fasi del turno: `lancio` (gestione: banca; `turnDeadlineMs`, allo scadere `TIMEOUT` tira i dadi da solo) → `movimento` (animazioni, conto del Via) → `decisione` (timer) → `riepilogo` → prossimo turno/round, oppure `finita`.
+- Tabellone: `content.board[0]` è il Via; la UI lo disegna a metà del lato sinistro (`POSTO_DEL_VIA` in `src/ui/Tabellone.tsx`), così i 4 angoli sono Imprevisti.
+- Imprevisto: domanda da `content.chanceQuestions`, premio `rules.chanceBonus` o penale `rules.chanceMalus`. Fornitore: `SupplierQuestion.discountPct` → `seat.supplierDiscountPct` (resta il migliore), applicato ai costi variabili al prossimo `settleVia` e poi azzerato.
+- Banca: azione `BANK` valida in `lancio` e `decisione` per la pedina attiva; non chiude la decisione. Le operazioni fatte prima del lancio stanno in `state.preRoll` e finiscono negli esiti del turno.
 - `reduce(state, action, content)` restituisce un nuovo stato; un'azione non valida restituisce lo stesso oggetto.
 - "Annulla ultima mossa" = tornare allo stato precedente (lo stato è JSON puro). La pila delle mosse è in `src/game/history.ts` (ultime 12 mosse "significative"); dopo l'annullamento l'orologio riparte da adesso.
 - Il tempo trascorso si legge con `elapsedAt(state, now)`: fermo in pausa e a partita finita.
@@ -82,17 +85,19 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Stile:** sfondo chiaro "piazza", inchiostro blu scuro, giallo segnaletica per l'azione principale e per chi è di turno; tenda a righe sulle attività (grigia se libera, colore del proprietario se venduta); conto del Via stampato come uno scontrino. Un solo carattere: Atkinson Hyperlegible.
 - **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore.
 - **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
-- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v2`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v3`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
 - **Conto del Via** (`ContoVia.tsx`): copre il tabellone ma lascia visibile la colonna laterale; nessun timer, nessun avanzamento automatico.
 - **Grafici:** due serie al massimo, nome scritto a fine linea, colori verificati per i daltonici (`src/ui/GraficoPareggio.tsx`). Niente hover: i valori si leggono toccando il grafico.
-- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v2`).
+- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v3`).
 - **Mai mostrare la risposta prima del tempo:** nei testi che accompagnano una domanda non compare nessun numero calcolato (per esempio il prezzo scontato).
 
 ## Decisioni prese
 
-- Dadi: 2 in Squadre, 1 in Individuale (`rules.diceCount`). Con 1 dado in Squadre si fanno circa 3 giri in 45 minuti.
+- Dadi: 2 in Squadre, 1 in Individuale (`rules.diceCount`). Con 1 dado in Squadre si fanno 2 o 3 giri in 45 minuti.
+- Giri massimi di default: 4 in Squadre, 7 in Individuale (dalla tappa b3; prima 5 e 8), per restare sotto i 45 minuti.
+- Il tempo massimo del turno (`rules.turnSeconds`) vale solo prima del lancio; decisioni e conto del Via hanno le loro regole.
 - Punteggio = patrimonio netto ÷ capitale iniziale × 100 + 10 punti per risposta corretta. La velocità non dà punti.
-- Per comprare servono i contanti per il prezzo pieno. I prestiti obbligatori possono superare il tetto dei 5.000 €.
+- Per comprare servono i contanti per il prezzo pieno (il prestito si chiede prima, dal pulsante Banca). I prestiti obbligatori possono superare il tetto dei 5.000 €.
 - Le altre scelte sulle regole ambigue sono in `docs/REGOLE.md`, sezione finale.
 
 ## Revisione delle regole (dicembre 2026)
@@ -108,7 +113,7 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] a) motore di gioco puro con test
 - [x] b) modalità Squadre su schermo singolo
 - [x] b2) nuovo modello economico (clienti, prezzo, costi variabili), conto del Via completo, tasse progressive, punto di pareggio
-- [ ] b3) nuovo tabellone (imprevisti negli angoli, 16 attività, niente banche e domande bonus), imprevisto e fornitore a quiz, banca sempre disponibile, tempo massimo del turno
+- [x] b3) nuovo tabellone (imprevisti negli angoli, 16 attività, niente banche e domande bonus), imprevisto e fornitore a quiz, banca sempre disponibile, tempo massimo del turno
 - [ ] b4) asta per comprare e quiz a raffica sul prezzo
 - [ ] b5) investimenti e prezzi scelti dal proprietario
 - [ ] c) database, login admin, creazione partita, sala d'attesa

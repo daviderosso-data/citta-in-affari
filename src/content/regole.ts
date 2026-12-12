@@ -40,17 +40,18 @@ const COMUNI = {
   loanMax: 5000,
   purchaseQuestions: true,
   purchaseDiscountPct: 10,
-  bonusPrize: 300,
-  supplierPrize: 300,
+  // Imprevisto: domanda difficile. Giusta: premio. Sbagliata o non data: penale.
+  chanceBonus: 500,
+  chanceMalus: 300,
   pointsPerCorrect: 10,
 };
 
 export function regoleDefault(mode: Mode): Rules {
   if (mode === 'squadre') {
     // Squadre: turni in sequenza, quindi 2 dadi per fare più giri nello stesso tempo.
-    return { ...COMUNI, mode, diceCount: 2, maxLaps: 5, decisionSeconds: 45, features: { ...LIVELLO_1 } };
+    return { ...COMUNI, mode, diceCount: 2, maxLaps: 4, decisionSeconds: 45, turnSeconds: 60, features: { ...LIVELLO_1 } };
   }
-  return { ...COMUNI, mode, diceCount: 1, maxLaps: 8, decisionSeconds: 30, features: { ...LIVELLO_1 } };
+  return { ...COMUNI, mode, diceCount: 1, maxLaps: 7, decisionSeconds: 30, turnSeconds: 45, features: { ...LIVELLO_1 } };
 }
 
 /** Numero massimo di pedine per modalità. */
@@ -71,13 +72,38 @@ export interface StimaTempi {
   riepilogo: number;
   offerta: [number, number];
   domanda: [number, number];
+  /** Domanda difficile dell'imprevisto: più passaggi, più tempo. */
+  imprevisto: [number, number];
+  /** Un'operazione in banca (aprire, scegliere l'importo, confermare). */
   banca: [number, number];
+  /** Probabilità di passare dalla banca prima del lancio (0-1). */
+  bancaPrimaDelLancio: number;
 }
 
 export const STIMA_TEMPI: Record<Mode, StimaTempi> = {
   // "via": il conto economico non ha timer, la squadra lo legge e lo commenta con calma.
-  squadre: { cambioTurno: 6, lancio: 5, via: 40, riepilogo: 5, offerta: [6, 20], domanda: [10, 40], banca: [6, 20] },
-  individuale: { cambioTurno: 0, lancio: 5, via: 25, riepilogo: 6, offerta: [4, 15], domanda: [8, 34], banca: [4, 15] },
+  squadre: {
+    cambioTurno: 6,
+    lancio: 5,
+    via: 40,
+    riepilogo: 5,
+    offerta: [6, 20],
+    domanda: [10, 40],
+    imprevisto: [20, 50],
+    banca: [8, 20],
+    bancaPrimaDelLancio: 0.1,
+  },
+  individuale: {
+    cambioTurno: 0,
+    lancio: 5,
+    via: 25,
+    riepilogo: 6,
+    offerta: [4, 15],
+    domanda: [8, 34],
+    imprevisto: [15, 36],
+    banca: [5, 15],
+    bancaPrimaDelLancio: 0.1,
+  },
 };
 
 /**

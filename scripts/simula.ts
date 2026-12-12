@@ -38,7 +38,7 @@ function prova(titolo: string, mode: Mode, pedine: number, modifica: Partial<Rul
   const f = (n: number) => n.toFixed(1).padStart(5);
   console.log(
     `${titolo.padEnd(34)} durata ${f(media(minuti))} min (max ${f(Math.max(...minuti))}) | giri primo ${f(media(giriPrimo))} ultimo ${f(media(giriUltimo))} | ` +
-      `attività vendute ${f(media(vendute))}/12 | domande a testa ${f(media(domande))} | fine: giri ${fine.giri}, tempo ${fine.tempo} | problemi ${problemi}`,
+      `attività vendute ${f(media(vendute))}/${MAZZO_GENERICO.businesses.length} | domande a testa ${f(media(domande))} | fine: giri ${fine.giri}, tempo ${fine.tempo} | problemi ${problemi}`,
   );
 }
 

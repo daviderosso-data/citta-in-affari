@@ -54,7 +54,7 @@ export const EVENTI: MarketEvent[] = [
   {
     id: 'ev-moda-benessere',
     title: 'Moda del benessere',
-    text: 'Tutti vogliono prendersi cura di sé: clienti +20% per saloni, barbieri, centri estetici e palestre.',
+    text: 'Tutti vogliono prendersi cura di sé: clienti +20% per le attività di bellezza e benessere.',
     effects: [{ kind: 'clienti', pct: 20, tag: 'benessere' }],
   },
   {

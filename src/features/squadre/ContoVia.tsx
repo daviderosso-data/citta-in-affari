@@ -145,7 +145,7 @@ export function ContoVia({
                           }}
                         >
                           {businessById(content, l.businessId).name}
-                          <span className="etichetta">Vedi il punto di pareggio</span>
+                          <span className="etichetta">Punto di pareggio</span>
                         </button>
                       </td>
                       <td>
@@ -156,7 +156,9 @@ export function ContoVia({
                       </td>
                       <td>
                         <span className="etichetta">
-                          {numero(l.customers)} clienti × {euro(l.variableCost)}
+                          {v.supplierDiscountPct > 0
+                            ? `${numero(l.customers)} × ${euro(l.variableCost)} - ${v.supplierDiscountPct}%`
+                            : `${numero(l.customers)} clienti × ${euro(l.variableCost)}`}
                         </span>
                         {euro(l.variableCosts)}
                       </td>
@@ -185,6 +187,12 @@ export function ContoVia({
                   </tfoot>
                 )}
               </table>
+              {completo && v.supplierDiscountPct > 0 && (
+                <p className="conto-fornitore">
+                  Sconto del fornitore: costi variabili -{v.supplierDiscountPct}% in questo giro. Da adesso si torna al
+                  prezzo pieno.
+                </p>
+              )}
               <p className="conto-formula">Utile = incasso − costi variabili − costi fissi</p>
             </>
           )}

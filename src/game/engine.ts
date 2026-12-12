@@ -39,7 +39,6 @@ const FLOW_KINDS: FlowKind[] = [
   'prestito',
   'rimborso',
   'imprevisto',
-  'premio',
   'correzione',
 ];
 
@@ -60,8 +59,10 @@ export function createGame(rules: Rules, seats: SeatInit[], content: Content, se
     active: [],
     turns: {},
     sharedQuestions: {},
-    decks: { cards: [], bonus: [], supplier: [], events: [] },
+    preRoll: {},
+    decks: { chance: [], supplier: [], events: [] },
     clock: { elapsedMs: 0, lastAt: at, paused: false },
+    turnDeadlineMs: null,
     decisionStartMs: null,
     decisionDeadlineMs: null,
     answers: [],
@@ -84,6 +85,7 @@ function newSeat(init: SeatInit, index: number, rules: Rules): SeatState {
     cash: rules.startingCash,
     debt: 0,
     businesses: [],
+    supplierDiscountPct: 0,
     flows,
     profitByBusiness: {},
     loansTaken: 0,
@@ -142,12 +144,13 @@ function withPct(amount: number, pct: number): number {
 /**
  * I numeri di un'attività per il giro in corso, con l'evento di mercato applicato.
  * Incasso = clienti × prezzo. Utile = incasso - costi variabili - costi fissi.
+ * "supplierPct" è lo sconto del fornitore del proprietario sui costi variabili (0 = nessuno).
  */
-export function businessFigures(s: GameState, content: Content, b: Business): BusinessFigures {
+export function businessFigures(s: GameState, content: Content, b: Business, supplierPct = 0): BusinessFigures {
   const ev = activeEvent(s, content);
   const customers = Math.max(0, withPct(b.customers, eventPct(ev, 'clienti', b)));
   const revenue = customers * b.servicePrice;
-  const variableCosts = withPct(customers * b.variableCost, eventPct(ev, 'costiVariabili', b));
+  const variableCosts = Math.max(0, withPct(customers * b.variableCost, eventPct(ev, 'costiVariabili', b) - supplierPct));
   const fixedCosts = withPct(b.fixedCosts, eventPct(ev, 'costiFissi', b));
   return {
     customers,
@@ -199,6 +202,11 @@ export function effectiveReceipt(s: GameState, content: Content, b: Business): n
 
 export function effectiveLoanPct(s: GameState, content: Content): number {
   return Math.max(0, s.rules.loanRatePct + eventPoints(activeEvent(s, content), 'interessi'));
+}
+
+/** Quanto può ancora chiedere in prestito una pedina, a tagli interi, senza superare il tetto. */
+export function borrowable(rules: Rules, seat: SeatState): number {
+  return Math.max(0, Math.floor((rules.loanMax - seat.debt) / rules.loanStep) * rules.loanStep);
 }
 
 /** Prezzo d'acquisto con lo sconto per la risposta corretta. */
@@ -275,9 +283,12 @@ function tick(s: GameState, at: number): void {
 function startTurn(s: GameState): void {
   s.active = s.rules.mode === 'squadre' ? [s.seats[s.turnIndex].id] : s.seats.map((x) => x.id);
   s.turns = {};
+  s.preRoll = {};
   s.sharedQuestions = {};
   s.decisionStartMs = null;
   s.decisionDeadlineMs = null;
+  // Prima del lancio c'è tempo per la banca; poi i dadi partono da soli.
+  s.turnDeadlineMs = s.rules.turnSeconds > 0 ? s.clock.elapsedMs + s.rules.turnSeconds * 1000 : null;
   s.phase = 'lancio';
 }
 
@@ -286,7 +297,9 @@ function finish(s: GameState, reason: GameState['endReason']): void {
   s.endReason = reason;
   s.active = [];
   s.turns = {};
+  s.preRoll = {};
   s.sharedQuestions = {};
+  s.turnDeadlineMs = null;
   s.decisionStartMs = null;
   s.decisionDeadlineMs = null;
 }
@@ -295,12 +308,14 @@ function finish(s: GameState, reason: GameState['endReason']): void {
 
 /**
  * Conto economico del giro. In ordine: stipendio, utile (o perdita) di ogni attività,
- * tasse sull'utile totale, interessi sui prestiti.
+ * tasse sull'utile totale, interessi sui prestiti. Lo sconto del fornitore, se c'è,
+ * abbassa i costi variabili di tutte le attività in questo conto e poi si azzera.
  */
 function settleVia(s: GameState, content: Content, seat: SeatState, turn: TurnInfo): void {
+  const supplierDiscountPct = seat.supplierDiscountPct;
   const lines: ViaLine[] = seat.businesses.map((id) => ({
     businessId: id,
-    ...businessFigures(s, content, businessById(content, id)),
+    ...businessFigures(s, content, businessById(content, id), supplierDiscountPct),
   }));
   const sum = (pick: (l: ViaLine) => number) => lines.reduce((tot, l) => tot + pick(l), 0);
   const totalProfit = sum((l) => l.profit);
@@ -316,6 +331,7 @@ function settleVia(s: GameState, content: Content, seat: SeatState, turn: TurnIn
   moveCash(seat, -interest, 'interessi');
   for (const l of lines) seat.profitByBusiness[l.businessId] = (seat.profitByBusiness[l.businessId] ?? 0) + l.profit;
   seat.laps += 1;
+  seat.supplierDiscountPct = 0;
 
   const breakdown: ViaBreakdown = {
     salary,
@@ -323,6 +339,7 @@ function settleVia(s: GameState, content: Content, seat: SeatState, turn: TurnIn
     totalRevenue: sum((l) => l.revenue),
     totalVariableCosts: sum((l) => l.variableCosts),
     totalFixedCosts: sum((l) => l.fixedCosts),
+    supplierDiscountPct,
     totalProfit,
     taxableProfit: Math.max(0, totalProfit),
     taxLines,
@@ -353,7 +370,8 @@ function land(s: GameState, content: Content, seat: SeatState, turn: TurnInfo): 
       const b = businessById(content, tile.businessId as string);
       const owner = ownerOf(s, b.id);
       if (!owner) {
-        if (seat.cash >= b.price) {
+        // La banca è sempre aperta: l'offerta arriva anche a chi può arrivare al prezzo con un prestito.
+        if (seat.cash + borrowable(s.rules, seat) >= b.price) {
           turn.pending = {
             kind: 'acquisto',
             businessId: b.id,
@@ -378,38 +396,41 @@ function land(s: GameState, content: Content, seat: SeatState, turn: TurnInfo): 
       }
       break;
     }
-    case 'banca':
-      turn.pending = { kind: 'banca', stage: 'scelta' };
-      break;
     case 'imprevisto': {
-      const cardId = draw(
-        s,
-        'cards',
-        content.cards.map((c) => c.id),
-      );
-      const card = content.cards.find((c) => c.id === cardId);
-      if (!card) break;
-      const amount = card.effect.kind === 'fisso' ? card.effect.amount : Math.round((seat.cash * card.effect.pct) / 100);
-      moveCash(seat, amount, 'imprevisto');
-      turn.outcomes.push({ type: 'carta', cardId, amount });
-      ensureSolvent(s, seat);
-      break;
-    }
-    case 'bonus':
-    case 'fornitore': {
-      const pool = tile.kind === 'bonus' ? content.bonusQuestions : content.supplierQuestions;
+      // Domanda difficile: risposta giusta premio, risposta sbagliata (o mancata) penale.
       const id = draw(
         s,
-        tile.kind === 'bonus' ? 'bonus' : 'supplier',
-        pool.map((q) => q.id),
+        'chance',
+        content.chanceQuestions.map((q) => q.id),
       );
-      const q = pool.find((x) => x.id === id);
+      const q = content.chanceQuestions.find((x) => x.id === id);
       if (!q) break;
       turn.pending = {
         kind: 'domanda',
-        source: tile.kind,
+        source: 'imprevisto',
         stage: 'domanda',
         question: askQuestion(s, q),
+        supplierPct: 0,
+        questionShownMs: 0,
+        answer: null,
+      };
+      break;
+    }
+    case 'fornitore': {
+      // Risposta giusta: sconto sui costi variabili di tutte le attività, fino al prossimo Via.
+      const id = draw(
+        s,
+        'supplier',
+        content.supplierQuestions.map((q) => q.id),
+      );
+      const q = content.supplierQuestions.find((x) => x.id === id);
+      if (!q) break;
+      turn.pending = {
+        kind: 'domanda',
+        source: 'fornitore',
+        stage: 'domanda',
+        question: askQuestion(s, q),
+        supplierPct: q.discountPct,
         questionShownMs: 0,
         answer: null,
       };
@@ -420,10 +441,11 @@ function land(s: GameState, content: Content, seat: SeatState, turn: TurnInfo): 
 
 // ───────────────────────── Lancio e movimento ─────────────────────────
 
-function doRoll(s: GameState, content: Content, dice: Record<SeatId, number[]>): void {
+function doRoll(s: GameState, content: Content, dice: Record<SeatId, number[]>, auto = false): void {
   const size = content.board.length;
   s.turns = {};
   s.sharedQuestions = {};
+  s.turnDeadlineMs = null;
   // 1) Tutte le pedine attive si muovono; chi passa dal Via fa subito il conto.
   for (const id of s.active) {
     const seat = seatById(s, id) as SeatState;
@@ -437,8 +459,10 @@ function doRoll(s: GameState, content: Content, dice: Record<SeatId, number[]>):
       from,
       to: total % size,
       passedVia: total >= size,
+      auto,
       pending: null,
-      outcomes: [],
+      // Il riepilogo comincia con quello che è stato fatto in banca prima del lancio.
+      outcomes: s.preRoll[id] ?? [],
     };
     s.turns[id] = turn;
     seat.position = turn.to;
@@ -449,7 +473,16 @@ function doRoll(s: GameState, content: Content, dice: Record<SeatId, number[]>):
   for (const id of s.active) {
     land(s, content, seatById(s, id) as SeatState, s.turns[id]);
   }
+  s.preRoll = {};
   s.phase = 'movimento';
+}
+
+function rollDice(s: GameState, content: Content, auto: boolean): void {
+  const dice: Record<SeatId, number[]> = {};
+  for (const id of s.active) {
+    dice[id] = Array.from({ length: s.rules.diceCount }, () => rollDie(s));
+  }
+  doRoll(s, content, dice, auto);
 }
 
 /** Fine dell'animazione: parte il timer, oppure si va al riepilogo se nessuno deve decidere. */
@@ -478,6 +511,7 @@ function recordAnswer(
   q: AskedQuestion,
   answer: Answer,
   prize: number,
+  supplierPct = 0,
 ): void {
   const answered = answer.choice !== null;
   seat.asked += 1;
@@ -492,7 +526,34 @@ function recordAnswer(
     correct: answer.correct,
     ms: answer.ms,
   });
-  turn.outcomes.push({ type: 'risposta', source, questionId: q.id, answered, correct: answer.correct, prize });
+  turn.outcomes.push({ type: 'risposta', source, questionId: q.id, answered, correct: answer.correct, prize, supplierPct });
+}
+
+/**
+ * Chiude la domanda di un imprevisto o di un fornitore.
+ * Imprevisto: premio se giusta, penale se sbagliata o non data.
+ * Fornitore: se giusta, sconto sui costi variabili (resta il migliore ottenuto).
+ */
+function settleQuestion(
+  s: GameState,
+  seat: SeatState,
+  turn: TurnInfo,
+  p: Extract<Pending, { kind: 'domanda' }>,
+  answer: Answer,
+): void {
+  p.answer = answer;
+  let prize = 0;
+  let supplierPct = 0;
+  if (p.source === 'imprevisto') {
+    prize = answer.correct ? s.rules.chanceBonus : -s.rules.chanceMalus;
+    moveCash(seat, prize, 'imprevisto');
+  } else if (answer.correct) {
+    supplierPct = p.supplierPct;
+    seat.supplierDiscountPct = Math.max(seat.supplierDiscountPct, supplierPct);
+  }
+  recordAnswer(s, seat, turn, p.source, p.question, answer, prize, supplierPct);
+  p.stage = 'fatto';
+  ensureSolvent(s, seat);
 }
 
 /** Chi non decide in tempo passa. */
@@ -511,13 +572,8 @@ function timeoutAll(s: GameState): void {
       p.wantsBuy = false;
       p.stage = 'fatto';
       turn.outcomes.push({ type: 'rinuncia', businessId: p.businessId });
-    } else if (p.kind === 'domanda') {
-      p.answer = { choice: null, correct: false, ms: now - p.questionShownMs };
-      recordAnswer(s, seat, turn, p.source, p.question, p.answer, 0);
-      p.stage = 'fatto';
     } else {
-      p.stage = 'fatto';
-      turn.outcomes.push({ type: 'banca', amount: 0 });
+      settleQuestion(s, seat, turn, p, { choice: null, correct: false, ms: now - p.questionShownMs });
     }
   }
 }
@@ -641,15 +697,10 @@ function apply(s: GameState, a: Action, content: Content): boolean {
   }
 
   switch (a.type) {
-    case 'ROLL': {
+    case 'ROLL':
       if (s.phase !== 'lancio') return false;
-      const dice: Record<SeatId, number[]> = {};
-      for (const id of s.active) {
-        dice[id] = Array.from({ length: s.rules.diceCount }, () => rollDie(s));
-      }
-      doRoll(s, content, dice);
+      rollDice(s, content, false);
       return true;
-    }
     case 'ARRIVE':
       if (s.phase !== 'movimento') return false;
       arrive(s, content);
@@ -659,8 +710,14 @@ function apply(s: GameState, a: Action, content: Content): boolean {
     case 'ANSWER':
       return answer(s, content, a.seatId, a.choice);
     case 'BANK':
-      return bank(s, content, a.seatId, a.amount);
+      return bank(s, a.seatId, a.amount);
     case 'TIMEOUT':
+      if (s.phase === 'lancio') {
+        // Tempo scaduto prima del lancio: i dadi partono da soli.
+        if (s.turnDeadlineMs === null || s.clock.elapsedMs < s.turnDeadlineMs) return false;
+        rollDice(s, content, true);
+        return true;
+      }
       if (s.phase !== 'decisione') return false;
       timeoutAll(s);
       finishDecision(s, content);
@@ -729,6 +786,8 @@ function buyDecision(s: GameState, content: Content, seatId: SeatId, buy: boolea
     p.stage = 'fatto';
     turn.outcomes.push({ type: 'rinuncia', businessId: p.businessId });
   } else {
+    // Servono i contanti per il prezzo pieno: chi non li ha passa prima dalla banca.
+    if (open.seat.cash < businessById(content, p.businessId).price) return false;
     p.wantsBuy = true;
     p.decidedMs = now - (s.decisionStartMs ?? now);
     if (s.rules.purchaseQuestions) {
@@ -762,11 +821,7 @@ function answer(s: GameState, content: Content, seatId: SeatId, choice: number):
     p.stage = 'fatto';
   } else if (p.kind === 'domanda' && p.stage === 'domanda') {
     if (!validChoice(p.question, choice)) return false;
-    p.answer = { choice, correct: choice === p.question.correct, ms: now - p.questionShownMs };
-    const prize = p.answer.correct ? (p.source === 'bonus' ? s.rules.bonusPrize : s.rules.supplierPrize) : 0;
-    moveCash(seat, prize, 'premio');
-    recordAnswer(s, seat, turn, p.source, p.question, p.answer, prize);
-    p.stage = 'fatto';
+    settleQuestion(s, seat, turn, p, { choice, correct: choice === p.question.correct, ms: now - p.questionShownMs });
   } else {
     return false;
   }
@@ -778,26 +833,30 @@ function validChoice(q: AskedQuestion, choice: number): boolean {
   return Number.isInteger(choice) && choice >= 0 && choice < q.options.length;
 }
 
-/** Banca: prestito (amount > 0) entro il tetto, rimborso (amount < 0), oppure niente (0). */
-function bank(s: GameState, content: Content, seatId: SeatId, amount: number): boolean {
-  const open = openPending(s, seatId);
-  if (!open || open.p.kind !== 'banca') return false;
-  const { seat, turn, p } = open;
+/**
+ * Banca: sempre aperta nel proprio turno, prima del lancio e durante le decisioni.
+ * Prestito (amount > 0) entro il tetto, oppure rimborso (amount < 0), sempre a tagli interi.
+ */
+function bank(s: GameState, seatId: SeatId, amount: number): boolean {
+  if ((s.phase !== 'lancio' && s.phase !== 'decisione') || !s.active.includes(seatId)) return false;
+  const seat = seatById(s, seatId);
+  if (!seat) return false;
   const step = s.rules.loanStep;
-  if (!Number.isInteger(amount) || amount % step !== 0) return false;
+  if (!Number.isInteger(amount) || amount === 0 || amount % step !== 0) return false;
   if (amount > 0) {
     if (seat.debt + amount > s.rules.loanMax) return false;
     seat.debt += amount;
     seat.loansTaken += amount;
     moveCash(seat, amount, 'prestito');
-  } else if (amount < 0) {
+  } else {
     const repay = -amount;
     if (repay > seat.debt || repay > seat.cash) return false;
     seat.debt -= repay;
     moveCash(seat, -repay, 'rimborso');
   }
-  p.stage = 'fatto';
-  turn.outcomes.push({ type: 'banca', amount });
-  afterDecision(s, content);
+  const outcome = { type: 'banca' as const, amount };
+  const turn = s.turns[seatId];
+  if (turn) turn.outcomes.push(outcome);
+  else s.preRoll[seatId] = [...(s.preRoll[seatId] ?? []), outcome];
   return true;
 }

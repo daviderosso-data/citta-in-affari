@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAZZO_GENERICO as C, regoleDefault } from './index';
 import type { Business, Question, TileKind } from '../game/types';
+import { DOMANDE_BONUS } from './domandeBonus';
 import { euro } from '../lib/formato';
 
 /** Utile per giro di un'attività: incasso - costi variabili - costi fissi. */
@@ -25,18 +26,31 @@ describe('tabellone', () => {
   it('ha 24 caselle con la composizione prevista', () => {
     expect(C.board).toHaveLength(24);
     expect(C.board[0].kind).toBe('via');
-    expect(conta('attivita')).toBe(12);
+    expect(conta('attivita')).toBe(16);
     expect(conta('via')).toBe(1);
-    expect(conta('banca')).toBe(2);
-    expect(conta('imprevisto')).toBe(3);
-    expect(conta('bonus')).toBe(3);
+    expect(conta('imprevisto')).toBe(4);
     expect(conta('fornitore')).toBe(2);
     expect(conta('sosta')).toBe(1);
   });
 
+  it('partendo dal Via a metà del lato sinistro: imprevisti nei 4 angoli, fornitori a metà dei lati lunghi, sosta di fronte', () => {
+    // Sullo schermo l'anello è 9 × 5 e il Via occupa il posto 22 (vedi src/ui/Tabellone.tsx).
+    const posto = (i: number) => (i + 22) % 24;
+    const dove = (kind: TileKind) =>
+      C.board.map((t, i) => (t.kind === kind ? posto(i) : -1)).filter((n) => n >= 0).sort((a, b) => a - b);
+    expect(dove('imprevisto')).toEqual([0, 8, 12, 20]);
+    expect(dove('fornitore')).toEqual([4, 16]);
+    expect(dove('sosta')).toEqual([10]);
+  });
+
+  it('le attività si incontrano in ordine di prezzo', () => {
+    const prezzi = C.board.filter((t) => t.kind === 'attivita').map((t) => C.businesses.find((b) => b.id === t.businessId)!.price);
+    expect(prezzi).toEqual([...prezzi].sort((a, b) => a - b));
+  });
+
   it('ogni attività compare una volta sola sul tabellone', () => {
     const ids = C.board.filter((t) => t.kind === 'attivita').map((t) => t.businessId);
-    expect(new Set(ids).size).toBe(12);
+    expect(new Set(ids).size).toBe(16);
     expect([...ids].sort()).toEqual(C.businesses.map((b) => b.id).sort());
   });
 });
@@ -72,23 +86,29 @@ describe('attività', () => {
 });
 
 describe('domande', () => {
-  it('almeno 40 domande bonus, tutte ben formate e con id unici', () => {
-    expect(C.bonusQuestions.length).toBeGreaterThanOrEqual(40);
-    C.bonusQuestions.forEach(controllaDomanda);
-    expect(new Set(C.bonusQuestions.map((q) => q.id)).size).toBe(C.bonusQuestions.length);
+  it('domande facili (in attesa del quiz a raffica): almeno 40, ben formate e con id unici', () => {
+    expect(DOMANDE_BONUS.length).toBeGreaterThanOrEqual(40);
+    DOMANDE_BONUS.forEach(controllaDomanda);
+    expect(new Set(DOMANDE_BONUS.map((q) => q.id)).size).toBe(DOMANDE_BONUS.length);
   });
 
-  it('le domande bonus coprono tutti gli argomenti di base', () => {
-    const argomenti = new Set(C.bonusQuestions.map((q) => q.topic));
+  it('imprevisti: almeno 16 domande difficili, ben formate, su tutti gli argomenti di base', () => {
+    expect(C.chanceQuestions.length).toBeGreaterThanOrEqual(16);
+    C.chanceQuestions.forEach(controllaDomanda);
+    expect(new Set(C.chanceQuestions.map((q) => q.id)).size).toBe(C.chanceQuestions.length);
+    const argomenti = new Set(C.chanceQuestions.map((q) => q.topic));
     for (const t of ['percentuali', 'sconti', 'ricavi-costi-utile', 'tasse', 'prestiti', 'proporzioni']) {
       expect(argomenti.has(t as Question['topic']), t).toBe(true);
     }
   });
 
-  it('quesiti del fornitore ben formati', () => {
-    expect(C.supplierQuestions.length).toBeGreaterThanOrEqual(8);
+  it('quesiti del fornitore ben formati, con almeno 4 domande per ogni livello di sconto (10, 20, 30%)', () => {
     C.supplierQuestions.forEach(controllaDomanda);
     expect(new Set(C.supplierQuestions.map((q) => q.id)).size).toBe(C.supplierQuestions.length);
+    for (const sconto of [10, 20, 30]) {
+      expect(C.supplierQuestions.filter((q) => q.discountPct === sconto).length, `sconto ${sconto}%`).toBeGreaterThanOrEqual(4);
+    }
+    expect(C.supplierQuestions.every((q) => [10, 20, 30].includes(q.discountPct))).toBe(true);
   });
 
   it('domande d\'acquisto: ben formate per ogni attività, con la risposta giusta calcolata dalla scheda', () => {
@@ -107,16 +127,7 @@ describe('domande', () => {
   });
 });
 
-describe('imprevisti ed eventi', () => {
-  it('carte imprevisto sia positive sia negative, fisse e in percentuale', () => {
-    expect(C.cards.length).toBeGreaterThanOrEqual(10);
-    const importi = C.cards.map((c) => (c.effect.kind === 'fisso' ? c.effect.amount : c.effect.pct));
-    expect(importi.some((n) => n > 0)).toBe(true);
-    expect(importi.some((n) => n < 0)).toBe(true);
-    expect(C.cards.some((c) => c.effect.kind === 'percentuale')).toBe(true);
-    expect(new Set(C.cards.map((c) => c.id)).size).toBe(C.cards.length);
-  });
-
+describe('eventi', () => {
   it('almeno 8 eventi di mercato; le etichette usate esistono davvero', () => {
     expect(C.events.length).toBeGreaterThanOrEqual(8);
     const etichette = new Set(C.businesses.flatMap((b) => b.tags));
@@ -142,6 +153,8 @@ describe('regole di default', () => {
         loanStep: 1000,
         loanMax: 5000,
         purchaseDiscountPct: 10,
+        chanceBonus: 500,
+        chanceMalus: 300,
         level: 1,
       });
       const { progressiveTax, ...futuri } = r.features;
@@ -155,5 +168,7 @@ describe('regole di default', () => {
     }
     expect(squadre.decisionSeconds).toBe(45);
     expect(individuale.decisionSeconds).toBe(30);
+    expect(squadre.turnSeconds).toBe(60);
+    expect(individuale.turnSeconds).toBe(45);
   });
 });

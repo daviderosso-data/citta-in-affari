@@ -46,11 +46,15 @@ export interface Rules {
   /** Debito massimo per i prestiti volontari (5.000 €). */
   loanMax: number;
   decisionSeconds: number;
+  /** Tempo massimo prima del lancio, in secondi: allo scadere i dadi partono da soli. 0 = nessun limite. */
+  turnSeconds: number;
   /** Domande di calcolo all'acquisto attive o no. */
   purchaseQuestions: boolean;
   purchaseDiscountPct: number;
-  bonusPrize: number;
-  supplierPrize: number;
+  /** Imprevisto: premio per la risposta corretta. */
+  chanceBonus: number;
+  /** Imprevisto: penale per la risposta sbagliata o non data. */
+  chanceMalus: number;
   pointsPerCorrect: number;
   features: FeatureFlags;
 }
@@ -64,7 +68,7 @@ export interface TaxBracket {
 
 // ───────────────────────── Contenuti (dati, non logica) ─────────────────────────
 
-export type TileKind = 'via' | 'attivita' | 'banca' | 'imprevisto' | 'bonus' | 'fornitore' | 'sosta';
+export type TileKind = 'via' | 'attivita' | 'imprevisto' | 'fornitore' | 'sosta';
 
 export interface Tile {
   kind: TileKind;
@@ -111,10 +115,10 @@ export interface Question {
   explanation: string;
 }
 
-export interface Card {
-  id: string;
-  text: string;
-  effect: { kind: 'fisso'; amount: number } | { kind: 'percentuale'; pct: number };
+/** Quesito del fornitore: più è difficile, più è alto lo sconto sulle forniture. */
+export interface SupplierQuestion extends Question {
+  /** Sconto sui costi variabili per chi risponde bene (10, 20 o 30). */
+  discountPct: number;
 }
 
 export type EventEffect =
@@ -138,9 +142,9 @@ export interface Content {
   deckId: string;
   board: Tile[];
   businesses: Business[];
-  cards: Card[];
-  bonusQuestions: Question[];
-  supplierQuestions: Question[];
+  /** Imprevisti: una situazione e una domanda difficile, a più passaggi. */
+  chanceQuestions: Question[];
+  supplierQuestions: SupplierQuestion[];
   events: MarketEvent[];
   /** Domande di calcolo sulla scheda di un'attività (all'acquisto). */
   purchaseQuestions: (business: Business, discountPct: number) => Question[];
@@ -161,8 +165,8 @@ export type FlowKind =
   | 'acquisto'
   | 'prestito'
   | 'rimborso'
+  /** Premio o penale della domanda dell'imprevisto. */
   | 'imprevisto'
-  | 'premio'
   | 'correzione';
 
 /** Una "pedina": giocatore, coppia o squadra. */
@@ -178,6 +182,11 @@ export interface SeatState {
   debt: number;
   /** Id delle attività possedute. */
   businesses: string[];
+  /**
+   * Sconto ottenuto dal fornitore sui costi variabili di tutte le attività (0 = nessuno).
+   * Vale per il prossimo conto del Via, poi si azzera. Non si somma: resta il migliore.
+   */
+  supplierDiscountPct: number;
   flows: Record<FlowKind, number>;
   /** Utile totale prodotto da ogni attività (per il commento finale). */
   profitByBusiness: Record<string, number>;
@@ -210,7 +219,7 @@ export interface Answer {
   ms: number;
 }
 
-export type QuestionSource = 'acquisto' | 'bonus' | 'fornitore';
+export type QuestionSource = 'acquisto' | 'imprevisto' | 'fornitore';
 
 /** Decisione in sospeso di una pedina nel turno corrente. */
 export type Pending =
@@ -227,13 +236,14 @@ export type Pending =
     }
   | {
       kind: 'domanda';
-      source: 'bonus' | 'fornitore';
+      source: 'imprevisto' | 'fornitore';
       stage: 'domanda' | 'fatto';
       question: AskedQuestion;
+      /** Solo per il fornitore: lo sconto in palio (0 per l'imprevisto). */
+      supplierPct: number;
       questionShownMs: number;
       answer: Answer | null;
-    }
-  | { kind: 'banca'; stage: 'scelta' | 'fatto' };
+    };
 
 /** I numeri di un'attività in un giro, con gli eventi di mercato già applicati. */
 export interface BusinessFigures {
@@ -271,6 +281,8 @@ export interface ViaBreakdown {
   totalRevenue: number;
   totalVariableCosts: number;
   totalFixedCosts: number;
+  /** Sconto del fornitore applicato ai costi variabili di questo giro (0 = nessuno). */
+  supplierDiscountPct: number;
   /** Somma degli utili e delle perdite di tutte le attività. */
   totalProfit: number;
   /** Utile su cui si pagano le tasse: zero se il totale è una perdita. */
@@ -296,15 +308,18 @@ export type Outcome =
   | { type: 'acquisto'; businessId: string; price: number; discount: number }
   | { type: 'rinuncia'; businessId: string }
   | { type: 'contesaPersa'; businessId: string; winnerId: SeatId | null }
-  | { type: 'carta'; cardId: string; amount: number }
   | {
       type: 'risposta';
       source: QuestionSource;
       questionId: string;
       answered: boolean;
       correct: boolean;
+      /** Contanti guadagnati (positivo) o persi (negativo) con la risposta. */
       prize: number;
+      /** Sconto sulle forniture ottenuto con la risposta (0 = nessuno). */
+      supplierPct: number;
     }
+  /** Operazione in banca: amount > 0 prestito, amount < 0 rimborso. */
   | { type: 'banca'; amount: number }
   | { type: 'sosta' };
 
@@ -314,6 +329,8 @@ export interface TurnInfo {
   from: number;
   to: number;
   passedVia: boolean;
+  /** true se i dadi sono partiti da soli perché il tempo prima del lancio era scaduto. */
+  auto: boolean;
   pending: Pending | null;
   outcomes: Outcome[];
 }
@@ -332,7 +349,8 @@ export interface AnswerRecord {
 
 /**
  * Fasi di un turno:
- * lancio -> movimento (animazione di dado e pedine, conto del Via) -> decisione (timer) -> riepilogo.
+ * lancio (banca, poi i dadi; allo scadere partono da soli) -> movimento (animazione di dado
+ * e pedine, conto del Via) -> decisione (timer) -> riepilogo.
  */
 export type Phase = 'lancio' | 'movimento' | 'decisione' | 'riepilogo' | 'finita';
 export type EndReason = 'giri' | 'tempo' | 'admin';
@@ -356,13 +374,17 @@ export interface GameState {
   turns: Record<SeatId, TurnInfo>;
   /** Domanda d'acquisto condivisa da chi contende la stessa attività nel round. */
   sharedQuestions: Record<string, AskedQuestion>;
-  decks: { cards: string[]; bonus: string[]; supplier: string[]; events: string[] };
+  /** Operazioni in banca fatte prima del lancio: finiscono nel riepilogo del turno. */
+  preRoll: Record<SeatId, Outcome[]>;
+  decks: { chance: string[]; supplier: string[]; events: string[] };
   clock: {
     /** Tempo di gioco trascorso, pause escluse. */
     elapsedMs: number;
     lastAt: number;
     paused: boolean;
   };
+  /** Momento in cui i dadi partono da soli (null = nessun limite). */
+  turnDeadlineMs: number | null;
   decisionStartMs: number | null;
   decisionDeadlineMs: number | null;
   answers: AnswerRecord[];
@@ -378,8 +400,9 @@ export type Action =
   | { type: 'ARRIVE'; at: number }
   | { type: 'BUY_DECISION'; at: number; seatId: SeatId; buy: boolean }
   | { type: 'ANSWER'; at: number; seatId: SeatId; choice: number }
-  /** amount > 0 prestito, amount < 0 rimborso, 0 niente. */
+  /** Banca, sempre aperta nel proprio turno: amount > 0 prestito, amount < 0 rimborso. */
   | { type: 'BANK'; at: number; seatId: SeatId; amount: number }
+  /** Tempo scaduto: prima del lancio fa partire i dadi, durante una decisione la chiude. */
   | { type: 'TIMEOUT'; at: number }
   | { type: 'NEXT'; at: number }
   | { type: 'PAUSE'; at: number }

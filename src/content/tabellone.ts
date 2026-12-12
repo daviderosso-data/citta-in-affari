@@ -1,6 +1,6 @@
 import type { Business, Tile } from '../game/types';
 
-// Le 12 attività. Tutti i numeri sono qui: il motore non ne contiene nessuno.
+// Le 16 attività. Tutti i numeri sono qui: il motore non ne contiene nessuno.
 //
 // Per ogni giro:
 //   incasso         = clienti × prezzo medio
@@ -34,8 +34,12 @@ export const ATTIVITA: Business[] = [
   a('panetteria', 'Panetteria', ['ristorazione'], 4500, 400, 6, 3, 300, 220), // utile 900
   a('gelateria', 'Gelateria', ['ristorazione'], 4800, 350, 8, 3, 550, 240), // utile 1.200
   a('barbiere', 'Barbiere', ['benessere'], 5000, 100, 25, 5, 1000, 250), // utile 1.000
+  a('pasticceria', 'Pasticceria', ['ristorazione'], 5400, 325, 10, 4, 600, 270), // utile 1.350
+  a('centro-unghie', 'Centro unghie', ['benessere'], 5600, 96, 30, 5, 1000, 280), // utile 1.400
   a('bar', 'Bar', ['ristorazione', 'bar'], 6000, 800, 5, 2, 900, 300), // utile 1.500
   a('telefonia', 'Negozio di telefonia', ['servizi'], 6000, 60, 50, 30, 200, 350), // utile 1.000
+  a('cocktail-bar', 'Cocktail bar', ['ristorazione'], 6600, 250, 12, 4, 680, 330), // utile 1.320
+  a('profumeria', 'Profumeria', ['servizi'], 6800, 100, 40, 20, 300, 340), // utile 1.700
   a('salone', 'Salone', ['benessere'], 7200, 105, 40, 10, 1350, 360), // utile 1.800
   a('pizzeria', 'Pizzeria', ['ristorazione'], 7500, 200, 25, 5, 1500, 350), // utile 2.500
   a('centro-estetico', 'Centro estetico', ['benessere'], 8000, 80, 50, 10, 1200, 400), // utile 2.000
@@ -48,30 +52,36 @@ function attivita(id: string): Tile {
   return { kind: 'attivita', name: b.name, businessId: id };
 }
 
-// Le 24 caselle ad anello, in ordine. La casella 0 è il Via.
+const IMPREVISTO: Tile = { kind: 'imprevisto', name: 'Imprevisto' };
+const FORNITORE: Tile = { kind: 'fornitore', name: 'Fornitore' };
+
+// Le 24 caselle ad anello, nell'ordine in cui si percorrono. La casella 0 è il Via.
+// Sullo schermo il Via sta a metà del lato sinistro e si gira in senso orario:
+// i 4 angoli sono Imprevisti, i Fornitori a metà dei lati lunghi, la Sosta di fronte al Via.
+// Le attività sono in ordine di prezzo: le più care arrivano alla fine del giro.
 export const TABELLONE: Tile[] = [
   { kind: 'via', name: 'Via / Agenzia delle Entrate' },
   attivita('edicola'),
-  { kind: 'bonus', name: 'Domanda bonus' },
+  IMPREVISTO, // angolo in alto a sinistra
   attivita('lavanderia'),
-  { kind: 'fornitore', name: 'Fornitore' },
   attivita('food-truck'),
-  { kind: 'banca', name: 'Banca' },
   attivita('panetteria'),
-  { kind: 'imprevisto', name: 'Imprevisto' },
+  FORNITORE,
   attivita('gelateria'),
   attivita('barbiere'),
-  { kind: 'bonus', name: 'Domanda bonus' },
+  attivita('pasticceria'),
+  IMPREVISTO, // angolo in alto a destra
+  attivita('centro-unghie'),
   { kind: 'sosta', name: 'Sosta libera' },
   attivita('bar'),
-  { kind: 'imprevisto', name: 'Imprevisto' },
+  IMPREVISTO, // angolo in basso a destra
   attivita('telefonia'),
-  { kind: 'fornitore', name: 'Fornitore' },
+  attivita('cocktail-bar'),
+  attivita('profumeria'),
+  FORNITORE,
   attivita('salone'),
-  { kind: 'banca', name: 'Banca' },
   attivita('pizzeria'),
-  { kind: 'bonus', name: 'Domanda bonus' },
   attivita('centro-estetico'),
-  { kind: 'imprevisto', name: 'Imprevisto' },
+  IMPREVISTO, // angolo in basso a sinistra
   attivita('palestra'),
 ];

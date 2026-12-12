@@ -11,6 +11,7 @@ export {
   undecidedSeats,
   elapsedAt,
   businessFigures,
+  borrowable,
   breakEvenCustomers,
   taxesOn,
   effectiveReceipt,

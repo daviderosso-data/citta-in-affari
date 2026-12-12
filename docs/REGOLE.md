@@ -16,24 +16,27 @@ Una partita dura al massimo **45 minuti**.
 | Schermi | uno solo (LIM) | LIM + un telefono o PC a testa |
 | Turni | una squadra alla volta | tutti insieme (turni simultanei) |
 | Dadi | 2 | 1 |
+| Tempo per tirare i dadi | 60 secondi | 45 secondi |
 | Tempo per decidere | 45 secondi | 30 secondi |
-| Giri massimi | 5 | 8 |
+| Giri massimi | 4 | 7 |
 
-In modalità Squadre si usano 2 dadi perché i turni sono in sequenza: con un dado solo in 45 minuti si farebbero appena 3 giri e nessuna attività farebbe in tempo a ripagarsi.
+In modalità Squadre si usano 2 dadi perché i turni sono in sequenza: con un dado solo in 45 minuti si farebbero appena 2 o 3 giri e nessuna attività farebbe in tempo a ripagarsi.
 
 ## Il tabellone
 
-24 caselle ad anello:
+24 caselle ad anello, 9 sui lati lunghi e 5 sui lati corti:
 
-| Casella | Quante | Cosa succede |
-|---|---|---|
-| Via / Agenzia delle Entrate | 1 | Si fa il conto del giro (vedi sotto) |
-| Attività | 12 | Si compra, oppure si paga lo scontrino al proprietario |
-| Banca | 2 | Si può chiedere un prestito o rimborsarlo |
-| Imprevisto | 3 | Si pesca una carta, positiva o negativa |
-| Domanda bonus | 3 | Domanda a risposta multipla: 300 € se corretta |
-| Fornitore | 2 | Quesito su un'offerta: 300 € se corretto |
-| Sosta libera | 1 | Non succede niente |
+| Casella | Quante | Dove | Cosa succede |
+|---|---|---|---|
+| Via / Agenzia delle Entrate | 1 | a metà del lato sinistro | Si fa il conto del giro (vedi sotto) |
+| Attività | 16 | sui quattro lati | Si compra, oppure si paga lo scontrino al proprietario |
+| Imprevisto | 4 | nei quattro angoli | Domanda difficile: premio se giusta, penale se sbagliata |
+| Fornitore | 2 | a metà dei lati lunghi | Domanda su un'offerta: se giusta, sconto sui costi variabili |
+| Sosta libera | 1 | a metà del lato destro, di fronte al Via | Non succede niente |
+
+Si gira in senso orario. Partendo dal Via le attività si incontrano in ordine di prezzo, dalla meno cara (Edicola) alla più cara (Palestra).
+
+Non ci sono più le caselle Banca: la banca è sempre aperta nel proprio turno (vedi sotto).
 
 ## Le attività
 
@@ -53,8 +56,12 @@ Ogni attività ha dei **clienti** a ogni giro. Ogni cliente paga un prezzo e cos
 | Panetteria | 4.500 € | 400 | 6 € | 3 € | 300 € | 900 € | 5 giri | 100 clienti | 220 € |
 | Gelateria | 4.800 € | 350 | 8 € | 3 € | 550 € | 1.200 € | 4 giri | 110 clienti | 240 € |
 | Barbiere | 5.000 € | 100 | 25 € | 5 € | 1.000 € | 1.000 € | 5 giri | 50 clienti | 250 € |
+| Pasticceria | 5.400 € | 325 | 10 € | 4 € | 600 € | 1.350 € | 4 giri | 100 clienti | 270 € |
+| Centro unghie | 5.600 € | 96 | 30 € | 5 € | 1.000 € | 1.400 € | 4 giri | 40 clienti | 280 € |
 | Bar | 6.000 € | 800 | 5 € | 2 € | 900 € | 1.500 € | 4 giri | 300 clienti | 300 € |
 | Negozio di telefonia | 6.000 € | 60 | 50 € | 30 € | 200 € | 1.000 € | 6 giri | 10 clienti | 350 € |
+| Cocktail bar | 6.600 € | 250 | 12 € | 4 € | 680 € | 1.320 € | 5 giri | 85 clienti | 330 € |
+| Profumeria | 6.800 € | 100 | 40 € | 20 € | 300 € | 1.700 € | 4 giri | 15 clienti | 340 € |
 | Salone | 7.200 € | 105 | 40 € | 10 € | 1.350 € | 1.800 € | 4 giri | 45 clienti | 360 € |
 | Pizzeria | 7.500 € | 200 | 25 € | 5 € | 1.500 € | 2.500 € | 3 giri | 75 clienti | 350 € |
 | Centro estetico | 8.000 € | 80 | 50 € | 10 € | 1.200 € | 2.000 € | 4 giri | 30 clienti | 400 € |
@@ -67,7 +74,7 @@ La scheda di ogni attività mostra il **grafico del punto di pareggio**: la line
 ### Comprare un'attività
 
 1. Chi arriva su un'attività libera vede la scheda e sceglie: **Compra** o **Passa**.
-2. Per comprare servono i contanti per il **prezzo pieno**.
+2. Per comprare servono i contanti per il **prezzo pieno**. Chi non li ha vede quanto manca e può chiedere un prestito con il pulsante **Banca**, senza lasciare la scheda. Se nemmeno il prestito massimo basta, l'attività non viene offerta.
 3. Prima della conferma arriva una domanda di calcolo sulla scheda, per esempio "Qual è l'incasso per giro?", "Qual è l'utile per giro?" oppure "In quanti giri si ripaga?".
    - Risposta **corretta**: sconto del **10%** sul prezzo.
    - Risposta **sbagliata**: prezzo pieno, e viene mostrata la spiegazione del calcolo.
@@ -87,6 +94,8 @@ Chi ci arriva paga lo **scontrino** al proprietario. Sulla propria attività non
 2. **Attività:** per ognuna incasso, costi variabili, costi fissi e utile (o perdita). La perdita di un'attività riduce l'utile delle altre.
 3. **Tasse progressive** sull'utile totale delle attività (vedi sotto). Se il totale è una perdita, le tasse sono zero.
 4. **Interessi:** 10% dei prestiti ancora da restituire.
+
+Chi ha uno **sconto del fornitore** lo vede applicato ai costi variabili di tutte le sue attività. Lo sconto vale per questo conto e poi finisce.
 
 **Al Via non c'è timer** e il conto non avanza da solo: la squadra lo legge, lo commenta e prosegue quando vuole con "Continua". Toccando il nome di un'attività si apre il suo grafico del punto di pareggio; toccando il grafico si legge il conto per un altro numero di clienti.
 
@@ -125,21 +134,23 @@ Le tasse sono 1.020 €, cioè circa il 26% dell'utile.
 
 ## La banca
 
-Sulla casella Banca si può:
+La banca è **sempre aperta nel proprio turno**: il pulsante **Banca** compare in alto prima di tirare i dadi e durante ogni decisione (scheda di un'attività, domanda). Si può:
 
 - chiedere un **prestito** a tagli da 1.000 €, fino a un debito massimo di 5.000 €;
-- **rimborsare** tutto o in parte, sempre a tagli da 1.000 €;
-- non fare niente.
+- **rimborsare** tutto o in parte, sempre a tagli da 1.000 €.
+
+Si possono fare più operazioni nello stesso turno. Mentre si è in banca il tempo continua a scorrere.
 
 Su ogni prestito si paga il **10% di interessi a ogni passaggio dal Via**, finché non viene rimborsato.
 
-**Nessuno viene eliminato.** Chi non ha abbastanza contanti per pagare (uno scontrino, un imprevisto, gli interessi) riceve in automatico un **prestito obbligatorio**, a tagli da 1.000 €, quanto basta per tornare a zero o sopra. Il prestito obbligatorio può superare il tetto dei 5.000 €.
+**Nessuno viene eliminato.** Chi non ha abbastanza contanti per pagare (uno scontrino, la penale di un imprevisto, gli interessi) riceve in automatico un **prestito obbligatorio**, a tagli da 1.000 €, quanto basta per tornare a zero o sopra. Il prestito obbligatorio può superare il tetto dei 5.000 €.
 
-## Imprevisto, Domanda bonus, Fornitore
+## Imprevisto e Fornitore
 
-- **Imprevisto:** si pesca una carta e si applica subito. Può essere un importo fisso ("Si rompe la macchina del caffè: 300 €") o una percentuale dei propri contanti ("Furto: perdi il 10% dei contanti").
-- **Domanda bonus:** risposta multipla su percentuali, sconti, ricavi e costi, tasse, prestiti, proporzioni. Risposta corretta: 300 €.
-- **Fornitore:** quesito su un'offerta ("Compri 10 paghi 9: che sconto è?"). Risposta corretta: 300 €.
+- **Imprevisto:** una situazione che può capitare a chi ha un'attività, con una domanda difficile, a più passaggi. Risposta **corretta: + 500 €**. Risposta **sbagliata o tempo scaduto: - 300 €**.
+- **Fornitore:** una domanda su un'offerta ("Compri 10 paghi 9: che sconto è?"). Risposta **corretta**: i costi variabili di **tutte** le proprie attività scendono del **10%, 20% o 30%** (più la domanda è difficile, più lo sconto è alto) **fino al prossimo passaggio dal Via**. Gli sconti non si sommano: resta il migliore. Risposta sbagliata o tempo scaduto: non succede niente.
+
+Lo sconto attivo si vede accanto al nome della squadra ("Forniture -20%").
 
 Dopo ogni risposta, giusta o sbagliata, viene mostrata una breve spiegazione.
 
@@ -157,15 +168,16 @@ Nel primo giro non ci sono eventi. Poi, ogni volta che la pedina più avanti com
 | Tassi in salita | Interessi sui prestiti +5 punti (dal 10% al 15%) |
 | Sgravio fiscale | Tutte le aliquote delle tasse -5 punti (23% diventa 18%, e così via) |
 | Sciopero dei trasporti | Scontrini -20% |
-| Moda del benessere | Clienti +20% per salone, barbiere, centro estetico e palestra |
+| Moda del benessere | Clienti +20% per le attività di bellezza e benessere: barbiere, centro unghie, salone, centro estetico e palestra |
 | Rincaro delle materie prime | Costi variabili +10% |
 | Mese tranquillo | Nessun effetto |
 
 ## Come si svolge un turno
 
-1. **Lancio** del dado e movimento della pedina. Se si passa dal Via, si fa il conto del giro.
-2. **Decisione** sulla casella di arrivo, entro il tempo del timer. Chi non decide in tempo **passa** (niente acquisto, niente premio).
-3. **Riepilogo** di quello che è successo, che avanza da solo dopo pochi secondi.
+1. **Prima del lancio** si può passare dalla banca. C'è un tempo massimo scelto dal docente (60 secondi in Squadre): allo scadere **i dadi partono da soli**.
+2. **Lancio** dei dadi e movimento della pedina. Se si passa dal Via, si fa il conto del giro.
+3. **Decisione** sulla casella di arrivo, entro il tempo del timer. Chi non decide in tempo **passa**: niente acquisto, nessuno sconto dal fornitore, penale sull'imprevisto.
+4. **Riepilogo** di quello che è successo, che avanza da solo dopo pochi secondi.
 
 ### Turni simultanei (modalità Individuale)
 
@@ -193,7 +205,7 @@ Il docente può anche terminare la partita in qualsiasi momento.
 **Punteggio** = punti patrimonio + punti ragionamento
 
 - **Punti patrimonio** = patrimonio netto ÷ capitale iniziale × 100. Chi parte con 10.000 € e finisce con 14.500 € fa 145 punti. Non si va mai sotto zero.
-- **Punti ragionamento** = 10 punti per ogni risposta corretta (domande d'acquisto, bonus e fornitore).
+- **Punti ragionamento** = 10 punti per ogni risposta corretta (domande d'acquisto, imprevisti e fornitore).
 
 Esempio: patrimonio netto 14.500 € e 7 risposte corrette = 145 + 70 = **215 punti**.
 
@@ -213,7 +225,7 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 
 1. **Che cos'è un "giro" nei turni simultanei.** Il conto del Via è personale: ognuno lo fa quando ci passa. Il giro "di mercato" (cambio dell'evento, limite massimo di giri) segue invece la pedina più avanti.
 2. **Numero di dadi.** È una regola configurabile: 2 in Squadre, 1 in Individuale. Motivo: la durata (vedi sopra).
-3. **Per comprare servono i contanti per il prezzo pieno**, anche se poi con la risposta corretta si paga il 10% in meno. Niente acquisti a debito: prima si passa dalla banca.
+3. **Per comprare servono i contanti per il prezzo pieno**, anche se poi con la risposta corretta si paga il 10% in meno. Chi non li ha chiede prima il prestito con il pulsante Banca, dalla scheda stessa.
 4. **La scelta "Compra" è definitiva.** Chi sbaglia la domanda compra a prezzo pieno; non può rinunciare dopo aver visto la domanda.
 5. **Un solo timer per tutta la casella**, domanda compresa.
 6. **Tempo scaduto durante la domanda d'acquisto:** l'acquisto salta e la domanda conta come non risposta.
@@ -223,8 +235,8 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 10. **Fermarsi esattamente sul Via** vale come un passaggio (un solo conto, non due).
 11. **Tasse con utile negativo:** zero. Non esistono "tasse negative".
 12. **Valore delle attività nel patrimonio:** sempre il prezzo di listino, anche se comprate con lo sconto. Chi risponde bene guadagna subito il 10%.
-13. **Imprevisti in percentuale:** calcolati sui contanti del momento, arrotondati all'euro.
-14. **Premi per Domanda bonus e Fornitore:** 300 € ciascuno (valore non indicato nella richiesta iniziale, configurabile).
+13. **Imprevisti: importi uguali per tutte le carte.** Premio di 500 € e penale di 300 €, valori unici nelle regole (non scritti carta per carta). Il premio è più alto della penale perché le domande sono difficili.
+14. **Il fornitore non dà più un premio in euro:** dà uno sconto sui costi variabili. Le domande bonus non sono più sul tabellone: torneranno nel quiz a raffica (tappa b4).
 15. **Stesso round, stessa attività:** nei turni simultanei un'attività comprata in un round cambia proprietario a fine round. Chi ci arriva nello stesso round non paga lo scontrino: la contende.
 16. **Fine per tempo in modalità Squadre:** "completare il round" significa far giocare tutte le squadre che mancano, così tutte fanno lo stesso numero di turni.
 17. **Il menu del docente mette in pausa.** Aprire il menu ferma il tempo della partita e il timer della decisione; si riparte con "Riprendi la partita".
@@ -235,3 +247,10 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 22. **Scaglioni delle tasse.** Aliquote 23%, 33% e 43% sul modello dell'IRPEF; le soglie (3.000 € e 6.000 € di utile per giro) sono scelte per il gioco: con 2-3 attività si resta nei primi due scaglioni, il terzo si raggiunge solo con molte attività. Ogni scaglione è arrotondato all'euro.
 23. **Le perdite si compensano.** Le tasse si calcolano sulla somma di utili e perdite di tutte le attività.
 24. **Niente timer al Via.** Il conto economico resta aperto finché la squadra non tocca "Continua". Il tempo della partita continua a scorrere.
+25. **Il tempo massimo del turno vale solo prima del lancio.** Allo scadere i dadi partono da soli. Le decisioni dopo il lancio hanno il loro timer ("tempo per decidere"), il conto del Via resta senza timer. Un unico tempo per tutto il turno avrebbe tagliato proprio la lettura del conto del Via.
+26. **La banca non ferma il tempo.** Mentre la squadra è in banca i timer continuano: allo scadere la finestra si chiude da sola.
+27. **Sconto del fornitore ed eventi si sommano.** Con "Rincaro delle materie prime" (+10%) e uno sconto del 30%, i costi variabili scendono del 20%.
+28. **Lo sconto del fornitore si usa una volta sola:** al primo passaggio dal Via, per tutte le attività possedute in quel momento. Chi non ha attività lo spreca.
+29. **Attività offerta anche a chi ha pochi contanti,** se con il prestito ancora disponibile può arrivare al prezzo pieno. Altrimenti non viene offerta ("non avete abbastanza contanti").
+30. **Imprevisto senza risposta:** il tempo scaduto vale come risposta sbagliata, quindi si paga la penale.
+31. **Giri massimi ridotti** a 4 (Squadre) e 7 (Individuale): con il nuovo turno una partita da 5 giri supererebbe i 45 minuti. Nelle partite simulate la durata media è di 41,5 minuti in Squadre e 44,1 in Individuale.

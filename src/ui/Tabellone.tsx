@@ -9,7 +9,14 @@ import { Forma, identita } from './identita';
 const COLONNE = 9;
 const RIGHE = 5;
 
-/** Posizione nella griglia della casella numero i (senso orario, partendo in alto a sinistra). */
+/**
+ * Il Via è disegnato a metà del lato sinistro: la casella 0 del percorso occupa il posto 22
+ * dell'anello (i posti si contano in senso orario dall'angolo in alto a sinistra).
+ * Così i 4 angoli toccano agli Imprevisti.
+ */
+const POSTO_DEL_VIA = 22;
+
+/** Posizione nella griglia del posto numero i dell'anello (senso orario, partendo in alto a sinistra). */
 function cella(i: number): { col: number; riga: number } {
   if (i < COLONNE) return { col: i + 1, riga: 1 };
   if (i < COLONNE + RIGHE - 2) return { col: COLONNE, riga: i - COLONNE + 2 };
@@ -19,18 +26,14 @@ function cella(i: number): { col: number; riga: number } {
 
 const GLIFO: Record<Exclude<TileKind, 'attivita'>, string> = {
   via: '▶',
-  banca: '€',
   imprevisto: '!',
-  bonus: '?',
   fornitore: '%',
   sosta: '❚❚',
 };
 
 const NOME_BREVE: Record<Exclude<TileKind, 'attivita'>, string> = {
   via: 'Via',
-  banca: 'Banca',
   imprevisto: 'Imprevisto',
-  bonus: 'Domanda bonus',
   fornitore: 'Fornitore',
   sosta: 'Sosta libera',
 };
@@ -53,7 +56,7 @@ export function Tabellone({
   return (
     <div className="tabellone">
       {content.board.map((t, i) => {
-        const { col, riga } = cella(i);
+        const { col, riga } = cella((i + POSTO_DEL_VIA) % content.board.length);
         const qui = state.seats.filter((s) => posizioni[s.id] === i);
         const classi = ['casella', `casella-${t.kind}`];
         if (evidenzia === i) classi.push('casella-attiva');

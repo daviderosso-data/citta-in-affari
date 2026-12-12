@@ -1,5 +1,8 @@
 import type { Question, Topic } from '../game/types';
 
+// IN ATTESA DELLA TAPPA b4: le caselle "Domanda bonus" non esistono più sul tabellone.
+// Queste domande facili serviranno al quiz a raffica sul prezzo d'acquisto.
+//
 // Domande bonus: economia di base e percentuali, livello prima-seconda superiore,
 // con esempi da bar e salone. Ogni domanda ha una spiegazione breve.
 // L'ordine delle opzioni viene comunque mescolato dal motore a ogni partita.

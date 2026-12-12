@@ -8,7 +8,7 @@ import { Forma } from '../../ui/identita';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from './Finale';
 import { MenuDocente } from './MenuDocente';
-import { PannelloDecisione, PannelloLancio, PannelloMovimento, PannelloRiepilogo } from './Pannelli';
+import { DialogoBanca, PannelloDecisione, PannelloLancio, PannelloMovimento, PannelloRiepilogo } from './Pannelli';
 import { useAdesso, type PartitaLocale } from './usePartitaLocale';
 
 function orologio(ms: number): string {
@@ -20,6 +20,8 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const { state, content, dispatch } = partita;
   const adesso = useAdesso(250);
   const [menu, setMenu] = useState(false);
+  // La banca si apre con il pulsante in alto; resta legata al momento in cui è stata aperta.
+  const [banca, setBanca] = useState<string | null>(null);
   // Durante l'animazione la pedina di turno è disegnata su una casella "di passaggio".
   const [passaggio, setPassaggio] = useState<{ chiave: string; casella: number } | null>(null);
 
@@ -27,14 +29,17 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const fermo = inPausa || menu;
   const chiaveTurno = `${state.round}/${state.turnIndex}`;
 
-  // Timer della decisione: allo scadere, chi non ha deciso passa.
+  // Due timer: prima del lancio (allo scadere i dadi partono da soli) e durante la decisione
+  // (allo scadere chi non ha deciso passa). Per il motore sono la stessa azione: TIMEOUT.
+  const scadenza =
+    state.phase === 'lancio' ? state.turnDeadlineMs : state.phase === 'decisione' ? state.decisionDeadlineMs : null;
   useEffect(() => {
-    if (state.phase !== 'decisione' || state.clock.paused || state.decisionDeadlineMs === null) return;
-    const mancano = state.decisionDeadlineMs - elapsedAt(state, Date.now());
+    if (scadenza === null || state.clock.paused) return;
+    const mancano = scadenza - elapsedAt(state, Date.now());
     const t = setTimeout(() => dispatch({ type: 'TIMEOUT' }), Math.max(0, mancano));
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.phase, state.clock.paused, state.decisionDeadlineMs, state.clock.lastAt, dispatch]);
+  }, [state.phase, state.clock.paused, scadenza, state.clock.lastAt, dispatch]);
 
   if (state.phase === 'finita') return <Finale partita={partita} />;
 
@@ -55,12 +60,13 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
     posizioni[seat.id] = passaggio && passaggio.chiave === chiaveTurno ? passaggio.casella : turn.from;
   }
 
-  const secondiDecisione =
-    state.phase === 'decisione' && state.decisionDeadlineMs !== null
-      ? Math.max(0, Math.ceil((state.decisionDeadlineMs - trascorso) / 1000))
-      : null;
-  const quotaDecisione = secondiDecisione === null ? 0 : secondiDecisione / state.rules.decisionSeconds;
-  const ultimiSecondi = secondiDecisione !== null && secondiDecisione <= 10;
+  const secondiRimasti = scadenza === null ? null : Math.max(0, Math.ceil((scadenza - trascorso) / 1000));
+  const secondiTotali = state.phase === 'lancio' ? state.rules.turnSeconds : state.rules.decisionSeconds;
+  const quotaTimer = secondiRimasti === null ? 0 : secondiRimasti / secondiTotali;
+  const ultimiSecondi = secondiRimasti !== null && secondiRimasti <= 10;
+  // La banca è aperta solo nel proprio turno, prima del lancio e durante le decisioni.
+  const bancaAperta = state.phase === 'lancio' || state.phase === 'decisione';
+  const chiaveBanca = `${chiaveTurno}/${state.phase}`;
 
   let corpo;
   if (state.phase === 'lancio') {
@@ -116,12 +122,26 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
             {state.phase !== 'lancio' && state.phase !== 'movimento' && (
               <div className="pannello-luogo">{content.board[seat.position].name}</div>
             )}
-            {secondiDecisione !== null && (
-              <div className={ultimiSecondi ? 'timer timer-urgente' : 'timer'} role="timer" aria-label="Tempo per decidere">
-                <div className="timer-numero">{secondiDecisione}</div>
-                <div className="timer-testo">{ultimiSecondi ? 'Ultimi secondi' : 'secondi'}</div>
+            {bancaAperta && (
+              <button type="button" className="pulsante secondario pulsante-banca" onClick={() => setBanca(chiaveBanca)}>
+                <span className="pulsante-banca-glifo" aria-hidden="true">
+                  €
+                </span>
+                Banca
+              </button>
+            )}
+            {secondiRimasti !== null && (
+              <div
+                className={ultimiSecondi ? 'timer timer-urgente' : 'timer'}
+                role="timer"
+                aria-label={state.phase === 'lancio' ? 'Tempo per tirare i dadi' : 'Tempo per decidere'}
+              >
+                <div className="timer-numero">{secondiRimasti}</div>
+                <div className="timer-testo">
+                  {ultimiSecondi ? 'Ultimi secondi' : state.phase === 'lancio' ? 'secondi per tirare' : 'secondi'}
+                </div>
                 <div className="timer-barra">
-                  <div style={{ width: `${Math.min(100, quotaDecisione * 100)}%` }} />
+                  <div style={{ width: `${Math.min(100, quotaTimer * 100)}%` }} />
                 </div>
               </div>
             )}
@@ -179,7 +199,11 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
                 <div className="squadra-extra">
                   <span>Attività: {s.businesses.length}</span>
                   <span>Prestiti: {euro(s.debt)}</span>
-                  <span>Giri: {s.laps}</span>
+                  {s.supplierDiscountPct > 0 ? (
+                    <span className="squadra-fornitore">Forniture -{s.supplierDiscountPct}%</span>
+                  ) : (
+                    <span>Giri: {s.laps}</span>
+                  )}
                 </div>
               </div>
             </li>
@@ -209,6 +233,10 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
             </button>
           </div>
         </div>
+      )}
+
+      {bancaAperta && banca === chiaveBanca && !inPausa && !menu && (
+        <DialogoBanca state={state} content={content} seat={seat} dispatch={dispatch} onChiudi={() => setBanca(null)} />
       )}
 
       {menu && <MenuDocente partita={partita} onChiudi={() => setMenu(false)} />}

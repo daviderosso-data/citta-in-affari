@@ -11,6 +11,15 @@ import type { Squadra } from './usePartitaLocale';
 
 const MAX_NOME = 18;
 
+/** "90" diventa "1 min 30 s": il tempo dopo il quale i dadi partono da soli. */
+function durata(secondi: number): string {
+  const min = Math.floor(secondi / 60);
+  const sec = secondi % 60;
+  if (min === 0) return `${sec} secondi`;
+  if (sec === 0) return min === 1 ? '1 minuto' : `${min} minuti`;
+  return `${min} min ${sec} s`;
+}
+
 export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole: Rules) => void }) {
   const [quante, setQuante] = useState(MAX_PEDINE.squadre);
   const [nomi, setNomi] = useState<string[]>(() => Array.from({ length: MAX_PEDINE.squadre }, () => ''));
@@ -124,6 +133,18 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
             onCambia={(n) => regola('decisionSeconds', n)}
             etichetta="Secondi per decisione"
             mostra={(n) => `${n} secondi`}
+          />
+        </div>
+        <div className="regola">
+          <span>Tempo per tirare i dadi</span>
+          <Passo
+            valore={regole.turnSeconds}
+            min={30}
+            max={300}
+            passo={30}
+            onCambia={(n) => regola('turnSeconds', n)}
+            etichetta="Tempo massimo prima del lancio: poi i dadi partono da soli"
+            mostra={durata}
           />
         </div>
         <div className="regola">

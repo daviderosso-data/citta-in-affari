@@ -3,7 +3,7 @@
 // e stimare quanto dura una partita reale con un modello dei tempi.
 
 import type { Action, Content, GameState, Pending, Rules, SeatId } from './types';
-import { createGame, reduce } from './engine';
+import { borrowable, businessById, createGame, reduce } from './engine';
 import { rand, randInt, type HasRng } from './rng';
 
 /** Stima dei tempi reali, in secondi. I valori stanno in src/content/regole.ts. */
@@ -14,7 +14,10 @@ export interface TimingModel {
   riepilogo: number;
   offerta: [number, number];
   domanda: [number, number];
+  imprevisto: [number, number];
   banca: [number, number];
+  /** Probabilità di passare dalla banca prima del lancio (0-1). */
+  bancaPrimaDelLancio: number;
 }
 
 export interface SimOptions {
@@ -48,26 +51,44 @@ function between(r: HasRng, [min, max]: [number, number]): number {
 }
 
 function thinkMs(r: HasRng, p: Pending, t: TimingModel): number {
-  if (p.kind === 'banca') return between(r, t.banca);
-  if (p.kind === 'domanda') return between(r, t.domanda);
+  if (p.kind === 'domanda') return between(r, p.source === 'imprevisto' ? t.imprevisto : t.domanda);
   return p.stage === 'offerta' ? between(r, t.offerta) : between(r, t.domanda);
 }
 
+/** Un'operazione in banca a caso (prestito o rimborso), se in questo momento se ne può fare una. */
+function botBank(r: HasRng, state: GameState, seatId: SeatId, at: number): Action | null {
+  const seat = state.seats.find((x) => x.id === seatId)!;
+  const step = state.rules.loanStep;
+  const canBorrow = borrowable(state.rules, seat) / step;
+  const canRepay = Math.floor(Math.min(seat.debt, seat.cash) / step);
+  if (canRepay > 0 && (canBorrow === 0 || rand(r) < 0.5)) {
+    return { type: 'BANK', at, seatId, amount: -(1 + randInt(r, canRepay)) * step };
+  }
+  if (canBorrow > 0) return { type: 'BANK', at, seatId, amount: (1 + randInt(r, canBorrow)) * step };
+  return null;
+}
+
 /** La mossa (casuale) di un bot per la decisione che ha davanti. */
-function botAction(r: HasRng, state: GameState, seatId: SeatId, at: number, skill: number, buyProb: number): Action {
+function botAction(
+  r: HasRng,
+  state: GameState,
+  content: Content,
+  seatId: SeatId,
+  at: number,
+  skill: number,
+  buyProb: number,
+): Action {
   const seat = state.seats.find((x) => x.id === seatId)!;
   const p = state.turns[seatId].pending!;
-  if (p.kind === 'banca') {
-    const step = state.rules.loanStep;
-    const canBorrow = Math.floor((state.rules.loanMax - seat.debt) / step);
-    const canRepay = Math.floor(Math.min(seat.debt, seat.cash) / step);
-    const roll = rand(r);
-    if (roll < 0.35 && canBorrow > 0) return { type: 'BANK', at, seatId, amount: (1 + randInt(r, canBorrow)) * step };
-    if (roll < 0.7 && canRepay > 0) return { type: 'BANK', at, seatId, amount: -(1 + randInt(r, canRepay)) * step };
-    return { type: 'BANK', at, seatId, amount: 0 };
-  }
   if (p.kind === 'acquisto' && p.stage === 'offerta') {
-    return { type: 'BUY_DECISION', at, seatId, buy: rand(r) < buyProb };
+    if (rand(r) >= buyProb) return { type: 'BUY_DECISION', at, seatId, buy: false };
+    // Se i contanti non bastano, prima si passa dalla banca a prendere quello che manca.
+    const missing = businessById(content, p.businessId).price - seat.cash;
+    if (missing > 0) {
+      const step = state.rules.loanStep;
+      return { type: 'BANK', at, seatId, amount: Math.ceil(missing / step) * step };
+    }
+    return { type: 'BUY_DECISION', at, seatId, buy: true };
   }
   const q = p.question!;
   if (rand(r) < skill) return { type: 'ANSWER', at, seatId, choice: q.correct };
@@ -96,8 +117,28 @@ export function simulateGame(opts: SimOptions): SimResult {
 
   while (state.phase !== 'finita' && steps < MAX_STEPS) {
     if (state.phase === 'lancio') {
-      at += (timing.cambioTurno + timing.lancio) * 1000;
-      run({ type: 'ROLL', at });
+      const turnStart = at;
+      at += timing.cambioTurno * 1000;
+      // Prima del lancio qualcuno passa dalla banca (in Individuale lo fanno in parallelo).
+      let bankMs = 0;
+      for (const id of state.active) {
+        if (rand(r) >= timing.bancaPrimaDelLancio) continue;
+        const ms = between(r, timing.banca);
+        const action = botBank(r, state, id, at + ms);
+        if (!action) continue;
+        if (rules.mode === 'squadre') at += ms;
+        else bankMs = Math.max(bankMs, ms);
+        run({ ...action, at: rules.mode === 'squadre' ? at : turnStart + timing.cambioTurno * 1000 });
+      }
+      at += bankMs + timing.lancio * 1000;
+      const deadline = turnStart + rules.turnSeconds * 1000;
+      if (rules.turnSeconds > 0 && at >= deadline) {
+        // Troppo lenti: i dadi partono da soli.
+        at = deadline;
+        run({ type: 'TIMEOUT', at });
+      } else {
+        run({ type: 'ROLL', at });
+      }
     } else if (state.phase === 'movimento') {
       // Il conto del Via si legge: in Squadre uno alla volta, in Individuale tutti insieme.
       const passed = state.active.some((id) => state.turns[id]?.passedVia);
@@ -126,7 +167,7 @@ export function simulateGame(opts: SimOptions): SimResult {
           break;
         }
         at = when;
-        run(botAction(r, state, who, at, skill, buyProb));
+        run(botAction(r, state, content, who, at, skill, buyProb));
         const p = state.phase === 'decisione' ? state.turns[who]?.pending : null;
         if (p && p.stage !== 'fatto') nextAt.set(who, at + thinkMs(r, p, timing));
         else nextAt.delete(who);

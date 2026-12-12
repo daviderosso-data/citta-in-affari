@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { TEMPI_UI } from '../../content';
-import { businessById, businessFigures, effectiveLoanPct } from '../../game';
+import { borrowable, businessById, businessFigures, effectiveLoanPct } from '../../game';
 import type { AskedQuestion, Content, GameState, Pending, SeatState, TurnInfo } from '../../game';
 import { euro, euroConSegno, numero } from '../../lib/formato';
 import { Avanza } from '../../ui/Avanza';
@@ -49,6 +49,10 @@ export function PannelloLancio({
       <button type="button" className="pulsante primario enorme" onClick={onTira}>
         {dadi === 1 ? 'Tira il dado' : 'Tira i dadi'}
       </button>
+      <p className="suggerimento">
+        Prima di tirare potete passare dalla banca.
+        {state.turnDeadlineMs !== null && ' Allo scadere del tempo i dadi partono da soli.'}
+      </p>
     </div>
   );
 }
@@ -169,12 +173,13 @@ export function PannelloDecisione({
   dispatch: (a: Azione) => void;
 }) {
   const pronto = useAttesaTocco();
-  if (pending.kind === 'banca') return <Banca state={state} content={content} seat={seat} dispatch={dispatch} />;
 
   if (pending.kind === 'acquisto' && pending.stage === 'offerta') {
     const b = businessById(content, pending.businessId);
     // I numeri del giro in corso: se c'è un evento di mercato, è già dentro.
     const f = businessFigures(state, content, b);
+    // Per comprare servono i contanti per il prezzo pieno: chi non li ha passa prima dalla banca.
+    const mancano = Math.max(0, b.price - seat.cash);
     return (
       <div className="pannello-corpo offerta">
         <div className="insegna">
@@ -217,16 +222,22 @@ export function PannelloDecisione({
             altezza={250}
             lettura={false}
           />
-          <p className="suggerimento">
-            {state.rules.purchaseQuestions
-              ? `Prima di comprare c'è una domanda di calcolo. Risposta giusta: sconto del ${state.rules.purchaseDiscountPct}%.`
-              : 'Questa attività è libera.'}
-          </p>
+          {mancano > 0 ? (
+            <p className="suggerimento avviso-contanti">
+              Vi mancano {euro(mancano)} in contanti. Per comprare chiedete prima un prestito in banca.
+            </p>
+          ) : (
+            <p className="suggerimento">
+              {state.rules.purchaseQuestions
+                ? `Prima di comprare c'è una domanda di calcolo. Risposta giusta: sconto del ${state.rules.purchaseDiscountPct}%.`
+                : 'Questa attività è libera.'}
+            </p>
+          )}
           <div className="offerta-pulsanti">
           <button
             type="button"
             className="pulsante primario grande"
-            disabled={!pronto}
+            disabled={!pronto || mancano > 0}
             onClick={() => dispatch({ type: 'BUY_DECISION', seatId: seat.id, buy: true })}
           >
             Compra
@@ -253,10 +264,10 @@ export function PannelloDecisione({
     // Attenzione: qui non va mai scritto il prezzo scontato, perché è la risposta a una delle domande.
     const b = businessById(content, pending.businessId);
     premessa = `Domanda per comprare ${b.name}. Risposta giusta: sconto del ${state.rules.purchaseDiscountPct}%. Risposta sbagliata: prezzo pieno.`;
-  } else if (pending.source === 'bonus') {
-    premessa = `Domanda bonus. Risposta giusta: ${euro(state.rules.bonusPrize)}`;
+  } else if (pending.source === 'imprevisto') {
+    premessa = `Imprevisto. Risposta giusta: ${euroConSegno(state.rules.chanceBonus)}. Risposta sbagliata o tempo scaduto: ${euroConSegno(-state.rules.chanceMalus)}.`;
   } else {
-    premessa = `Offerta del fornitore. Risposta giusta: ${euro(state.rules.supplierPrize)}`;
+    premessa = `Offerta del fornitore. Risposta giusta: costi variabili -${pending.supplierPct}% per tutte le vostre attività, fino al prossimo passaggio dal Via.`;
   }
 
   return (
@@ -281,21 +292,27 @@ export function PannelloDecisione({
   );
 }
 
-function Banca({
+/**
+ * La banca è sempre aperta nel proprio turno: si apre con il pulsante "Banca" in alto,
+ * prima del lancio e durante le decisioni. Il tempo intanto continua a scorrere.
+ */
+export function DialogoBanca({
   state,
   content,
   seat,
   dispatch,
+  onChiudi,
 }: {
   state: GameState;
   content: Content;
   seat: SeatState;
   dispatch: (a: Azione) => void;
+  onChiudi: () => void;
 }) {
   const [importo, setImporto] = useState(0);
-  const pronto = useAttesaTocco();
+  const pronto = useAttesaTocco(400);
   const taglio = state.rules.loanStep;
-  const maxPrestito = Math.max(0, Math.floor((state.rules.loanMax - seat.debt) / taglio) * taglio);
+  const maxPrestito = borrowable(state.rules, seat);
   const maxRimborso = Math.floor(Math.min(seat.debt, seat.cash) / taglio) * taglio;
   const tasso = effectiveLoanPct(state, content);
   const interessi = Math.round((Math.abs(importo) * tasso) / 100);
@@ -311,7 +328,9 @@ function Banca({
   }
 
   return (
-    <div className="pannello-corpo banca">
+    <div className="velo">
+      <div className="dialogo banca">
+        <h2>Banca</h2>
       <div className="banca-stato">
         <div>
           <span className="etichetta">Contanti</span>
@@ -336,14 +355,23 @@ function Banca({
         <span>− per rimborsare</span>
         <span>+ per chiedere un prestito</span>
       </div>
-      <button
-        type="button"
-        className="pulsante primario grande"
-        disabled={!pronto}
-        onClick={() => dispatch({ type: 'BANK', seatId: seat.id, amount: importo })}
-      >
-        {importo === 0 ? 'Esci dalla banca' : 'Conferma'}
-      </button>
+      <div className="banca-azioni">
+        <button type="button" className="pulsante secondario grande" onClick={onChiudi}>
+          Esci dalla banca
+        </button>
+        <button
+          type="button"
+          className="pulsante primario grande"
+          disabled={!pronto || importo === 0}
+          onClick={() => {
+            dispatch({ type: 'BANK', seatId: seat.id, amount: importo });
+            onChiudi();
+          }}
+        >
+          Conferma
+        </button>
+      </div>
+      </div>
     </div>
   );
 }
@@ -364,10 +392,9 @@ export function PannelloRiepilogo({
   onFine: () => void;
 }) {
   const p = turn.pending;
-  const domanda = p && p.kind !== 'banca' && p.answer ? { q: p.question as AskedQuestion, a: p.answer } : null;
-  const esitoRisposta = turn.outcomes.find((o) => o.type === 'risposta');
-  const premio = esitoRisposta && esitoRisposta.type === 'risposta' ? esitoRisposta.prize : 0;
+  const domanda = p && p.answer ? { q: p.question as AskedQuestion, a: p.answer } : null;
   const righe = turn.outcomes.map((o) => rigaEsito(o, state, content)).filter((r) => r !== null);
+  if (turn.auto) righe.unshift({ testo: 'Tempo scaduto prima del lancio: i dadi sono partiti da soli' });
 
   return (
     <div className="pannello-corpo riepilogo">
@@ -384,7 +411,6 @@ export function PannelloRiepilogo({
                   ? 'Tempo scaduto'
                   : 'Risposta sbagliata'}
             </span>
-            {premio > 0 && <span className="importo piu">{euroConSegno(premio)}</span>}
           </div>
           <p className="verdetto-giusta">
             Risposta giusta: <strong>{domanda.q.options[domanda.q.correct]}</strong>

@@ -28,12 +28,14 @@ Poi apri http://localhost:5173 nel browser.
 
 ## Come giocare a Squadre (un solo schermo)
 
-1. Nella prima schermata scegli quante squadre giocano (2, 3 o 4), scrivi i nomi e, se vuoi, i nickname dei componenti. A destra puoi cambiare durata, giri massimi, secondi per decidere, numero di dadi e domande all'acquisto.
+1. Nella prima schermata scegli quante squadre giocano (2, 3 o 4), scrivi i nomi e, se vuoi, i nickname dei componenti. A destra puoi cambiare durata, giri massimi, secondi per decidere, tempo per tirare i dadi, numero di dadi e domande all'acquisto.
 2. Tocca **Schermo intero** (consigliato sulla LIM) e poi **Avvia la partita**.
-3. A ogni turno la squadra indicata tocca **Tira i dadi**. Le animazioni si saltano toccando lo schermo; i riepiloghi vanno avanti da soli dopo qualche secondo.
-4. Quando una squadra passa dal Via compare il **conto economico del giro**: incasso, costi variabili, costi fissi e utile di ogni attività, poi tasse a scaglioni e interessi. Non c'è timer: si prosegue con **Continua**. Toccando il nome di un'attività si apre il grafico del punto di pareggio.
-5. **Menu del docente** (in basso a destra) mette la partita in pausa e permette di: saltare il turno, annullare l'ultima mossa, correggere i contanti di una squadra, terminare subito, abbandonare la partita.
-6. Alla fine compaiono podio, classifica con il dettaglio del punteggio e grafico del patrimonio giro per giro.
+3. A ogni turno la squadra indicata tocca **Tira i dadi**. Se non lo fa entro il tempo scelto (un minuto, se non lo cambi) i dadi partono da soli. Le animazioni si saltano toccando lo schermo; i riepiloghi vanno avanti da soli dopo qualche secondo.
+4. Il pulsante **Banca**, in alto, è sempre disponibile nel proprio turno: prima del lancio e durante le decisioni. Serve per chiedere o rimborsare un prestito, per esempio quando mancano i contanti per comprare.
+5. Negli angoli ci sono gli **Imprevisti**: domande difficili con premio (+500 €) o penale (-300 €). A metà dei lati lunghi i **Fornitori**: la risposta giusta abbassa i costi variabili di tutte le attività della squadra fino al prossimo passaggio dal Via.
+6. Quando una squadra passa dal Via compare il **conto economico del giro**: incasso, costi variabili, costi fissi e utile di ogni attività, poi tasse a scaglioni e interessi. Non c'è timer: si prosegue con **Continua**. Toccando il nome di un'attività si apre il grafico del punto di pareggio.
+7. **Menu del docente** (in basso a destra) mette la partita in pausa e permette di: saltare il turno, annullare l'ultima mossa, correggere i contanti di una squadra, terminare subito, abbandonare la partita.
+8. Alla fine compaiono podio, classifica con il dettaglio del punteggio e grafico del patrimonio giro per giro.
 
 La partita è salvata nel browser a ogni mossa: se la pagina si chiude o si ricarica, riaprendola si riprende dallo stesso punto (in pausa). Il salvataggio vale solo per quel browser su quel computer; "Abbandona la partita" lo cancella.
 
@@ -43,7 +45,7 @@ La partita è salvata nel browser a ogni mossa: se la pagina si chiude o si rica
 npm test
 ```
 
-Esegue tutti i test: movimento, acquisti, scontrini, passaggio dal Via, banca, eventi, conflitti nei turni simultanei, fine partita, più centinaia di partite simulate.
+Esegue tutti i test: movimento, acquisti, scontrini, passaggio dal Via, banca, imprevisti, fornitori, tempo massimo del turno, eventi, conflitti nei turni simultanei, fine partita, più centinaia di partite simulate.
 
 ```bash
 npm run simula
@@ -57,12 +59,12 @@ Tutti i contenuti stanno in `src/content/`:
 
 | File | Contenuto |
 |---|---|
-| `regole.ts` | capitale iniziale, stipendio, scaglioni delle tasse, prestiti, timer, numero di dadi |
-| `tabellone.ts` | le 24 caselle e le 12 attività: prezzo d'acquisto, clienti, prezzo e costo per cliente, costi fissi |
-| `domandeBonus.ts` | le domande bonus |
-| `domandeFornitore.ts` | i quesiti del fornitore |
+| `regole.ts` | capitale iniziale, stipendio, scaglioni delle tasse, prestiti, timer, numero di dadi, premio e penale degli imprevisti |
+| `tabellone.ts` | le 24 caselle e le 16 attività: prezzo d'acquisto, clienti, prezzo e costo per cliente, costi fissi |
+| `domandeImprevisto.ts` | le domande difficili degli Imprevisti |
+| `domandeFornitore.ts` | i quesiti del fornitore, ognuno con il suo sconto (10, 20 o 30%) |
 | `domandeAcquisto.ts` | le domande di calcolo sulla scheda dell'attività |
-| `imprevisti.ts` | le carte Imprevisto |
+| `domandeBonus.ts` | domande facili, oggi non usate: serviranno per il quiz a raffica (tappa b4) |
 | `eventi.ts` | gli eventi di mercato |
 
 Dopo ogni modifica lancia `npm test`: i test controllano anche che i contenuti siano coerenti (per esempio che ogni domanda abbia 4 risposte diverse).

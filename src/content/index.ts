@@ -1,8 +1,7 @@
 import type { Content } from '../game/types';
 import { ATTIVITA, TABELLONE } from './tabellone';
-import { IMPREVISTI } from './imprevisti';
 import { EVENTI } from './eventi';
-import { DOMANDE_BONUS } from './domandeBonus';
+import { DOMANDE_IMPREVISTO } from './domandeImprevisto';
 import { DOMANDE_FORNITORE } from './domandeFornitore';
 import { domandeAcquisto } from './domandeAcquisto';
 
@@ -11,8 +10,7 @@ export const MAZZO_GENERICO: Content = {
   deckId: 'generico',
   board: TABELLONE,
   businesses: ATTIVITA,
-  cards: IMPREVISTI,
-  bonusQuestions: DOMANDE_BONUS,
+  chanceQuestions: DOMANDE_IMPREVISTO,
   supplierQuestions: DOMANDE_FORNITORE,
   events: EVENTI,
   purchaseQuestions: domandeAcquisto,

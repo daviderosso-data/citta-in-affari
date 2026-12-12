@@ -46,6 +46,9 @@ describe('simulazione di partite complete con mosse casuali', () => {
         [{ purchaseQuestions: false }, {}],
         [{ startingCash: 1000, salary: 0 }, { buyProb: 1 }], // tutti poveri: prestiti obbligatori
         [{ decisionSeconds: 5 }, {}], // quasi tutti fuori tempo
+        [{ turnSeconds: 5 }, {}], // i dadi partono sempre da soli
+        [{ turnSeconds: 0 }, {}], // nessun limite prima del lancio
+        [{ chanceMalus: 4000, startingCash: 3000 }, { skill: 0 }], // penali pesanti: prestiti obbligatori
         [{ maxLaps: 1 }, {}],
         [{ maxMinutes: 3, maxLaps: 99 }, {}],
         [{ diceCount: mode === 'squadre' ? 1 : 2 }, {}],
@@ -96,9 +99,11 @@ describe('durata stimata con i parametri di default', () => {
         ...STIMA_TEMPI[mode],
         offerta: [rules.decisionSeconds * 0.4, rules.decisionSeconds * 0.5] as [number, number],
         domanda: [rules.decisionSeconds * 0.45, rules.decisionSeconds * 0.5] as [number, number],
-        banca: [rules.decisionSeconds * 0.8, rules.decisionSeconds] as [number, number],
+        imprevisto: [rules.decisionSeconds * 0.9, rules.decisionSeconds * 1.2] as [number, number],
+        banca: [rules.turnSeconds * 0.5, rules.turnSeconds] as [number, number],
+        bancaPrimaDelLancio: 0.5,
         riepilogo: 10,
-        via: 20,
+        via: 60,
       };
       for (let seed = 1; seed <= 30; seed++) {
         const res = simulateGame({ rules, content: C, seats: MAX_PEDINE[mode], seed, timing: lenti });
