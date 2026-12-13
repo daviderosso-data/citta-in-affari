@@ -31,11 +31,22 @@ export const ARGOMENTI_DOMANDE: Topic[] = ['percentuali', 'sconti', 'ricavi-cost
 /** Sconto del fornitore per chi risponde bene: più la domanda è difficile, più è alto. */
 export const SCONTO_FORNITORE: Record<Difficolta, number> = { facile: 10, normale: 20, difficile: 30 };
 
-/**
- * Sotto questo numero di domande proprie di un tipo, la partita usa anche quelle già pronte.
- * Vale anche per il livello scelto: se ce ne sono meno, si prendono tutti i livelli di quel tipo.
- */
+/** Sotto questo numero di domande proprie di un tipo, la partita usa anche quelle già pronte. */
 export const MIN_DOMANDE: Record<TipoDomanda, number> = { imprevisto: 4, fornitore: 4, raffica: 10 };
+
+/** Il livello che il docente sceglie per una partita: le domande sono sempre un miscuglio. */
+export type LivelloPartita = 'normale' | 'difficile';
+export const LIVELLI_PARTITA: LivelloPartita[] = ['normale', 'difficile'];
+
+/**
+ * Quante domande di ogni difficoltà, in percentuale, per ciascun livello della partita.
+ * Normale: soprattutto normali, qualche facile, poche difficili.
+ * Difficile: soprattutto difficili, qualche normale, pochissime facili.
+ */
+export const MIX_LIVELLO: Record<LivelloPartita, Record<Difficolta, number>> = {
+  normale: { facile: 20, normale: 70, difficile: 10 },
+  difficile: { facile: 5, normale: 25, difficile: 70 },
+};
 
 /** Gli stessi limiti stanno nel database (migrazione dell'archivio domande). */
 export const LIMITI_DOMANDA = {
@@ -74,8 +85,8 @@ export interface DomandePartita {
 
 // ───────────────────────── Domande già pronte ─────────────────────────
 
-/** Imprevisti che si risolvono in due passaggi semplici: "normali". Gli altri sono "difficili". */
-const IMPREVISTI_NORMALI = new Set(['imp-03', 'imp-05', 'imp-06', 'imp-12', 'imp-16']);
+/** Imprevisti che si risolvono in due passaggi semplici: "normali". Gli altri (tre passaggi o un tranello) "difficili". */
+const IMPREVISTI_NORMALI = new Set(['imp-01', 'imp-03', 'imp-05', 'imp-06', 'imp-08', 'imp-10', 'imp-12', 'imp-16', 'imp-18']);
 /** Raffica: le tabelle dei conti più immediati sono "facili", il resto "normale". */
 const RAFFICA_FACILI = ['raf-pct-', 'raf-meta-', 'raf-doppio-', 'raf-quarto-', 'raf-pezzo-'];
 
@@ -98,7 +109,9 @@ export const DOMANDE_DI_PARTENZA: DomandaArchivio[] = [
   ...DOMANDE_FORNITORE.map((q) =>
     daQuestion('fornitore', q, (Object.keys(SCONTO_FORNITORE) as Difficolta[]).find((d) => SCONTO_FORNITORE[d] === q.discountPct) ?? 'normale'),
   ),
-  ...DOMANDE_RAFFICA.map((q) => daQuestion('raffica', q, RAFFICA_FACILI.some((p) => q.id.startsWith(p)) ? 'facile' : 'normale')),
+  ...DOMANDE_RAFFICA.map((q) =>
+    daQuestion('raffica', q, q.id.startsWith('raf-dif-') ? 'difficile' : RAFFICA_FACILI.some((p) => q.id.startsWith(p)) ? 'facile' : 'normale'),
+  ),
 ];
 
 // ───────────────────────── Controllo di una domanda ─────────────────────────
@@ -223,17 +236,68 @@ function verso(d: DomandaArchivio): Question {
   };
 }
 
+/** Mescola una lista (copia) con il caso dato: alla creazione della partita, fuori dal motore. */
+function mescolata<T>(lista: T[], caso: () => number): T[] {
+  const out = [...lista];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(caso() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
 /**
- * Sceglie le domande di una partita: quelle del docente con i livelli scelti. Per ogni tipo,
- * se il docente ne ha meno di MIN_DOMANDE si aggiungono quelle già pronte; se del livello scelto
- * ce ne sono meno di MIN_DOMANDE, si prendono tutti i livelli di quel tipo.
+ * Sceglie da "disponibili" le domande di un tipo per una partita, con le proporzioni del livello.
+ * Se una difficoltà non ha domande, le sue percentuali vanno alle altre. Prende il gruppo più
+ * grande che rispetta le proporzioni (il motore pesca senza ripetizioni finché non sono finite);
+ * se è più piccolo di "minimo", completa con le difficoltà che hanno ancora domande, partendo
+ * da quella con la percentuale più alta.
  */
-export function domandePartita(archivio: DomandaArchivio[], livelli: Difficolta[]): DomandePartita {
+export function componi<T extends { difficolta: Difficolta }>(
+  disponibili: T[],
+  pesi: Record<Difficolta, number>,
+  minimo: number,
+  caso: () => number = Math.random,
+): T[] {
+  const gruppi = Object.fromEntries(DIFFICOLTA.map((d) => [d, mescolata(disponibili.filter((x) => x.difficolta === d), caso)])) as Record<Difficolta, T[]>;
+  const presenti = DIFFICOLTA.filter((d) => gruppi[d].length > 0 && pesi[d] > 0);
+  // Nessuna domanda delle difficoltà previste: meglio quelle che ci sono che nessuna.
+  if (presenti.length === 0) return mescolata(disponibili, caso);
+  const somma = presenti.reduce((t, d) => t + pesi[d], 0);
+  const quota = (d: Difficolta) => (presenti.includes(d) ? pesi[d] / somma : 0);
+  const esatto = Math.min(...presenti.map((d) => Math.floor(gruppi[d].length / quota(d))));
+  const quante = Math.min(disponibili.length, Math.max(esatto, minimo));
+  // Ripartizione con i resti più grandi: prima la parte intera, poi un posto a chi ha il resto maggiore.
+  const conta = Object.fromEntries(DIFFICOLTA.map((d) => [d, Math.min(gruppi[d].length, Math.floor(quante * quota(d)))])) as Record<Difficolta, number>;
+  const restoDi = (d: Difficolta) => Math.round(((quante * quota(d)) % 1) * 1e6);
+  const perResto = [...presenti].sort((a, b) => restoDi(b) - restoDi(a) || pesi[b] - pesi[a]);
+  const perPeso = [...DIFFICOLTA].sort((a, b) => pesi[b] - pesi[a]);
+  let resto = quante - DIFFICOLTA.reduce((t, d) => t + conta[d], 0);
+  // Prima un posto in più a testa a chi ha il resto maggiore, poi si riempie fino al minimo.
+  for (const d of perResto) {
+    if (resto > 0 && conta[d] < gruppi[d].length) {
+      conta[d] += 1;
+      resto -= 1;
+    }
+  }
+  for (const d of perPeso) {
+    while (resto > 0 && conta[d] < gruppi[d].length) {
+      conta[d] += 1;
+      resto -= 1;
+    }
+  }
+  return DIFFICOLTA.flatMap((d) => gruppi[d].slice(0, conta[d]));
+}
+
+/**
+ * Sceglie le domande di una partita del livello dato. Per ogni tipo: le domande del docente,
+ * più quelle già pronte se il docente ne ha meno di MIN_DOMANDE; poi il miscuglio del livello.
+ */
+export function domandePartita(archivio: DomandaArchivio[], livello: LivelloPartita, caso: () => number = Math.random): DomandePartita {
   const scegli = (tipo: TipoDomanda): DomandaArchivio[] => {
     const proprie = archivio.filter((d) => d.tipo === tipo);
     const base = proprie.length >= MIN_DOMANDE[tipo] ? proprie : [...proprie, ...DOMANDE_DI_PARTENZA.filter((d) => d.tipo === tipo)];
-    const delLivello = base.filter((d) => livelli.includes(d.difficolta));
-    return delLivello.length >= MIN_DOMANDE[tipo] ? delLivello : base;
+    return componi(base, MIX_LIVELLO[livello], MIN_DOMANDE[tipo], caso);
   };
   return {
     imprevisto: scegli('imprevisto').map(verso),

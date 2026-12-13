@@ -2,14 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { C, newGame, rollTo, run, tile } from '../game/testkit';
 import {
+  componi,
   controllaDomanda,
   contenutoPartita,
+  DIFFICOLTA,
   DOMANDE_DI_PARTENZA,
   domandePartita,
   leggiFileDomande,
   MAZZO_GENERICO,
   MIN_DOMANDE,
+  MIX_LIVELLO,
   SCONTO_FORNITORE,
+  type Difficolta,
   type DomandaArchivio,
 } from '.';
 import { ESEMPIO_DOMANDE, ESEMPIO_JSON, istruzioniLlm } from './domandeEsempio';
@@ -104,39 +108,87 @@ describe('archivio delle domande', () => {
 });
 
 describe('domande di una partita', () => {
-  it('senza domande proprie si usano quelle già pronte, filtrate per livello', () => {
-    const tutte = domandePartita([], ['facile', 'normale', 'difficile']);
-    expect(tutte.imprevisto).toHaveLength(MAZZO_GENERICO.chanceQuestions.length);
-    expect(tutte.raffica).toHaveLength(MAZZO_GENERICO.rapidQuestions.length);
-    expect(tutte.fornitore.map((q) => q.discountPct)).toEqual(MAZZO_GENERICO.supplierQuestions.map((q) => q.discountPct));
-    const facili = domandePartita([], ['facile']);
-    expect(facili.fornitore.every((q) => q.discountPct === SCONTO_FORNITORE.facile)).toBe(true);
-    expect(facili.raffica.length).toBeLessThan(tutte.raffica.length);
-    // Imprevisti facili non ce ne sono: si prendono tutti i livelli.
-    expect(facili.imprevisto).toHaveLength(MAZZO_GENERICO.chanceQuestions.length);
+  /** Un caso ripetibile, per i test. */
+  function seme(n: number): () => number {
+    let x = n;
+    return () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648);
+  }
+  const conta = (lista: { difficolta: Difficolta }[]) =>
+    Object.fromEntries(DIFFICOLTA.map((d) => [d, lista.filter((x) => x.difficolta === d).length])) as Record<Difficolta, number>;
+  const tutte = (n: number) => [...archivio(n, 'raffica', 'facile'), ...archivio(n, 'raffica', 'normale'), ...archivio(n, 'raffica', 'difficile')];
+
+  it('con domande in abbondanza, il miscuglio rispetta le percentuali del livello', () => {
+    for (const livello of ['normale', 'difficile'] as const) {
+      const scelte = componi(tutte(100), MIX_LIVELLO[livello], 10, seme(1));
+      const c = conta(scelte);
+      // Il gruppo più grande con le proporzioni giuste: 100 domande del livello principale.
+      expect(scelte).toHaveLength(Math.floor(100 / 0.7));
+      for (const d of DIFFICOLTA) expect(Math.abs(c[d] / scelte.length - MIX_LIVELLO[livello][d] / 100)).toBeLessThan(0.01);
+    }
+    // Normale: soprattutto normali, qualche facile, poche difficili. Difficile: il contrario.
+    const n = conta(componi(tutte(100), MIX_LIVELLO.normale, 10, seme(2)));
+    expect(n.normale).toBeGreaterThan(n.facile);
+    expect(n.facile).toBeGreaterThan(n.difficile);
+    expect(n.difficile).toBeGreaterThan(0);
+    const d = conta(componi(tutte(100), MIX_LIVELLO.difficile, 10, seme(3)));
+    expect(d.difficile).toBeGreaterThan(d.normale);
+    expect(d.normale).toBeGreaterThan(d.facile);
+    expect(d.facile).toBeGreaterThan(0);
+  });
+
+  it('con poche domande di una difficoltà si rispettano le proporzioni, e mai meno del minimo', () => {
+    // Solo 3 difficili: il miscuglio difficile si ferma a 4 domande (3 difficili e 1 normale).
+    const poche = [...archivio(50, 'raffica', 'facile'), ...archivio(50, 'raffica', 'normale'), ...archivio(3, 'raffica', 'difficile')];
+    expect(conta(componi(poche, MIX_LIVELLO.difficile, 4, seme(4)))).toEqual({ facile: 0, normale: 1, difficile: 3 });
+    // Con un minimo più alto si completa soprattutto con le normali.
+    expect(conta(componi(poche, MIX_LIVELLO.difficile, 10, seme(4)))).toEqual({ facile: 1, normale: 6, difficile: 3 });
+    // Nessuna difficile: le percentuali vanno a normali e facili.
+    const senza = conta(componi(archivio(40, 'raffica', 'facile').concat(archivio(40, 'raffica', 'normale')), MIX_LIVELLO.difficile, 4, seme(5)));
+    expect(senza.difficile).toBe(0);
+    expect(senza.normale).toBeGreaterThan(senza.facile * 4);
+    // Ogni domanda al massimo una volta, e il caso cambia quali escono.
+    const a = componi(tutte(100), MIX_LIVELLO.normale, 10, seme(6)).map((q) => q.id);
+    expect(new Set(a).size).toBe(a.length);
+    expect(componi(tutte(100), MIX_LIVELLO.normale, 10, seme(7)).map((q) => q.id)).not.toEqual(a);
+  });
+
+  it('senza domande proprie si usano quelle già pronte, con il miscuglio del livello', () => {
+    const livelloDi = (id: string) => DOMANDE_DI_PARTENZA.find((d) => d.id === id)!.difficolta;
+    for (const livello of ['normale', 'difficile'] as const) {
+      const p = domandePartita([], livello, seme(8));
+      for (const tipo of ['imprevisto', 'fornitore', 'raffica'] as const) {
+        expect(p[tipo].length).toBeGreaterThanOrEqual(MIN_DOMANDE[tipo]);
+        const c = conta(p[tipo].map((q) => ({ difficolta: livelloDi(q.id) })));
+        const principale = livello;
+        // La difficoltà del livello è la più numerosa, se il tipo ne ha (la raffica non ha difficili).
+        if (DOMANDE_DI_PARTENZA.some((d) => d.tipo === tipo && d.difficolta === principale)) {
+          expect(c[principale]).toBe(Math.max(...Object.values(c)));
+        }
+      }
+      expect(p.fornitore.every((q) => q.discountPct === SCONTO_FORNITORE[livelloDi(q.id)])).toBe(true);
+    }
   });
 
   it('con abbastanza domande proprie si usano solo quelle', () => {
-    const mie = [...archivio(MIN_DOMANDE.imprevisto, 'imprevisto', 'facile'), ...archivio(2, 'fornitore', 'difficile')];
-    const d = domandePartita(mie, ['facile']);
-    expect(d.imprevisto.map((q) => q.id)).toEqual(mie.slice(0, MIN_DOMANDE.imprevisto).map((x) => x.id));
+    const mie = [...archivio(MIN_DOMANDE.imprevisto, 'imprevisto', 'normale'), ...archivio(2, 'fornitore', 'difficile')];
+    const d = domandePartita(mie, 'normale', seme(9));
+    expect(d.imprevisto.map((q) => q.id).sort()).toEqual(mie.slice(0, MIN_DOMANDE.imprevisto).map((x) => x.id).sort());
     expect(d.imprevisto[0].explanation).toBe('Risposta giusta: 2 €.');
-    // Due sole domande del fornitore: si aggiungono quelle già pronte (del livello scelto).
+    // Due sole domande del fornitore: si aggiungono quelle già pronte.
     const proprie = <T extends { id: string }>(x: T[]) => x.filter((q) => q.id.startsWith('fornitore-'));
-    expect(proprie(d.fornitore)).toHaveLength(0);
-    const conDifficili = domandePartita(mie, ['facile', 'difficile']);
-    expect(conDifficili.fornitore.length).toBeGreaterThan(2);
-    expect(proprie(conDifficili.fornitore)).toHaveLength(2);
-    expect(proprie(conDifficili.fornitore)[0].discountPct).toBe(SCONTO_FORNITORE.difficile);
+    const difficile = domandePartita(mie, 'difficile', seme(10));
+    expect(difficile.fornitore.length).toBeGreaterThan(2);
+    expect(proprie(difficile.fornitore)).toHaveLength(2);
+    expect(proprie(difficile.fornitore)[0].discountPct).toBe(SCONTO_FORNITORE.difficile);
   });
 
   it('il motore usa le domande della partita', () => {
     const mie = archivio(MIN_DOMANDE.imprevisto, 'imprevisto', 'normale');
-    const domande = domandePartita(mie, ['normale']);
+    const domande = domandePartita(mie, 'normale');
     const content = contenutoPartita('generico', domande);
     expect(contenutoPartita('generico', domande)).toBe(content);
     expect(contenutoPartita('generico', null)).toBe(MAZZO_GENERICO);
-    expect(content.chanceQuestions.map((q) => q.id)).toEqual(mie.map((d) => d.id));
+    expect(content.chanceQuestions.map((q) => q.id).sort()).toEqual(mie.map((d) => d.id).sort());
     // In una partita, chi arriva sull'imprevisto riceve una delle nostre domande.
     const conTabellone = { ...C, chanceQuestions: content.chanceQuestions };
     const s = run(rollTo(newGame('squadre', 2, {}, conTabellone), { p1: tile('imprevisto') }, 100, conTabellone), [{ type: 'ARRIVE', at: 200 }], conTabellone);

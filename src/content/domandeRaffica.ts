@@ -207,4 +207,27 @@ for (const n of [40, 100, 240, 600]) {
  */
 const BONUS_VELOCI = DOMANDE_BONUS.filter((q) => q.text.length <= 72 && q.options.every((o) => o.length <= 20));
 
-export const DOMANDE_RAFFICA: Question[] = [...lista, ...BONUS_VELOCI];
+/**
+ * Raffica difficile (dicembre 2026): sempre a mente, ma con un passaggio in più.
+ * L'archivio del docente le riconosce dall'id "raf-dif-".
+ */
+function dif(n: number, topic: Topic, text: string, options: string[], correct: number, explanation: string): Question {
+  return { id: `raf-dif-${String(n).padStart(2, '0')}`, topic, text, options, correct, explanation };
+}
+
+const RAFFICA_DIFFICILI: Question[] = [
+  dif(1, 'percentuali', 'Quanto è il 15% di 80 €?', ['8 €', '12 €', '15 €', '20 €'], 1, 'Il 10% di 80 € è 8 €, il 5% è 4 €: 8 + 4 = 12 €.'),
+  dif(2, 'sconti', 'Sconto del 30% su 70 €: quanto paghi?', ['21 €', '40 €', '49 €', '63 €'], 2, 'Il 30% di 70 € è 21 €: 70 - 21 = 49 €.'),
+  dif(3, 'percentuali', 'Il prezzo passa da 50 € a 60 €. Di che percentuale aumenta?', ['10%', '17%', '20%', '60%'], 2, 'Aumento: 10 €. 10 ÷ 50 = 0,20, cioè il 20%.'),
+  dif(4, 'percentuali', 'Il prezzo scende da 80 € a 60 €. Di che percentuale cala?', ['20%', '25%', '33%', '75%'], 1, 'Calo: 20 €. 20 ÷ 80 = 0,25, cioè il 25%.'),
+  dif(5, 'sconti', 'Sconto del 20% e poi del 10% su 100 €: quanto paghi?', ['70 €', '72 €', '80 €', '90 €'], 1, '100 - 20% = 80 €. Il 10% di 80 € è 8 €: 80 - 8 = 72 €.'),
+  dif(6, 'ricavi-costi-utile', 'Un prodotto ti costa 4 €. Lo rivendi al 50% in più: a quanto?', ['4,50 €', '6 €', '8 €', '54 €'], 1, 'Il 50% di 4 € è 2 €: 4 + 2 = 6 €.'),
+  dif(7, 'tasse', 'Utile di 600 €, tasse al 25%: quanto ti resta?', ['150 €', '450 €', '575 €', '750 €'], 1, 'Il 25% di 600 € è 150 €: 600 - 150 = 450 €.'),
+  dif(8, 'prestiti', 'Prestito di 2.000 € al 6% per un anno: quanti interessi?', ['12 €', '60 €', '120 €', '1.200 €'], 2, "L'1% di 2.000 € è 20 €. Il 6% è 6 × 20 = 120 €."),
+  dif(9, 'proporzioni', '8 tagli in 2 ore. Allo stesso ritmo, quanti in 5 ore?', ['16', '18', '20', '40'], 2, '8 ÷ 2 = 4 tagli all\'ora. 4 × 5 = 20.'),
+  dif(10, 'ricavi-costi-utile', "Incasso 800 €, utile 200 €. Che percentuale dell'incasso è utile?", ['20%', '25%', '40%', '75%'], 1, '200 ÷ 800 = 0,25, cioè il 25%.'),
+  dif(11, 'ricavi-costi-utile', '3 caffè a 1,40 € e 2 brioche a 1,20 €: quanto in tutto?', ['2,60 €', '5,20 €', '6,60 €', '7 €'], 2, '3 × 1,40 = 4,20 €. 2 × 1,20 = 2,40 €. 4,20 + 2,40 = 6,60 €.'),
+  dif(12, 'proporzioni', 'Con 1 litro di shampoo fai 40 lavaggi. Quanti ml a lavaggio?', ['4 ml', '25 ml', '40 ml', '250 ml'], 1, '1 litro = 1.000 ml. 1.000 ÷ 40 = 25 ml.'),
+];
+
+export const DOMANDE_RAFFICA: Question[] = [...lista, ...BONUS_VELOCI, ...RAFFICA_DIFFICILI];

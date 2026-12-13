@@ -104,9 +104,10 @@ Fatto con la tappa d (Individuale):
 ## Domande del docente
 
 - Pagina `/docente/domande` (`src/features/docente/Domande.tsx`): imprevisti, fornitore e raffica divisi per difficoltà (`facile`, `normale`, `difficile`); scrivere, modificare, cancellare, oppure caricare un JSON. Le domande di acquisto e investimento restano generate dai numeri delle attività.
-- Logica in `src/content/domande.ts`: `controllaDomanda` (accetta i campi del file: `risposte`, `giusta` come testo o numero da 1), `leggiFileDomande`, `DOMANDE_DI_PARTENZA` (le 177 già pronte con la loro difficoltà), `domandePartita(archivio, livelli)`. Limiti in `LIMITI_DOMANDA` e `MIN_DOMANDE`, ripetuti nella migrazione. Esempio JSON e testo per l'LLM in `src/content/domandeEsempio.ts` (copia in `docs/domande-esempio.json`, un test le confronta).
+- Logica in `src/content/domande.ts`: `controllaDomanda` (accetta i campi del file: `risposte`, `giusta` come testo o numero da 1), `leggiFileDomande`, `DOMANDE_DI_PARTENZA` (le 207 già pronte con la loro difficoltà; raffica difficili = id `raf-dif-`), `domandePartita(archivio, livello)` con `componi` (miscuglio `MIX_LIVELLO`: Normale 20/70/10, Difficile 5/25/70 facili/normali/difficili). Limiti in `LIMITI_DOMANDA` e `MIN_DOMANDE`, ripetuti nella migrazione. Esempio JSON e testo per l'LLM in `src/content/domandeEsempio.ts` (copia in `docs/domande-esempio.json`, un test le confronta).
 - Fornitore: sconto = difficoltà (`SCONTO_FORNITORE`: 10/20/30).
-- Alla creazione della partita (`NuovaPartita`, con la scelta dei livelli) le domande si copiano in `games.domande`; l'host le usa con `contenutoPartita(deckId, domande)` (stesso oggetto = stesso mazzo). In Squadre stanno anche nel salvataggio del browser (`domande` di `usePartitaLocale`). Il telefono non le riceve: usa `mazzo()` solo per i conti.
+- La pagina Domande propone di aggiungere le domande già pronte che mancano nell'archivio e di aggiornare la difficoltà di quelle copiate (confronto con `impronta`).
+- Alla creazione della partita (`NuovaPartita`, con la scelta Normale/Difficile) le domande si copiano in `games.domande`; l'host le usa con `contenutoPartita(deckId, domande)` (stesso oggetto = stesso mazzo). In Squadre stanno anche nel salvataggio del browser (`domande` di `usePartitaLocale`). Il telefono non le riceve: usa `mazzo()` solo per i conti.
 
 ## Database in sintesi (dettagli in docs/DATABASE.md)
 

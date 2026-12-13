@@ -26,6 +26,7 @@ import { aggiornaDomanda, aggiungiDomande, cancellaDomande, elencoDomande, messa
 import { Pagina } from './AreaDocente';
 
 const LETTERE = ['A', 'B', 'C', 'D'];
+const PLURALE = { facile: 'facili', normale: 'normali', difficile: 'difficili' } as const;
 
 export function PaginaDomande() {
   const [domande, setDomande] = useState<DomandaArchivio[] | null>(null);
@@ -73,6 +74,27 @@ export function PaginaDomande() {
   }, [delTipo, cerca]);
   const conta = (t: TipoDomanda) => (domande ?? []).filter((d) => d.tipo === t).length;
   const giaPresenti = useMemo(() => new Set((domande ?? []).map(impronta)), [domande]);
+  /** Domande già pronte che il docente non ha ancora (per esempio quelle aggiunte al gioco dopo). */
+  const mancanti = useMemo(
+    () => (domande === null || domande.length === 0 ? [] : DOMANDE_DI_PARTENZA.filter((d) => !giaPresenti.has(impronta(d)))),
+    [domande, giaPresenti],
+  );
+  /** Domande copiate dalle già pronte, a cui il gioco ha poi cambiato la difficoltà. */
+  const daAggiornare = useMemo(() => {
+    const pronte = new Map(DOMANDE_DI_PARTENZA.map((d) => [impronta(d), d.difficolta]));
+    return (domande ?? []).flatMap((d) => {
+      const nuova = pronte.get(impronta(d));
+      return nuova && nuova !== d.difficolta ? [{ ...d, difficolta: nuova }] : [];
+    });
+  }, [domande]);
+  const riassunto = (lista: DomandaNuova[]) =>
+    TIPI_DOMANDA.map((t) => [t, lista.filter((d) => d.tipo === t)] as const)
+      .filter(([, l]) => l.length > 0)
+      .map(([t, l]) => {
+        const livelli = DIFFICOLTA.map((d) => [d, l.filter((x) => x.difficolta === d).length] as const).filter(([, n]) => n > 0);
+        return `${NOME_TIPO[t].nome}: ${livelli.map(([d, n]) => `${n} ${n === 1 ? NOME_DIFFICOLTA[d].toLowerCase() : PLURALE[d]}`).join(', ')}`;
+      })
+      .join('. ');
 
   const salva = (d: DomandaNuova) =>
     prova(async () => {
@@ -116,6 +138,53 @@ export function PaginaDomande() {
               }
             >
               Copia le domande già pronte
+            </button>
+          </div>
+        </section>
+      )}
+
+      {mancanti.length > 0 && (
+        <section className="foglio">
+          <h2>Ci sono domande già pronte che non hai</h2>
+          <p>{riassunto(mancanti)}. Se le avevi cancellate apposta, ignora questo riquadro.</p>
+          <div className="riga-azioni">
+            <button
+              type="button"
+              className="pulsante primario"
+              disabled={occupato}
+              onClick={() =>
+                void prova(async () => {
+                  const n = await aggiungiDomande(mancanti.map(({ id: _, ...d }) => d));
+                  return `Aggiunte ${n} domande.`;
+                })
+              }
+            >
+              Aggiungi le {mancanti.length} domande che mancano
+            </button>
+          </div>
+        </section>
+      )}
+
+      {daAggiornare.length > 0 && (
+        <section className="foglio">
+          <h2>Difficoltà aggiornate nel gioco</h2>
+          <p>
+            Il gioco ha cambiato la difficoltà di {daAggiornare.length} domande già pronte che hai copiato. Diventerebbero: {riassunto(daAggiornare)}. Se
+            le avevi cambiate tu, ignora questo riquadro.
+          </p>
+          <div className="riga-azioni">
+            <button
+              type="button"
+              className="pulsante"
+              disabled={occupato}
+              onClick={() =>
+                void prova(async () => {
+                  for (const { id, ...d } of daAggiornare) await aggiornaDomanda(id, d);
+                  return `Aggiornate ${daAggiornare.length} domande.`;
+                })
+              }
+            >
+              Aggiorna la difficoltà
             </button>
           </div>
         </section>

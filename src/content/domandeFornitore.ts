@@ -113,4 +113,66 @@ export const DOMANDE_FORNITORE: SupplierQuestion[] = [
     options: ['1,20 €', '2 €', '2,40 €', '12 €'], correct: 1,
     explanation: '24 ÷ 12 = 2 € a bottiglia.',
   },
+
+  // ───────── Difficili (dicembre 2026): due o tre passaggi, numeri tondi ─────────
+  {
+    id: 'for-19', discountPct: 30, topic: 'sconti',
+    text: 'Offerta A: 20% di sconto su un ordine da 250 €. Offerta B: 45 € di sconto sullo stesso ordine. Quale conviene, e di quanto?',
+    options: ['A, di 5 €', 'B, di 5 €', 'A, di 50 €', 'Sono uguali'], correct: 0,
+    explanation: 'A: il 20% di 250 € è 50 €. B: 45 €. Con A risparmi 5 € in più.',
+  },
+  {
+    id: 'for-20', discountPct: 30, topic: 'proporzioni',
+    text: 'Lacca: 6 bombolette a 27 € oppure 10 bombolette a 42 €. Quanto costa una bomboletta nell\'offerta più conveniente?',
+    options: ['2,70 €', '4 €', '4,20 €', '4,50 €'], correct: 2,
+    explanation: '27 ÷ 6 = 4,50 €. 42 ÷ 10 = 4,20 €. Conviene la confezione da 10.',
+  },
+  {
+    id: 'for-21', discountPct: 30, topic: 'sconti',
+    text: 'Il fornitore fa il 3x2 sui detergenti da 9 € l\'uno. Ne prendi 6. Quanto paghi, e che sconto è?',
+    options: ['36 €, circa 33%', '36 €, 30%', '45 €, circa 17%', '54 €, nessuno'], correct: 0,
+    explanation: 'Con il 3x2 su 6 pezzi ne paghi 4: 4 × 9 = 36 €. Non paghi 1 pezzo su 3: circa il 33%.',
+  },
+  {
+    id: 'for-22', discountPct: 30, topic: 'ricavi-costi-utile',
+    text: 'Ordine da 185 €. Spedizione: 15 € sotto i 200 €, gratis da 200 € in su. Se aggiungi un prodotto da 20 €, quanto paghi in tutto?',
+    options: ['185 €', '200 €', '205 €', '220 €'], correct: 2,
+    explanation: '185 + 20 = 205 €: sopra i 200 € la spedizione è gratis. Paghi 205 €, solo 5 € più di prima, con un prodotto in più.',
+  },
+  {
+    id: 'for-23', discountPct: 30, topic: 'sconti',
+    text: 'Listino 400 €. Il fornitore fa il 10% di sconto, e un altro 5% sul prezzo già scontato se paghi subito. Quanto paghi pagando subito?',
+    options: ['340 €', '342 €', '360 €', '380 €'], correct: 1,
+    explanation: '400 - 10% = 360 €. Il 5% di 360 € è 18 €: 360 - 18 = 342 €. Due sconti di fila non fanno il 15%.',
+  },
+  {
+    id: 'for-24', discountPct: 30, topic: 'proporzioni',
+    text: 'Il fornitore A vende il caffè a 18 € al kg. Il fornitore B a 4,80 € ogni 250 g. Quanto risparmi al kg con il più conveniente?',
+    options: ['0,80 €', '1,20 €', '13,20 €', 'Costano uguale'], correct: 1,
+    explanation: 'B: 4,80 × 4 = 19,20 € al kg. A: 18 €. Con A risparmi 19,20 - 18 = 1,20 € al kg.',
+  },
+  {
+    id: 'for-25', discountPct: 30, topic: 'percentuali',
+    text: 'Il fornitore aumenta i prezzi del 20%, ma ti dà il 10% di sconto fedeltà sul nuovo prezzo. Un ordine costava 500 €: quanto costa adesso?',
+    options: ['500 €', '540 €', '550 €', '600 €'], correct: 1,
+    explanation: '500 + 20% = 600 €. Il 10% di 600 € è 60 €: 600 - 60 = 540 €.',
+  },
+  {
+    id: 'for-26', discountPct: 30, topic: 'ricavi-costi-utile',
+    text: 'Lo shampoo che usi costa 2,50 € a lavaggio; un altro fornitore lo vende a 2 €. Fai 300 lavaggi al mese. Quanto risparmi in un anno?',
+    options: ['150 €', '600 €', '1.800 €', '3.000 €'], correct: 2,
+    explanation: 'Risparmi 0,50 € a lavaggio: 0,50 × 300 = 150 € al mese. In 12 mesi: 150 × 12 = 1.800 €.',
+  },
+  {
+    id: 'for-27', discountPct: 30, topic: 'sconti',
+    text: 'Ordine da 640 €: il fornitore ti fa il 25% di sconto, ma aggiunge 30 € di trasporto. Quanto paghi?',
+    options: ['450 €', '502,50 €', '510 €', '610 €'], correct: 2,
+    explanation: 'Il 25% di 640 € è 160 €: 640 - 160 = 480 €. Più il trasporto: 480 + 30 = 510 €.',
+  },
+  {
+    id: 'for-28', discountPct: 30, topic: 'proporzioni',
+    text: 'Con 4 litri di detergente pulisci il salone per 10 giorni. Una tanica da 5 litri costa 15 €. Quanto spendi per 25 giorni, comprando taniche intere?',
+    options: ['15 €', '30 €', '37,50 €', '45 €'], correct: 1,
+    explanation: '25 giorni sono 2 volte e mezza 10: servono 4 × 2,5 = 10 litri. Sono 2 taniche: 2 × 15 = 30 €.',
+  },
 ];
