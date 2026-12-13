@@ -434,6 +434,39 @@ input[type='text'].codice-grande::placeholder {
   gap: 12px;
 }
 
+.filtri {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.filtro-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filtro-riga .etichetta {
+  width: 100px;
+  margin: 0;
+}
+
+.filtri .pulsante.scelta {
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 17px;
+}
+
+.filtro-esito {
+  font-size: 18px;
+}
+
+.filtro-esito .collegamento {
+  min-height: 0;
+  font-size: 18px;
+}
+
 .gruppo-domande h3,
 .editor-domanda h3 {
   margin-top: 8px;

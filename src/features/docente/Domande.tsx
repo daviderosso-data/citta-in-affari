@@ -16,10 +16,12 @@ import {
   NOME_TIPO,
   SCONTO_FORNITORE,
   TIPI_DOMANDA,
+  type Difficolta,
   type DomandaArchivio,
   type DomandaNuova,
   type TipoDomanda,
 } from '../../content';
+import type { Topic } from '../../game';
 import { ARGOMENTI } from '../../content/commenti';
 import { ESEMPIO_JSON, istruzioniLlm } from '../../content/domandeEsempio';
 import { aggiornaDomanda, aggiungiDomande, cancellaDomande, elencoDomande, messaggioDocente } from '../../net/docente';
@@ -32,6 +34,8 @@ export function PaginaDomande() {
   const [domande, setDomande] = useState<DomandaArchivio[] | null>(null);
   const [tipo, setTipo] = useState<TipoDomanda>('imprevisto');
   const [cerca, setCerca] = useState('');
+  const [filtroArgomento, setFiltroArgomento] = useState<Topic | 'tutti'>('tutti');
+  const [filtroDifficolta, setFiltroDifficolta] = useState<Difficolta | 'tutte'>('tutte');
   /** La domanda che si sta scrivendo: "nuova" o l'id di quella da modificare. */
   const [inModifica, setInModifica] = useState<string | null>(null);
   const [daCancellare, setDaCancellare] = useState<string | null>(null);
@@ -68,10 +72,15 @@ export function PaginaDomande() {
   };
 
   const delTipo = useMemo(() => (domande ?? []).filter((d) => d.tipo === tipo), [domande, tipo]);
-  const mostrate = useMemo(() => {
+  /** Le domande del tipo che corrispondono alla ricerca; i due filtri si applicano dopo. */
+  const cercate = useMemo(() => {
     const k = cerca.trim().toLowerCase();
     return k ? delTipo.filter((d) => d.testo.toLowerCase().includes(k) || d.opzioni.some((o) => o.toLowerCase().includes(k))) : delTipo;
   }, [delTipo, cerca]);
+  const conArgomento = (a: Topic | 'tutti') => cercate.filter((d) => a === 'tutti' || d.argomento === a);
+  const conDifficolta = (l: Difficolta | 'tutte') => cercate.filter((d) => l === 'tutte' || d.difficolta === l);
+  const mostrate = conArgomento(filtroArgomento).filter((d) => filtroDifficolta === 'tutte' || d.difficolta === filtroDifficolta);
+  const filtriAttivi = filtroArgomento !== 'tutti' || filtroDifficolta !== 'tutte' || cerca.trim() !== '';
   const conta = (t: TipoDomanda) => (domande ?? []).filter((d) => d.tipo === t).length;
   const giaPresenti = useMemo(() => new Set((domande ?? []).map(impronta)), [domande]);
   /** Domande già pronte che il docente non ha ancora (per esempio quelle aggiunte al gioco dopo). */
@@ -229,19 +238,78 @@ export function PaginaDomande() {
           </button>
         </div>
 
+        <div className="filtri">
+          <div className="filtro-riga" role="group" aria-label="Filtra per argomento">
+            <span className="etichetta">Argomento</span>
+            {(['tutti', ...ARGOMENTI_DOMANDE] as const).map((a) => {
+              // Il numero accanto tiene conto della difficoltà scelta.
+              const n = conArgomento(a).filter((d) => filtroDifficolta === 'tutte' || d.difficolta === filtroDifficolta).length;
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  className={a === filtroArgomento ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                  aria-pressed={a === filtroArgomento}
+                  onClick={() => setFiltroArgomento(a)}
+                >
+                  {a === 'tutti' ? 'Tutti' : ARGOMENTI[a]} <span className="conta">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="filtro-riga" role="group" aria-label="Filtra per difficoltà">
+            <span className="etichetta">Difficoltà</span>
+            {(['tutte', ...DIFFICOLTA] as const).map((l) => {
+              const n = conDifficolta(l).filter((d) => filtroArgomento === 'tutti' || d.argomento === filtroArgomento).length;
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  className={l === filtroDifficolta ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                  aria-pressed={l === filtroDifficolta}
+                  onClick={() => setFiltroDifficolta(l)}
+                >
+                  {l === 'tutte' ? 'Tutte' : NOME_DIFFICOLTA[l]} <span className="conta">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+          {filtriAttivi && (
+            <p className="filtro-esito">
+              {mostrate.length} di {delTipo.length} domande {NOME_TIPO[tipo].nome}.{' '}
+              <button
+                type="button"
+                className="collegamento"
+                onClick={() => {
+                  setFiltroArgomento('tutti');
+                  setFiltroDifficolta('tutte');
+                  setCerca('');
+                }}
+              >
+                Togli i filtri
+              </button>
+            </p>
+          )}
+        </div>
+
         {inModifica === 'nuova' && <Editor tipoIniziale={tipo} occupato={occupato} onSalva={salva} onAnnulla={() => setInModifica(null)} />}
 
         {domande === null ? (
           <p>Carico…</p>
         ) : (
-          DIFFICOLTA.map((livello) => {
+          DIFFICOLTA.filter((l) => filtroDifficolta === 'tutte' || l === filtroDifficolta).map((livello) => {
             const qui = mostrate.filter((d) => d.difficolta === livello);
             return (
               <div key={livello} className="gruppo-domande">
                 <h3>
                   {NOME_DIFFICOLTA[livello]} <span className="conta">{qui.length}</span>
                 </h3>
-                {qui.length === 0 && <p className="vuoto">Nessuna domanda {NOME_DIFFICOLTA[livello].toLowerCase()}.</p>}
+                {qui.length === 0 && (
+                  <p className="vuoto">
+                    Nessuna domanda {NOME_DIFFICOLTA[livello].toLowerCase()}
+                    {filtroArgomento !== 'tutti' ? ` su ${ARGOMENTI[filtroArgomento].toLowerCase()}` : ''}.
+                  </p>
+                )}
                 <ol className="elenco-domande">
                   {qui.map((d) =>
                     inModifica === d.id ? (
