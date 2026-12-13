@@ -3,7 +3,7 @@
 // Qui arriva solo la vista pubblica dello stato: le risposte giuste non ci sono finché
 // la domanda è aperta (vedi src/game/public.ts).
 
-import { Contanti, Coriandoli } from '../../ui/Effetti';
+import { Contanti, Coriandoli, useUmori } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { useEffect, useMemo, useState } from 'react';
 import { mazzo, TEMPI_UI } from '../../content';
@@ -14,7 +14,7 @@ import { inviaAzione, messaggioErrore, type MossaGiocatore } from '../../net/gio
 import type { Vista } from '../../net/pubblico';
 import type { Identita, PubblicoGioco } from '../../net/tipi';
 import { Dado } from '../../ui/Dado';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { Passo } from '../../ui/Passo';
 import { righeAsta, rigaEsito, type RigaEsito } from '../squadre/testi';
 import { useAdesso } from '../squadre/usePartitaLocale';
@@ -81,6 +81,8 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
   const [sopra, setSopra] = useState<'banca' | 'attivita' | null>(null);
 
   const seat = stato.seats.find((s) => s.id === io.seat_id);
+  // Il personaggio sorride quando il patrimonio sale e si rattrista quando scende.
+  const umori = useUmori(seat ? { [seat.id]: netWorth(seat, content) } : {});
   if (!seat)
     return (
       <div className="pagina">
@@ -129,7 +131,7 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
     <div className="pagina gioco">
       <header className="cruscotto">
         <div className="cruscotto-chi">
-          <Forma indice={seat.color} size={40} />
+          <Personaggio indice={seat.color} size={40} umore={umori[seat.id]} />
           <strong>{seat.name}</strong>
           {!finita && (
             <span className="cruscotto-tempo">

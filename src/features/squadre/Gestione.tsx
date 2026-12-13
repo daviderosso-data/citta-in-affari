@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { businessById, businessFigures, investmentCost, priceSensitivityPct, servicePriceAt, shopOf } from '../../game';
 import type { BusinessFigures, Content, GameState, InvestPending, Investment, SeatState } from '../../game';
 import { euro, euroPreciso, numero } from '../../lib/formato';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { effettiInvestimento, etichettaPrezzo } from './testi';
 import type { Azione } from './usePartitaLocale';
 import { Illustrazione } from '../../ui/Illustrazione';
@@ -59,7 +59,7 @@ export function DialogoGestione({
       <div className="dialogo gestione">
         <header className="gestione-testa">
           <div className="gestione-titolo">
-            <Forma indice={seat.color} size={40} />
+            <Personaggio indice={seat.color} size={40} />
             <h2>Gestione</h2>
           </div>
           <div className="gestione-attivita" role="group" aria-label="Scegli l'attività">
@@ -312,7 +312,7 @@ function Domanda({
       <div className="dialogo gestione gestione-domanda">
         <header className="gestione-testa">
           <div className="gestione-titolo">
-            <Forma indice={seat.color} size={40} />
+            <Personaggio indice={seat.color} size={40} />
             <h2>
               {inv?.name}: {b.name}
             </h2>

@@ -71,53 +71,151 @@ export function contornoForma(forma: FormaTipo): Array<[number, number]> | null 
   return testo.split(' ').map((coppia) => coppia.split(',').map(Number) as [number, number]);
 }
 
-/** Il simbolo di una pedina: forma piena del suo colore, con bordo bianco per staccare dallo sfondo. */
-export function Forma({ indice, size = 28, bordo = true }: { indice: number; size?: number; bordo?: boolean }) {
-  const { colore, forma } = identita(indice);
+function figuraDi(forma: FormaTipo, colore: string, bordo: boolean) {
   const comune = {
     fill: colore,
     stroke: bordo ? '#ffffff' : 'none',
     strokeWidth: bordo ? 1.6 : 0,
     strokeLinejoin: 'round' as const,
   };
-  let figura;
   switch (forma) {
     case 'cerchio':
-      figura = <circle cx="12" cy="12" r="10" {...comune} />;
-      break;
+      return <circle cx="12" cy="12" r="10" {...comune} />;
     case 'triangolo':
-      figura = <polygon points={TRIANGOLO} {...comune} />;
-      break;
+      return <polygon points={TRIANGOLO} {...comune} />;
     case 'quadrato':
-      figura = <rect x="2.5" y="2.5" width="19" height="19" rx="2" {...comune} />;
-      break;
+      return <rect x="2.5" y="2.5" width="19" height="19" rx="2" {...comune} />;
     case 'rombo':
-      figura = <polygon points={ROMBO} {...comune} />;
-      break;
+      return <polygon points={ROMBO} {...comune} />;
     case 'stella':
-      figura = <polygon points={stella()} {...comune} />;
-      break;
+      return <polygon points={stella()} {...comune} />;
     case 'esagono':
-      figura = <polygon points={poligono(6, 11, 0)} {...comune} />;
-      break;
+      return <polygon points={poligono(6, 11, 0)} {...comune} />;
     case 'croce':
-      figura = <polygon points={CROCE} {...comune} />;
-      break;
+      return <polygon points={CROCE} {...comune} />;
     case 'pentagono':
-      figura = <polygon points={poligono(5, 11)} {...comune} />;
-      break;
+      return <polygon points={poligono(5, 11)} {...comune} />;
     case 'anello':
-      figura = (
+      return (
         <>
           <circle cx="12" cy="12" r="10" {...comune} />
           <circle cx="12" cy="12" r="4.2" fill="#ffffff" />
         </>
       );
-      break;
   }
+}
+
+/** Il simbolo di una pedina: forma piena del suo colore, con bordo bianco per staccare dallo sfondo. */
+export function Forma({ indice, size = 28, bordo = true }: { indice: number; size?: number; bordo?: boolean }) {
+  const { colore, forma } = identita(indice);
   return (
     <svg className="forma" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {figura}
+      {figuraDi(forma, colore, bordo)}
+    </svg>
+  );
+}
+
+/** Le tre espressioni di un personaggio. */
+export type Umore = 'sereno' | 'felice' | 'triste';
+
+/**
+ * Dove sta la faccia dentro ogni forma: `dx` = distanza degli occhi dal centro, `y` = altezza degli occhi,
+ * `r` = raggio dell'occhio, `bocca` = altezza della bocca, `larga` = metà della sua larghezza.
+ * Misure sul quadrato 24 × 24 della forma, scelte perché la faccia resti tutta dentro il colore.
+ */
+const FACCIA: Record<FormaTipo, { dx: number; y: number; r: number; bocca: number; larga: number }> = {
+  cerchio: { dx: 3.3, y: 10, r: 2.3, bocca: 14.7, larga: 2.8 },
+  triangolo: { dx: 2.8, y: 13.3, r: 2, bocca: 17, larga: 2.3 },
+  quadrato: { dx: 3.5, y: 9.8, r: 2.3, bocca: 14.9, larga: 3 },
+  rombo: { dx: 2.9, y: 10.7, r: 2, bocca: 14.7, larga: 2.3 },
+  stella: { dx: 2.1, y: 11.3, r: 1.6, bocca: 14.3, larga: 1.6 },
+  esagono: { dx: 3.3, y: 10, r: 2.3, bocca: 14.7, larga: 2.8 },
+  croce: { dx: 3.3, y: 10.7, r: 1.9, bocca: 14.1, larga: 2.3 },
+  pentagono: { dx: 3, y: 10.9, r: 2.1, bocca: 15, larga: 2.5 },
+  // L'anello ha il buco in mezzo: occhi sopra il buco, bocca sotto.
+  anello: { dx: 4.7, y: 7.5, r: 1.7, bocca: 18.2, larga: 2.2 },
+};
+
+/** Le misure della faccia, per chi la ridisegna altrove (le pedine 3D del podio). */
+export function misureFaccia(forma: FormaTipo) {
+  return FACCIA[forma];
+}
+
+const INCHIOSTRO = '#1b1464';
+const n = (x: number) => x.toFixed(2);
+
+function faccia(forma: FormaTipo, umore: Umore) {
+  const { dx, y, r, bocca, larga } = FACCIA[forma];
+  const sx = 12 - dx;
+  const destra = 12 + dx;
+  const tratto = { fill: 'none', stroke: '#ffffff', strokeWidth: 1.4, strokeLinecap: 'round' as const };
+
+  if (umore === 'felice') {
+    // Occhi chiusi dal sorriso (due archi) e bocca aperta.
+    const arco = (cx: number) => `M${n(cx - r)} ${n(y + r * 0.4)} q${n(r)} ${n(-r * 1.7)} ${n(2 * r)} 0`;
+    const l = larga + 0.3;
+    return (
+      <>
+        <path d={arco(sx)} {...tratto} />
+        <path d={arco(destra)} {...tratto} />
+        <path d={`M${n(12 - l)} ${n(bocca - 0.6)} h${n(2 * l)} a${n(l)} ${n(l)} 0 0 1 ${n(-2 * l)} 0 z`} fill="#ffffff" />
+      </>
+    );
+  }
+
+  const triste = umore === 'triste';
+  const pupilla = r * 0.5;
+  // Sereno: sguardo avanti e piccolo sorriso. Triste: sguardo in basso, sopracciglia all'insù e bocca in giù.
+  const occhio = (cx: number) => (
+    <>
+      <circle cx={cx} cy={y} r={r} fill="#ffffff" />
+      <circle cx={cx + (triste ? 0 : 0.35)} cy={y + (triste ? r * 0.4 : 0.2)} r={pupilla} fill={INCHIOSTRO} />
+    </>
+  );
+  const sopracciglio = (cx: number, verso: 1 | -1) =>
+    `M${n(cx - verso * r * 0.9)} ${n(y - r - 0.3)} L${n(cx + verso * r * 0.6)} ${n(y - r - 1.3)}`;
+  return (
+    <>
+      {occhio(sx)}
+      {occhio(destra)}
+      {triste && forma !== 'anello' && (
+        <>
+          <path d={sopracciglio(sx, 1)} {...tratto} strokeWidth={1.2} />
+          <path d={sopracciglio(destra, -1)} {...tratto} strokeWidth={1.2} />
+        </>
+      )}
+      <path
+        d={
+          triste
+            ? `M${n(12 - larga)} ${n(bocca + 1.2)} q${n(larga)} ${n(-larga * 0.9)} ${n(2 * larga)} 0`
+            : `M${n(12 - larga)} ${n(bocca)} q${n(larga)} ${n(larga * 0.85)} ${n(2 * larga)} 0`
+        }
+        {...tratto}
+      />
+    </>
+  );
+}
+
+/**
+ * La pedina come personaggio: la stessa forma e lo stesso colore di `Forma`, con una faccia.
+ * L'espressione è solo decorazione: quello che è successo è sempre scritto anche a parole.
+ */
+export function Personaggio({
+  indice,
+  size = 28,
+  umore = 'sereno',
+  bordo = true,
+}: {
+  indice: number;
+  size?: number;
+  umore?: Umore;
+  bordo?: boolean;
+}) {
+  const { colore, forma } = identita(indice);
+  return (
+    <svg className={`forma personaggio personaggio-${umore}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {figuraDi(forma, colore, bordo)}
+      {faccia(forma, umore)}
     </svg>
   );
 }

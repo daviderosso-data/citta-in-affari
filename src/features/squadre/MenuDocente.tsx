@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { euro, euroConSegno } from '../../lib/formato';
 import { scegliGraficaSemplice, useGraficaSemplice } from '../../lib/grafica';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { schermoIntero } from '../../ui/Palco';
 import { Passo } from '../../ui/Passo';
 import type { PartitaLocale } from './usePartitaLocale';
@@ -37,7 +37,7 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
                 aria-pressed={s.id === scelta.id}
                 onClick={() => setSquadra(s.id)}
               >
-                <Forma indice={s.color} size={30} />
+                <Personaggio indice={s.color} size={30} />
                 <span>{s.name}</span>
               </button>
             ))}

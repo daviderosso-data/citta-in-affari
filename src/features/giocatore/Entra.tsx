@@ -15,7 +15,7 @@ import {
 } from '../../net/giocatore';
 import { usePubblico, useVista, type Vista } from '../../net/pubblico';
 import { nomePedina, type Identita, type PedinaPubblica, type Pubblico, type PubblicoGioco } from '../../net/tipi';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { CampoCodice } from '../home/Home';
 import { RisultatoSquadra } from './Risultato';
 
@@ -311,7 +311,7 @@ function ScegliSquadra({
         {pedine.map((p) => (
           <li key={p.id}>
             <button type="button" className="pulsante largo con-forma" disabled={occupato} onClick={() => onScelta(p.id)}>
-              <Forma indice={p.posizione} size={40} />
+              <Personaggio indice={p.posizione} size={40} />
               <span>{p.nome || `Squadra ${p.posizione + 1}`}</span>
             </button>
           </li>
@@ -388,7 +388,7 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
       <section className="foglio centrato">
         <p className="etichetta">Sei dentro</p>
         <div className="mia-pedina">
-          <Forma indice={mia!.posizione} size={72} />
+          <Personaggio indice={mia!.posizione} size={72} umore="felice" />
           <div>
             <strong>{io_nick}</strong>
             <span>{descrizione(mia!, inAttesa.modo)}</span>
@@ -406,7 +406,7 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
             .filter((p) => inAttesa.modo === 'squadre' || p.membri.length > 0)
             .map((p) => (
               <li key={p.id} className={p.id === mia!.id ? 'mia' : undefined}>
-                <Forma indice={p.posizione} size={36} />
+                <Personaggio indice={p.posizione} size={36} />
                 <div>
                   {p.nome && <strong>{p.nome}</strong>}
                   <span>{p.membri.length > 0 ? p.membri.map((m) => m.nickname).join(', ') : 'ancora nessuno'}</span>

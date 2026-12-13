@@ -7,7 +7,7 @@ import type { Mode, Rules } from '../../game';
 import { vai } from '../../lib/percorso';
 import { cancellaPreset, creaPartita, elencoClassi, elencoPreset, messaggioDocente, salvaPreset } from '../../net/docente';
 import type { Classe, Preset } from '../../net/tipi';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { Palco } from '../../ui/Palco';
 import { RegoleEditor } from '../squadre/Regole';
 
@@ -162,7 +162,7 @@ export function NuovaPartita() {
               <ul className="nuova-squadre">
                 {Array.from({ length: quante }, (_, i) => (
                   <li key={i}>
-                    <Forma indice={i} size={48} />
+                    <Personaggio indice={i} size={48} />
                     <label>
                       <span className="etichetta">Nome della squadra {i + 1}</span>
                       <input

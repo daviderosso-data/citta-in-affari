@@ -20,7 +20,7 @@ import {
 import { usePubblico } from '../../net/pubblico';
 import type { MembroPubblico, PartitaDb, PedinaPubblica, Pubblico, Studente } from '../../net/tipi';
 import { CodiceQR } from '../../ui/CodiceQR';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { Palco, schermoIntero } from '../../ui/Palco';
 import type { AvviaSquadre } from './AreaDocente';
 
@@ -167,7 +167,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
           {pedine.map((p) => (
             <article key={p.id} className="sala-pedina">
               <header>
-                <Forma indice={p.posizione} size={squadre ? 52 : 40} />
+                <Personaggio indice={p.posizione} size={squadre ? 52 : 40} />
                 {squadre ? (
                   <button type="button" className="sala-nome" onClick={() => setDialogo({ tipo: 'squadra', pedina: p })}>
                     {nomeDi(p)}
@@ -365,7 +365,7 @@ function DialogoMembro({
             <div className="sala-scelte">
               {altre.map((p) => (
                 <button key={p.id} type="button" className="pulsante scelta" disabled={occupato} onClick={() => onSposta(p.id)}>
-                  <Forma indice={p.posizione} size={32} />
+                  <Personaggio indice={p.posizione} size={32} />
                   {squadre ? nomeDi(p) : p.membri.map((m) => m.nickname).join(' + ')}
                 </button>
               ))}

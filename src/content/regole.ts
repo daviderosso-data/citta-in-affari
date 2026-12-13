@@ -203,6 +203,8 @@ export const TEMPI_UI = {
   variazione: 1800,
   /** Effetti: caduta dei coriandoli dopo una risposta giusta. */
   coriandoli: 1500,
+  /** Effetti: per quanto un personaggio resta contento o triste dopo che il suo patrimonio è cambiato. */
+  umore: 2500,
 };
 
 /**

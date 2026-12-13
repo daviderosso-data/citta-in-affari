@@ -9,7 +9,7 @@ import { businessById } from '../../game';
 import type { Content, MarketEvent, SeatState, ViaBreakdown, ViaLine } from '../../game';
 import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 
 interface RigaScontrino {
   voce: string;
@@ -109,7 +109,7 @@ export function ContoVia({
   return (
     <div className="conto-via" onClick={() => !completo && setVisibili(v.lines.length)}>
       <header className="conto-testa">
-        <Forma indice={seat.color} size={52} />
+        <Personaggio indice={seat.color} size={52} />
         <div>
           <span className="etichetta">Passaggio dal Via: conto economico del giro {seat.laps}</span>
           <h2>{seat.name}</h2>

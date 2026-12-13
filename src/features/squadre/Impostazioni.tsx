@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { MAX_PEDINE, regoleDefault } from '../../content';
 import type { Rules } from '../../game';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { schermoIntero } from '../../ui/Palco';
 import { RegoleEditor } from './Regole';
 import type { Squadra } from './usePartitaLocale';
@@ -62,7 +62,7 @@ export function Impostazioni({ onAvvia }: { onAvvia: (squadre: Squadra[], regole
         <ul className="elenco-squadre">
           {Array.from({ length: quante }, (_, i) => (
             <li key={i}>
-              <Forma indice={i} size={48} />
+              <Personaggio indice={i} size={48} />
               <label>
                 <span className="etichetta">Nome della squadra {i + 1}</span>
                 <input

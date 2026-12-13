@@ -11,7 +11,7 @@ import type { PartitaDb } from '../../net/tipi';
 import { euro, euroConSegno, numero } from '../../lib/formato';
 import { vai } from '../../lib/percorso';
 import { Dado } from '../../ui/Dado';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { Palco } from '../../ui/Palco';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from '../squadre/Finale';
@@ -19,6 +19,7 @@ import { MenuDocente } from '../squadre/MenuDocente';
 import { rigaEsito } from '../squadre/testi';
 import { useAdesso, type PartitaLocale } from '../squadre/usePartitaLocale';
 import { useHost } from './useHost';
+import { useUmori } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
 
 function orologio(ms: number): string {
@@ -107,6 +108,10 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
   const host = useHost(partita);
   const adesso = useAdesso(100);
   const [menu, setMenu] = useState(false);
+  // I personaggi sorridono quando il patrimonio sale e si rattristano quando scende.
+  const umori = useUmori(
+    host.regia ? Object.fromEntries(host.regia.gioco.seats.map((s) => [s.id, netWorth(s, host.content)])) : {},
+  );
 
   if (host.stato !== 'attiva' || !host.regia) {
     const testo =
@@ -208,7 +213,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
   return (
     <Palco>
       <div className="schermo">
-        <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={null}>
+        <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={null} umori={umori}>
           <section className="pannello" aria-live="polite">
             <header className="pannello-testa">
               <div className="di-turno">
@@ -266,7 +271,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
                   return (
                     <li key={s.id} className={`regia-pedina regia-${st.segno}`}>
                       <div className="regia-chi">
-                        <Forma indice={s.color} size={34} />
+                        <Personaggio indice={s.color} size={34} umore={umori[s.id]} />
                         <strong>{s.name}</strong>
                         {state.phase === 'movimento' && turn && <Dado valore={turn.dice[0]} rotola={!dadoFermo} size={40} />}
                         {st.segno === 'fatto' && (
@@ -330,7 +335,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
               return (
                 <li key={r.seatId}>
                   <span className="viva-posto">{r.position}°</span>
-                  <Forma indice={s.color} size={stretta ? 26 : 32} />
+                  <Personaggio indice={s.color} size={stretta ? 26 : 32} umore={umori[s.id]} />
                   <span className="viva-nome">{s.name}</span>
                   <span className="viva-cifra">
                     <strong>

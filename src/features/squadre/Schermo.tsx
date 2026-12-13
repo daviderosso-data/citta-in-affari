@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { activeEvent, businessById, elapsedAt, netWorth, seatById } from '../../game';
 import type { SeatId } from '../../game';
 import { euro } from '../../lib/formato';
-import { Contanti } from '../../ui/Effetti';
-import { Forma } from '../../ui/identita';
+import { Contanti, useUmori } from '../../ui/Effetti';
+import { Personaggio } from '../../ui/identita';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from './Finale';
@@ -40,6 +40,9 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const [gestione, setGestione] = useState<string | null>(null);
   // Durante l'animazione la pedina di turno è disegnata su una casella "di passaggio".
   const [passaggio, setPassaggio] = useState<{ chiave: string; casella: number } | null>(null);
+
+  // I personaggi sorridono quando il patrimonio sale e si rattristano quando scende.
+  const umori = useUmori(Object.fromEntries(state.seats.map((s) => [s.id, netWorth(s, content)])));
 
   const inPausa = state.clock.paused;
   const fermo = inPausa || menu;
@@ -191,11 +194,11 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
 
   return (
     <div className="schermo">
-      <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={posizioni[seat.id]}>
+      <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={posizioni[seat.id]} umori={umori}>
         <section className="pannello" aria-live="polite">
           <header className="pannello-testa">
             <div className="di-turno">
-              <Forma indice={inTesta.color} size={44} />
+              <Personaggio indice={inTesta.color} size={44} umore={umori[inTesta.id]} />
               <div>
                 <span className="etichetta">{chiRisponde ? 'Quiz a raffica di' : 'Tocca a'}</span>
                 <strong className="di-turno-nome">{inTesta.name}</strong>
@@ -284,7 +287,7 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
                   aria-expanded={aperta}
                   onClick={() => setDettaglio(aperta ? null : s.id)}
                 >
-                  <Forma indice={s.color} size={46} />
+                  <Personaggio indice={s.color} size={46} umore={umori[s.id]} />
                   <span className="squadra-dati">
                     <span className="squadra-nome">
                       <span>{s.name}</span>

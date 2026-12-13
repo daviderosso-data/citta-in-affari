@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TEMPI_UI } from '../content';
 import { euro, euroConSegno } from '../lib/formato';
 import { useEffetti } from '../lib/grafica';
+import type { Umore } from './identita';
 
 /**
  * I contanti di una pedina. Quando cambiano, il numero scorre fino al nuovo valore e accanto
@@ -102,4 +103,48 @@ export function Coriandoli() {
 /** Il timbro che si stampa su un'attività appena comprata. Resta fermo e leggibile dopo l'ingresso. */
 export function Timbro({ testo = 'Venduto' }: { testo?: string }) {
   return <span className="timbro">{testo}</span>;
+}
+
+/**
+ * L'espressione dei personaggi. Per ogni pedina si passa un numero (il patrimonio): quando sale il
+ * personaggio è contento per un paio di secondi, quando scende è triste, poi torna sereno.
+ * Chi non è nell'elenco restituito è sereno. Con gli effetti spenti sono tutti sempre sereni.
+ */
+export function useUmori(valori: Record<string, number>): Record<string, Umore> {
+  const attivi = useEffetti();
+  const [umori, setUmori] = useState<Record<string, Umore>>({});
+  const precedenti = useRef(valori);
+  const sveglie = useRef<Record<string, number>>({});
+  const firma = JSON.stringify(valori);
+
+  useEffect(() => {
+    const prima = precedenti.current;
+    precedenti.current = valori;
+    if (!attivi) return;
+    const nuovi: Record<string, Umore> = {};
+    for (const id of Object.keys(valori)) {
+      if (id in prima && valori[id] !== prima[id]) nuovi[id] = valori[id] > prima[id] ? 'felice' : 'triste';
+    }
+    const cambiati = Object.keys(nuovi);
+    if (cambiati.length === 0) return;
+    setUmori((u) => ({ ...u, ...nuovi }));
+    for (const id of cambiati) {
+      window.clearTimeout(sveglie.current[id]);
+      sveglie.current[id] = window.setTimeout(() => {
+        setUmori((u) => {
+          const resto = { ...u };
+          delete resto[id];
+          return resto;
+        });
+      }, TEMPI_UI.umore);
+    }
+    // "firma" cambia solo quando cambia un numero: l'oggetto "valori" è nuovo a ogni disegno.
+  }, [firma, attivi]);
+
+  useEffect(() => {
+    const tutte = sveglie.current;
+    return () => Object.values(tutte).forEach((t) => window.clearTimeout(t));
+  }, []);
+
+  return attivi ? umori : {};
 }

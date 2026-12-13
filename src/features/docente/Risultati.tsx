@@ -11,7 +11,7 @@ import { elencoClassi, elencoPartite, leggiPartita, messaggioDocente } from '../
 import { argomentiClasse, classificaClasse, leggiRisultati } from '../../net/risultati';
 import type { RigaArgomento, RigaClassifica, RigaRisultato } from '../../net/risultati';
 import type { Classe, PartitaDb } from '../../net/tipi';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { Barra } from '../giocatore/Risultato';
 import { Pagina } from './AreaDocente';
 
@@ -112,7 +112,7 @@ export function RisultatiPartita({ id }: { id: string }) {
                 <li key={r.seat_id}>
                   <div className="risultato-riga">
                     <span className="risultato-posto">{r.position}°</span>
-                    <Forma indice={d.colore ?? r.indice} size={30} />
+                    <Personaggio indice={d.colore ?? r.indice} size={30} />
                     <span className="risultato-nome">
                       <strong>{n.titolo}</strong>
                       {n.sotto && <span className="dettaglio">{n.sotto}</span>}

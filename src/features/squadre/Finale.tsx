@@ -6,7 +6,7 @@ import { risultatiCommentati } from '../../feedback';
 import { ranking, seatById } from '../../game';
 import { euro, numero } from '../../lib/formato';
 import { GraficoPatrimonio } from '../../ui/GraficoPatrimonio';
-import { Forma } from '../../ui/identita';
+import { Personaggio } from '../../ui/identita';
 import { Podio } from '../../ui/Podio';
 import type { PartitaLocale } from './usePartitaLocale';
 
@@ -56,7 +56,7 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
           const seat = seatById(state, r.seatId);
           return (
             <div key={r.seatId} className={`podio-posto podio-${r.position}`}>
-              <Forma indice={seat?.color ?? 0} size={56} />
+              <Personaggio indice={seat?.color ?? 0} size={56} umore={r.position === 1 ? 'felice' : 'sereno'} />
               <strong className="podio-nome">{r.name}</strong>
               <span className="podio-punti">{numero(r.total)} punti</span>
               <div className="podio-gradino">{r.position}°</div>
@@ -86,7 +86,7 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
                   <td>{r.position}°</td>
                   <td className="sinistra">
                     <span className="con-forma">
-                      <Forma indice={seat?.color ?? 0} size={26} />
+                      <Personaggio indice={seat?.color ?? 0} size={26} />
                       {r.name}
                     </span>
                   </td>
@@ -197,7 +197,7 @@ function Commenti({ partita, onChiudi }: { partita: PartitaLocale; onChiudi: () 
                 aria-pressed={p.seatId === r.seatId}
                 onClick={() => setScelta(p.seatId)}
               >
-                <Forma indice={seat?.color ?? 0} size={30} />
+                <Personaggio indice={seat?.color ?? 0} size={30} />
                 {seat?.name}
               </button>
             );

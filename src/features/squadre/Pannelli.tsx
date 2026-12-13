@@ -9,7 +9,7 @@ import { Avanza } from '../../ui/Avanza';
 import { Dadi } from '../../ui/Dadi';
 import { Coriandoli, Timbro } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
-import { Forma } from '../../ui/identita';
+import { Forma, Personaggio } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Passo } from '../../ui/Passo';
 import { ContoVia } from './ContoVia';
@@ -366,7 +366,7 @@ export function PannelloAsta({
           <strong className="asta-cifra">{euro(inTesta ? lot.amount : lot.base)}</strong>
           {inTesta ? (
             <div className="asta-capofila">
-              <Forma indice={inTesta.color} size={34} />
+              <Personaggio indice={inTesta.color} size={34} umore="felice" />
               <span>{inTesta.name}</span>
             </div>
           ) : (

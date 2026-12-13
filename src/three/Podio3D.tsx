@@ -6,7 +6,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Path, Shape, type Group } from 'three';
 import { movimentoRidotto } from '../lib/grafica';
-import { contornoForma, identita, type FormaTipo } from '../ui/identita';
+import { contornoForma, identita, misureFaccia, type FormaTipo } from '../ui/identita';
 import { CARATTERE_GRADINO, COLORI, righeTenda, scrittaGradino } from './disegni';
 
 export interface PostoPodio {
@@ -67,7 +67,54 @@ function sagoma(forma: FormaTipo): Shape {
   return s;
 }
 
-function Pedina({ indice, cima, ritardo, fermo }: { indice: number; cima: number; ritardo: number; fermo: boolean }) {
+/**
+ * La faccia del personaggio, appoggiata sul davanti della pedina: le stesse misure del disegno 2D
+ * (quadrato 24 × 24, qui largo 1). Chi è primo ride, gli altri sorridono.
+ */
+function Faccia({ forma, ride }: { forma: FormaTipo; ride: boolean }) {
+  const { dx, y, r, bocca, larga } = misureFaccia(forma);
+  const u = 1 / 24;
+  const z = SPESSORE_PEDINA / 2 + 0.006;
+  const altezza = (12 - y) * u;
+  const tratto = 0.7 * u;
+  return (
+    <group position={[0, 0, z]}>
+      {[-dx, dx].map((x) =>
+        ride ? (
+          // Occhi chiusi dal sorriso: due archi.
+          <mesh key={x} position={[x * u, altezza - r * 0.5 * u, 0]}>
+            <ringGeometry args={[r * u - tratto, r * u + tratto, 20, 1, Math.PI * 0.12, Math.PI * 0.76]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        ) : (
+          <group key={x} position={[x * u, altezza, 0]}>
+            <mesh>
+              <circleGeometry args={[r * u, 24]} />
+              <meshBasicMaterial color="#ffffff" />
+            </mesh>
+            <mesh position={[0.35 * u, -0.2 * u, 0.002]}>
+              <circleGeometry args={[r * 0.5 * u, 16]} />
+              <meshBasicMaterial color={COLORI.inchiostro} />
+            </mesh>
+          </group>
+        ),
+      )}
+      {ride ? (
+        <mesh position={[0, (12 - bocca + 0.6) * u, 0]}>
+          <circleGeometry args={[(larga + 0.3) * u, 24, Math.PI, Math.PI]} />
+          <meshBasicMaterial color="#ffffff" />
+        </mesh>
+      ) : (
+        <mesh position={[0, (12 - bocca + larga * 0.9) * u, 0]}>
+          <ringGeometry args={[larga * 1.25 * u - tratto, larga * 1.25 * u + tratto, 20, 1, Math.PI * 1.22, Math.PI * 0.56]} />
+          <meshBasicMaterial color="#ffffff" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+function Pedina({ indice, cima, ritardo, fermo, ride }: { indice: number; cima: number; ritardo: number; fermo: boolean; ride: boolean }) {
   const gruppo = useRef<Group>(null);
   const { colore, forma } = identita(indice);
   const figura = useMemo(() => sagoma(forma), [forma]);
@@ -101,6 +148,7 @@ function Pedina({ indice, cima, ritardo, fermo }: { indice: number; cima: number
         <extrudeGeometry args={[figura, { depth: SPESSORE_PEDINA, bevelEnabled: false, curveSegments: 28 }]} />
         <meshLambertMaterial color={colore} />
       </mesh>
+      <Faccia forma={forma} ride={ride} />
     </group>
   );
 }
@@ -124,7 +172,7 @@ function Gradino({ posto, x, ritardo, fermo, scritte }: { posto: PostoPodio; x: 
         <planeGeometry args={[Math.min(0.82, a), Math.min(0.82, a)]} />
         <meshBasicMaterial map={numero} transparent />
       </mesh>
-      <Pedina indice={posto.indice} cima={a} ritardo={ritardo} fermo={fermo} />
+      <Pedina indice={posto.indice} cima={a} ritardo={ritardo} fermo={fermo} ride={primo} />
     </group>
   );
 }

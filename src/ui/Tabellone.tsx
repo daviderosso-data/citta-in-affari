@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { businessById, ownerOf } from '../game';
 import type { Content, GameState, SeatId, TileKind } from '../game';
-import { Forma, identita } from './identita';
+import { Forma, identita, Personaggio, type Umore } from './identita';
 import { Illustrazione, haIllustrazione } from './Illustrazione';
 
 // Il tabellone 2D: le 24 caselle formano un anello di 9 × 5 attorno al pannello centrale.
@@ -48,12 +48,15 @@ export function Tabellone({
   content,
   posizioni,
   evidenzia,
+  umori,
   children,
 }: {
   state: GameState;
   content: Content;
   /** Dove disegnare ogni pedina (può differire dallo stato durante l'animazione). */
   posizioni: Record<SeatId, number>;
+  /** L'espressione dei personaggi che non sono sereni (solo decorazione). */
+  umori?: Record<SeatId, Umore>;
   /** Casella da evidenziare (quella della pedina di turno). */
   evidenzia: number | null;
   children: ReactNode;
@@ -112,7 +115,7 @@ export function Tabellone({
               <div className="casella-pedine">
                 {qui.map((s) => (
                   <span key={s.id} className="pedina" title={s.name}>
-                    <Forma indice={s.color} size={30} />
+                    <Personaggio indice={s.color} size={30} umore={umori?.[s.id]} />
                   </span>
                 ))}
               </div>
