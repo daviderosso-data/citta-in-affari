@@ -1,6 +1,7 @@
 // L'area del docente: accesso, classi, partite. Si apre da /docente.
 
 import { useCallback, useEffect, useState } from 'react';
+import type { DomandePartita } from '../../content';
 import type { Rules } from '../../game';
 import { vai } from '../../lib/percorso';
 import {
@@ -18,11 +19,12 @@ import {
 import type { Classe, PartitaDb } from '../../net/tipi';
 import type { Squadra } from '../squadre/usePartitaLocale';
 import { PaginaClasse } from './Classe';
+import { PaginaDomande } from './Domande';
 import { NuovaPartita } from './NuovaPartita';
 import { ClassificaClasse, RisultatiPartita } from './Risultati';
 import { SalaAttesa } from './SalaAttesa';
 
-export type AvviaSquadre = (squadre: Squadra[], regole: Rules, gameId: string) => void;
+export type AvviaSquadre = (squadre: Squadra[], regole: Rules, gameId: string, domande: DomandePartita | null) => void;
 
 export function AreaDocente({ parti, onAvviaSquadre }: { parti: string[]; onAvviaSquadre: AvviaSquadre }) {
   const sessione = useSessione();
@@ -32,6 +34,7 @@ export function AreaDocente({ parti, onAvviaSquadre }: { parti: string[]; onAvvi
   if (parti[0] === 'classe' && parti[1]) return <PaginaClasse key={parti[1]} id={parti[1]} />;
   if (parti[0] === 'risultati' && parti[1]) return <RisultatiPartita key={parti[1]} id={parti[1]} />;
   if (parti[0] === 'nuova') return <NuovaPartita />;
+  if (parti[0] === 'domande') return <PaginaDomande />;
   if (parti[0] === 'partita' && parti[1]) return <SalaAttesa key={parti[1]} id={parti[1]} onAvviaSquadre={onAvviaSquadre} />;
   return <Cruscotto email={sessione.user.email ?? ''} />;
 }
@@ -270,6 +273,9 @@ function Cruscotto({ email }: { email: string }) {
         <div className="riga-azioni">
           <button type="button" className="pulsante primario" disabled={!classi || classi.length === 0} onClick={() => vai('/docente/nuova')}>
             Nuova partita
+          </button>
+          <button type="button" className="pulsante" onClick={() => vai('/docente/domande')}>
+            Domande
           </button>
         </div>
         {classi && classi.length === 0 && <p className="nota">Per creare una partita serve una classe: creala qui sotto.</p>}

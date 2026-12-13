@@ -11,7 +11,7 @@ const sito = (process.argv[2] ?? 'http://127.0.0.1:5173').replace(/\/+$/, '');
 /** Tutte le tabelle dell'app: chi non ha fatto l'accesso non deve leggerne nessuna. */
 const TABELLE = [
   'admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members',
-  'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers',
+  'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers', 'domande',
 ];
 
 type Esito = 'ok' | 'attenzione' | 'errore';

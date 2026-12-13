@@ -102,7 +102,7 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (database locale)
   it('chi non ha fatto l\'accesso non legge e non scrive nessuna tabella', async () => {
     for (const tabella of [
       'admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members',
-      'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers',
+      'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers', 'domande',
     ]) {
       const { data, error } = await anon.from(tabella).select('*').limit(5);
       expect(error !== null || (data ?? []).length === 0, `lettura di ${tabella}`).toBe(true);
@@ -176,6 +176,43 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (database locale)
     expect((await altro.from('students').insert({ class_id: classe, nickname: 'Spia', first_name: 'a', last_name: 'b' })).error).not.toBeNull();
     expect((await altro.from('classes').update({ name: 'Rubata' }).eq('id', classe).select('id')).data).toHaveLength(0);
     expect((await altro.from('students').delete().eq('class_id', classe).select('id')).data).toHaveLength(0);
+  });
+
+  it('archivio domande: ognuno vede e cambia solo le sue, e il database controlla i limiti', async () => {
+    const domanda = {
+      tipo: 'raffica', difficolta: 'facile', argomento: 'percentuali', testo: `Quanto è il 10% di 70 €? (${Date.now()})`,
+      opzioni: ['7 €', '10 €', '17 €', '63 €'], corretta: 0, spiegazione: '70 ÷ 10 = 7.',
+    };
+    const mia = await docente.from('domande').insert(domanda).select('id, n').single();
+    expect(mia.error).toBeNull();
+    const id = mia.data!.id as string;
+    expect((await anon.from('domande').select('id').eq('id', id)).data ?? []).toHaveLength(0);
+    expect((await anon.from('domande').insert(domanda)).error).not.toBeNull();
+    expect((await altro.from('domande').select('id').eq('id', id)).data).toHaveLength(0);
+    expect((await altro.from('domande').update({ testo: 'Rubata?' }).eq('id', id).select('id')).data).toHaveLength(0);
+    expect((await altro.from('domande').delete().eq('id', id).select('id')).data).toHaveLength(0);
+    // Limiti: testo della raffica, numero e lunghezza delle risposte, risposta giusta che esiste.
+    const sbagliate = [
+      { testo: 'x'.repeat(81) },
+      { opzioni: ['7 €'] },
+      { opzioni: ['7 €', 'una risposta lunghissima, troppo'] },
+      { opzioni: ['7 €', ''] },
+      { corretta: 4 },
+      { argomento: 'storia' },
+      { difficolta: 'media' },
+    ];
+    for (const x of sbagliate) expect((await docente.from('domande').insert({ ...domanda, ...x })).error, JSON.stringify(x)).not.toBeNull();
+    expect((await docente.from('domande').insert({ ...domanda, tipo: 'imprevisto', testo: 'x'.repeat(200) })).error).toBeNull();
+    // Le domande scelte si salvano con la partita e le legge solo il suo docente.
+    const g = await docente
+      .from('games')
+      .insert({ class_id: classe, mode: 'individuale', rules: regoleDefault('individuale'), seats_max: 9, domande: { imprevisto: [], fornitore: [], raffica: [{ id }] } })
+      .select('id, domande')
+      .single();
+    expect(g.error).toBeNull();
+    expect(g.data!.domande).toEqual({ imprevisto: [], fornitore: [], raffica: [{ id }] });
+    expect((await altro.from('games').select('domande').eq('id', g.data!.id)).data).toHaveLength(0);
+    expect((await docente.from('domande').delete().eq('id', id).select('id')).data).toHaveLength(1);
   });
 
   it('il codice della partita lo sceglie il database: 6 caratteri senza lettere ambigue', async () => {

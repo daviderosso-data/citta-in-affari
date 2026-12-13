@@ -25,7 +25,7 @@ Fino alla tappa f il database era su Supabase; con la tappa g il docente ha scel
 | `classes` | Classi create dal docente | il docente |
 | `students` | Nickname, nome, cognome, classe | **solo il docente** |
 | `rule_presets` | Regole salvate con un nome ("Partita corta") | il docente |
-| `games` | Codice partita, modalità, classe, regole usate, stato (`attesa`, `in_corso`, `finita`), date | il docente |
+| `games` | Codice partita, modalità, classe, regole usate, stato (`attesa`, `in_corso`, `finita`), date; in `domande` la copia delle domande scelte alla creazione (null = quelle già pronte) | il docente |
 | `game_seats` | Le pedine di una partita: giocatore, coppia o squadra. `position` decide ordine, colore e forma | il docente |
 | `game_members` | Le persone dietro ogni pedina; impronta del token di riconnessione | il docente |
 | `game_public` | Quello che tutti possono vedere di una partita: **solo nickname e numeri**. Ha un numero di versione che cresce a ogni pubblicazione | il docente; i giocatori con la funzione `vista_pubblica` |
@@ -34,6 +34,7 @@ Fino alla tappa f il database era su Supabase; con la tappa g il docente ha scel
 | `game_actions` | Partita individuale: le mosse lasciate dai giocatori, in ordine di arrivo | il docente; si scrivono solo con la funzione `invia_azione` |
 | `seat_results` | Una riga per pedina di una partita finita: posizione, punteggio, patrimonio, risposte corrette, commento finale, e in `details` i numeri di contorno (contanti, prestiti, tasse, interessi, attività, patrimonio giro per giro, risposte per argomento). Nessun nome | il docente; il giocatore solo la propria riga, con `mio_risultato` |
 | `answers` | Una riga per ogni domanda ricevuta: round, tipo di domanda, argomento, corretta o no, tempo di risposta | il docente |
+| `domande` | Archivio delle domande del docente: tipo (`imprevisto`, `fornitore`, `raffica`), difficoltà (`facile`, `normale`, `difficile`), argomento, testo, da 2 a 4 risposte, la giusta, spiegazione. `n` dà l'ordine di inserimento. Limiti controllati dal database (testo 80 caratteri per la raffica e 210 per gli altri, risposte di 24, spiegazione di 200, al massimo 3.000 domande per docente) | **solo il docente** |
 
 ## Relazioni
 
@@ -75,13 +76,13 @@ Tutte le tabelle hanno la Row Level Security attiva.
 6. **I risultati li scrive solo il docente**, con la funzione `salva_risultati(partita, pedine, risposte)`: in un colpo solo riscrive risultati e risposte e segna la partita come finita. Si può richiamare (l'ultima chiamata vince) e scarta le pedine che non sono di quella partita. Gira con i permessi di chi la chiama: per un altro docente la partita "non esiste".
 7. **Classifiche:** `classifica_classe(classe, modalità)` e `argomenti_classe(classe, partita)` sono solo per il docente e restituiscono **nickname e numeri**, mai nome e cognome.
 8. Nessuno può registrarsi da solo: il modulo "Crea l'account o cambia password" funziona solo con il codice della variabile `CODICE_DOCENTE` (almeno 8 caratteri), da togliere dopo aver creato l'account. Con un'email già presente la password cambia e le sessioni aperte si chiudono.
-9. Le tabelle del server (`auth.users`, `interno.sessioni`, `meta.migrazioni`) non sono raggiungibili da `/api/tabella`, che conosce solo le 13 tabelle dell'app.
+9. Le tabelle del server (`auth.users`, `interno.sessioni`, `meta.migrazioni`) non sono raggiungibili da `/api/tabella`, che conosce solo le 14 tabelle dell'app.
 
 Limiti noti, accettati per semplicità:
 
 - chi conosce il codice della partita può scegliere il nickname di un compagno. Il docente lo vede in sala d'attesa e può toglierlo;
 - il codice ha 6 caratteri (887 milioni di combinazioni): è una protezione sufficiente per dati che contengono solo nickname;
-- l'elenco delle domande (con le soluzioni) fa parte del programma che arriva sul telefono, come in qualsiasi quiz che funziona nel browser: uno studente molto esperto potrebbe cercarle nel codice. I *dati* della partita invece non contengono mai la risposta di una domanda aperta, e l'ordine delle risposte cambia ogni volta.
+- l'elenco delle domande già pronte (con le soluzioni) fa parte del programma che arriva sul telefono, come in qualsiasi quiz che funziona nel browser: uno studente molto esperto potrebbe cercarle nel codice. Le domande scritte dal docente invece restano nel database (`domande` e `games.domande`) e arrivano ai giocatori una alla volta, senza la risposta finché la domanda è aperta. I *dati* della partita invece non contengono mai la risposta di una domanda aperta, e l'ordine delle risposte cambia ogni volta.
 
 ## Aggiornamenti in tempo reale
 

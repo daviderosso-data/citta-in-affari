@@ -5,7 +5,7 @@
 // Se la pagina viene ricaricata, la partita riparte dall'ultimo salvataggio, in pausa.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { mazzo, TEMPI_REGIA } from '../../content';
+import { contenutoPartita, TEMPI_REGIA } from '../../content';
 import { attesaProssima, attesi, createGame, elapsedAt, muovi, nuovaRegia, publicState, resumeSaved, ripresa } from '../../game';
 import type { Content, Mossa, Pronto, Regia } from '../../game';
 import { chiConduce, leggiAzioni, leggiSalvataggio, pedineDellaPartita, prendiConduzione, pubblica, pulisciAzioni, salvaStato } from '../../net/host';
@@ -56,7 +56,7 @@ function vistaPubblica(r: Regia): PubblicoGioco {
 }
 
 export function useHost(partita: PartitaDb): Conduzione {
-  const content = useMemo(() => mazzo(partita.rules.deckId), [partita.rules.deckId]);
+  const content = useMemo(() => contenutoPartita(partita.rules.deckId, partita.domande), [partita.rules.deckId, partita.domande]);
   const [stato, setStato] = useState<Conduzione['stato']>('carico');
   const [regia, setRegia] = useState<Regia | null>(null);
   const [inRete, setInRete] = useState(true);

@@ -32,7 +32,8 @@ src/net/       rete: config (c'è il database?), client (ClientDb: tabelle, funz
                database.test.ts avvia il server e prova la sicurezza sul database locale (si salta se è spento)
 src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale),
                home/, giocatore/ (PC o telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
-               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica),
+               docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica,
+               Domande.tsx = archivio delle domande del docente),
                individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico;
                Dadi.tsx e Podio.tsx scelgono fra 2D e 3D, Ripiego.tsx torna al 2D se il 3D si rompe, Illustrazione.tsx,
@@ -100,9 +101,16 @@ Fatto con la tappa d (Individuale):
 - Nome e cognome compaiono solo nella pagina della classe e nei due file CSV. Risultati e commenti non contengono nomi.
 - Eliminare uno studente toglie anche i risultati delle pedine rimaste senza nessuno e il suo nickname dalle partite finite (trigger `interno.membro_tolto`).
 
+## Domande del docente
+
+- Pagina `/docente/domande` (`src/features/docente/Domande.tsx`): imprevisti, fornitore e raffica divisi per difficoltà (`facile`, `normale`, `difficile`); scrivere, modificare, cancellare, oppure caricare un JSON. Le domande di acquisto e investimento restano generate dai numeri delle attività.
+- Logica in `src/content/domande.ts`: `controllaDomanda` (accetta i campi del file: `risposte`, `giusta` come testo o numero da 1), `leggiFileDomande`, `DOMANDE_DI_PARTENZA` (le 177 già pronte con la loro difficoltà), `domandePartita(archivio, livelli)`. Limiti in `LIMITI_DOMANDA` e `MIN_DOMANDE`, ripetuti nella migrazione. Esempio JSON e testo per l'LLM in `src/content/domandeEsempio.ts` (copia in `docs/domande-esempio.json`, un test le confronta).
+- Fornitore: sconto = difficoltà (`SCONTO_FORNITORE`: 10/20/30).
+- Alla creazione della partita (`NuovaPartita`, con la scelta dei livelli) le domande si copiano in `games.domande`; l'host le usa con `contenutoPartita(deckId, domande)` (stesso oggetto = stesso mazzo). In Squadre stanno anche nel salvataggio del browser (`domande` di `usePartitaLocale`). Il telefono non le riceve: usa `mazzo()` solo per i conti.
+
 ## Database in sintesi (dettagli in docs/DATABASE.md)
 
-`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public` (con `version`), `blocked_words`, `game_state`, `game_actions`, `seat_results` (una riga per pedina: punteggio, `details`, `comment`), `answers` (una riga per domanda). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `vista_pubblica`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`, `invia_azione`, `mio_risultato`). Il docente salva con `salva_risultati` e legge le classifiche con `classifica_classe` e `argomenti_classe` (solo nickname). Le funzioni di servizio stanno nello schema `interno`, non esposto.
+`admins`, `classes`, `students` (nickname, nome, cognome), `rule_presets`, `games`, `game_seats` (pedine), `game_members` (persone dietro la pedina), `game_public` (con `version`), `blocked_words`, `game_state`, `game_actions`, `seat_results` (una riga per pedina: punteggio, `details`, `comment`), `answers` (una riga per domanda), `domande` (archivio del docente). RLS: il docente vede solo i propri dati; i giocatori non leggono nessuna tabella e passano da funzioni (`trova_partita`, `stato_pubblico`, `vista_pubblica`, `elenco_nickname`, `entra_in_partita`, `riprendi_partita`, `esci_dalla_partita`, `invia_azione`, `mio_risultato`). Il docente salva con `salva_risultati` e legge le classifiche con `classifica_classe` e `argomenti_classe` (solo nickname). Le funzioni di servizio stanno nello schema `interno`, non esposto.
 
 ## Vincoli
 

@@ -8,7 +8,7 @@
 /** Le tabelle dell'app. Tutto il resto (auth, interno, meta) è fuori portata. */
 export const TABELLE = new Set([
   'admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members',
-  'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers',
+  'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers', 'domande',
 ]);
 
 export type Azione = 'select' | 'insert' | 'update' | 'upsert' | 'delete';

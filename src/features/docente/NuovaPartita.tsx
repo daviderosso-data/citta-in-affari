@@ -1,11 +1,11 @@
-// Creazione di una partita dall'area docente: classe, modalità, squadre, regole.
+// Creazione di una partita dall'area docente: classe, modalità, squadre, livello delle domande, regole.
 // Schermata da LIM (palco 16:9).
 
 import { useEffect, useState } from 'react';
-import { MAX_PEDINE, regoleDefault } from '../../content';
+import { DIFFICOLTA, MAX_PEDINE, NOME_DIFFICOLTA, domandePartita, regoleDefault, type Difficolta } from '../../content';
 import type { Mode, Rules } from '../../game';
 import { vai } from '../../lib/percorso';
-import { cancellaPreset, creaPartita, elencoClassi, elencoPreset, messaggioDocente, salvaPreset } from '../../net/docente';
+import { cancellaPreset, creaPartita, elencoClassi, elencoDomande, elencoPreset, messaggioDocente, salvaPreset } from '../../net/docente';
 import type { Classe, Preset } from '../../net/tipi';
 import { Personaggio } from '../../ui/identita';
 import { Palco } from '../../ui/Palco';
@@ -34,6 +34,7 @@ export function NuovaPartita() {
   const [presetScelto, setPresetScelto] = useState('');
   const [dialogo, setDialogo] = useState(false);
   const [nomePreset, setNomePreset] = useState('');
+  const [livelli, setLivelli] = useState<Difficolta[]>(DIFFICOLTA);
   const [errore, setErrore] = useState('');
   const [occupato, setOccupato] = useState(false);
 
@@ -85,12 +86,15 @@ export function NuovaPartita() {
         usati.add(nome.toLowerCase());
         squadre.push(nome);
       }
+      // Le domande si copiano nella partita: cambiarle dopo non tocca questa partita.
+      const domande = domandePartita(await elencoDomande(), livelli);
       const partita = await creaPartita({
         classId: classe,
         mode: modo,
         rules: regole,
         seatsMax: modo === 'squadre' ? quante : MAX_PEDINE.individuale,
         squadre: modo === 'squadre' ? squadre : undefined,
+        domande,
       });
       vai(`/docente/partita/${partita.id}`, true);
     } catch (e) {
@@ -210,6 +214,27 @@ export function NuovaPartita() {
             >
               Salva queste regole
             </button>
+          </div>
+          <div className="nuova-livelli">
+            <span className="etichetta">Domande</span>
+            <div className="quante" role="group" aria-label="Livello delle domande">
+              {DIFFICOLTA.map((d) => {
+                const attivo = livelli.includes(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    className={attivo ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                    aria-pressed={attivo}
+                    // Almeno un livello resta sempre acceso.
+                    onClick={() => setLivelli(attivo ? (livelli.length > 1 ? livelli.filter((x) => x !== d) : livelli) : DIFFICOLTA.filter((x) => x === d || livelli.includes(x)))}
+                  >
+                    {attivo ? '✓ ' : ''}
+                    {NOME_DIFFICOLTA[d]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           {errore && (
             <p className="avviso-palco" role="alert">

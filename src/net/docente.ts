@@ -2,6 +2,7 @@
 // Il database lascia vedere a ogni docente solo i propri dati (regole RLS).
 
 import { useEffect, useState } from 'react';
+import type { DomandaArchivio, DomandaNuova, DomandePartita } from '../content';
 import type { Mode, Rules } from '../game';
 import { clientDb, db, type Sessione } from './client';
 import type { Classe, PartitaDb, Preset, StatoPartita, Studente } from './tipi';
@@ -64,6 +65,8 @@ export function messaggioDocente(e: unknown): string {
   if (testo.includes('classes_nome_unico')) return 'Hai già una classe con questo nome.';
   if (testo.includes('rule_presets_nome_unico')) return 'Hai già un preset con questo nome.';
   if (testo.includes('game_members_game_id_student_id_key')) return 'Questo studente è già nella partita.';
+  if (testo.includes('domande_troppe')) return 'Hai già 3.000 domande: cancellane qualcuna prima di aggiungerne altre.';
+  if (testo.includes('domande_')) return 'Una domanda non rispetta i limiti (testo, risposte o spiegazione troppo lunghi).';
   if (testo.includes('rete_assente') || testo.includes('database_assente')) return 'Non riesco a collegarmi al server. Controlla la connessione.';
   return `Operazione non riuscita: ${testo}`;
 }
@@ -150,8 +153,9 @@ export async function elencoPartite(): Promise<PartitaDb[]> {
   return esito(await db().from('games').select(CAMPI_PARTITA).order('created_at', { ascending: false }).limit(30));
 }
 
+/** Una partita sola, con le domande scelte (nell'elenco non servono e peserebbero troppo). */
 export async function leggiPartita(id: string): Promise<PartitaDb | null> {
-  return esito(await db().from('games').select(CAMPI_PARTITA).eq('id', id).maybeSingle());
+  return esito(await db().from('games').select(`${CAMPI_PARTITA}, domande`).eq('id', id).maybeSingle());
 }
 
 /**
@@ -164,11 +168,12 @@ export async function creaPartita(dati: {
   rules: Rules;
   seatsMax: number;
   squadre?: string[];
+  domande?: DomandePartita;
 }): Promise<PartitaDb> {
   const partita: PartitaDb = esito(
     await db()
       .from('games')
-      .insert({ class_id: dati.classId, mode: dati.mode, rules: dati.rules, seats_max: dati.seatsMax })
+      .insert({ class_id: dati.classId, mode: dati.mode, rules: dati.rules, seats_max: dati.seatsMax, domande: dati.domande ?? null })
       .select(CAMPI_PARTITA)
       .single(),
   );
@@ -192,6 +197,47 @@ export async function cambiaStato(id: string, status: StatoPartita): Promise<voi
 
 export async function cancellaPartita(id: string): Promise<void> {
   esito(await db().from('games').delete().eq('id', id).select('id'));
+}
+
+// ───────────────────────── Archivio delle domande ─────────────────────────
+
+const CAMPI_DOMANDA = 'id, tipo, difficolta, argomento, testo, opzioni, corretta, spiegazione';
+/** Quante domande per richiesta (il server ne accetta al massimo 500). */
+const BLOCCO_DOMANDE = 200;
+
+export async function elencoDomande(): Promise<DomandaArchivio[]> {
+  const tutte: DomandaArchivio[] = [];
+  // Il server restituisce al massimo 500 righe per volta: si leggono a pagine, in ordine di inserimento.
+  for (let dopo = 0; ; ) {
+    const pagina: (DomandaArchivio & { n: number })[] = esito(
+      await db().from('domande').select(`${CAMPI_DOMANDA}, n`).gt('n', dopo).order('n').limit(500),
+    );
+    tutte.push(...pagina.map(({ n: _, ...d }) => d));
+    if (pagina.length < 500) return tutte;
+    dopo = Number(pagina[pagina.length - 1].n);
+  }
+}
+
+/** Aggiunge domande già controllate, a blocchi. Restituisce quante ne ha aggiunte. */
+export async function aggiungiDomande(domande: DomandaNuova[], fatto?: (n: number) => void): Promise<number> {
+  let n = 0;
+  for (let i = 0; i < domande.length; i += BLOCCO_DOMANDE) {
+    const blocco = domande.slice(i, i + BLOCCO_DOMANDE);
+    esito(await db().from('domande').insert(blocco).select('id'));
+    n += blocco.length;
+    fatto?.(n);
+  }
+  return n;
+}
+
+export async function aggiornaDomanda(id: string, d: DomandaNuova): Promise<void> {
+  esito(await db().from('domande').update({ ...d }).eq('id', id).select('id'));
+}
+
+export async function cancellaDomande(ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += BLOCCO_DOMANDE) {
+    esito(await db().from('domande').delete().in('id', ids.slice(i, i + BLOCCO_DOMANDE)).select('id'));
+  }
 }
 
 // ───────────────────────── Sala d'attesa ─────────────────────────

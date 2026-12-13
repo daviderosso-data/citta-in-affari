@@ -6,6 +6,7 @@ import { DOMANDE_FORNITORE } from './domandeFornitore';
 import { domandeAcquisto } from './domandeAcquisto';
 import { DOMANDE_RAFFICA } from './domandeRaffica';
 import { INVESTIMENTI, domandeInvestimento } from './investimenti';
+import type { DomandePartita } from './domande';
 
 /** Mazzo generico dell'MVP. I mazzi "bar" e "salone" si aggiungeranno qui. */
 export const MAZZO_GENERICO: Content = {
@@ -29,5 +30,31 @@ export function mazzo(deckId: string): Content {
   return MAZZI[deckId] ?? MAZZO_GENERICO;
 }
 
+const conDomande = new WeakMap<DomandePartita, Map<string, Content>>();
+
+/**
+ * Il mazzo di una partita con le domande scelte dal docente (salvate con la partita).
+ * Senza domande, o per un tipo rimasto vuoto, valgono quelle già pronte. Lo stesso oggetto
+ * "domande" dà sempre lo stesso mazzo, così React non ricalcola niente a ogni mossa.
+ */
+export function contenutoPartita(deckId: string, domande?: DomandePartita | null): Content {
+  const base = mazzo(deckId);
+  if (!domande) return base;
+  const perMazzo = conDomande.get(domande) ?? new Map<string, Content>();
+  conDomande.set(domande, perMazzo);
+  let c = perMazzo.get(deckId);
+  if (!c) {
+    c = {
+      ...base,
+      chanceQuestions: domande.imprevisto?.length ? domande.imprevisto : base.chanceQuestions,
+      supplierQuestions: domande.fornitore?.length ? domande.fornitore : base.supplierQuestions,
+      rapidQuestions: domande.raffica?.length ? domande.raffica : base.rapidQuestions,
+    };
+    perMazzo.set(deckId, c);
+  }
+  return c;
+}
+
 export { regoleDefault, MAX_PEDINE, STIMA_TEMPI, LIVELLO_1, SCAGLIONI, TEMPI_UI, TEMPI_REGIA } from './regole';
 export type { StimaTempi } from './regole';
+export * from './domande';

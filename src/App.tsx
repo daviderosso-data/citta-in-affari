@@ -54,8 +54,8 @@ export function App() {
       <Suspense fallback={<Carico />}>
         <AreaDocente
           parti={parti.slice(1)}
-          onAvviaSquadre={(squadre, regole, gameId) => {
-            nuova(squadre, regole, gameId);
+          onAvviaSquadre={(squadre, regole, gameId, domande) => {
+            nuova(squadre, regole, gameId, domande);
             vai('/squadre', true);
           }}
         />

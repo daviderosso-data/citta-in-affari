@@ -2632,6 +2632,17 @@ td.totale {
   margin-top: auto;
 }
 
+.nuova-livelli {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.nuova-livelli .etichetta {
+  margin: 0;
+}
+
 .avviso-palco {
   display: inline-block;
   margin-left: 20px;

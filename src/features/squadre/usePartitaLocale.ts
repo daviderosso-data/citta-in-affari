@@ -2,7 +2,7 @@
 // applica le azioni con il motore e salva tutto nel browser a ogni mossa.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { mazzo } from '../../content';
+import { contenutoPartita, type DomandePartita } from '../../content';
 import { createGame, pushHistory, reduce, resumeSaved, undoLast } from '../../game';
 import type { Action, Content, GameState, HistoryEntry, Rules } from '../../game';
 import { cancella, carica, salva } from '../../lib/salvataggio';
@@ -26,6 +26,8 @@ interface Salvataggio {
   squadre: Squadra[];
   /** La partita nel database, se è stata creata dall'area docente (serve a salvare i risultati). */
   gameId?: string;
+  /** Le domande scelte dal docente per questa partita (assenti = quelle già pronte). */
+  domande?: DomandePartita | null;
 }
 
 /** Un'azione senza l'orario: lo aggiunge l'host. */
@@ -53,7 +55,7 @@ function caricaSalvataggio(): Salvataggio | null {
 
 export function usePartitaLocale(): {
   partita: PartitaLocale | null;
-  nuova: (squadre: Squadra[], regole: Rules, gameId?: string) => void;
+  nuova: (squadre: Squadra[], regole: Rules, gameId?: string, domande?: DomandePartita | null) => void;
 } {
   const [salvataggio, setSalvataggio] = useState<Salvataggio | null>(caricaSalvataggio);
 
@@ -62,16 +64,16 @@ export function usePartitaLocale(): {
     else cancella(CHIAVE);
   }, [salvataggio]);
 
-  const nuova = useCallback((squadre: Squadra[], regole: Rules, gameId?: string) => {
+  const nuova = useCallback((squadre: Squadra[], regole: Rules, gameId?: string, domande?: DomandePartita | null) => {
     const seme = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
     const state = createGame(
       regole,
       squadre.map((s) => ({ id: s.id, name: s.name })),
-      mazzo(regole.deckId),
+      contenutoPartita(regole.deckId, domande),
       seme,
       Date.now(),
     );
-    setSalvataggio({ v: 1, state, history: [], squadre, gameId });
+    setSalvataggio({ v: 1, state, history: [], squadre, gameId, domande: domande ?? null });
   }, []);
 
   const dispatch = useCallback((azione: Azione) => {
@@ -79,7 +81,7 @@ export function usePartitaLocale(): {
     setSalvataggio((prima) => {
       if (!prima) return prima;
       const action = { ...azione, at } as Action;
-      const dopo = reduce(prima.state, action, mazzo(prima.state.rules.deckId));
+      const dopo = reduce(prima.state, action, contenutoPartita(prima.state.rules.deckId, prima.domande));
       if (dopo === prima.state) return prima;
       return { ...prima, state: dopo, history: pushHistory(prima.history, prima.state, action.type) };
     });
@@ -100,7 +102,7 @@ export function usePartitaLocale(): {
     if (!salvataggio) return null;
     return {
       state: salvataggio.state,
-      content: mazzo(salvataggio.state.rules.deckId),
+      content: contenutoPartita(salvataggio.state.rules.deckId, salvataggio.domande),
       squadre: salvataggio.squadre,
       gameId: salvataggio.gameId ?? null,
       dispatch,

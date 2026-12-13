@@ -1,0 +1,86 @@
+[
+  {
+    "tipo": "raffica",
+    "difficolta": "facile",
+    "argomento": "percentuali",
+    "testo": "Quanto è il 20% di 60 €?",
+    "risposte": [
+      "12 €",
+      "20 €",
+      "30 €",
+      "40 €"
+    ],
+    "giusta": "12 €",
+    "spiegazione": "Il 10% di 60 € è 6 €. Il 20% è il doppio: 12 €."
+  },
+  {
+    "tipo": "raffica",
+    "difficolta": "normale",
+    "argomento": "sconti",
+    "testo": "Un taglio costa 25 €. Con lo sconto del 20%, quanto paghi?",
+    "risposte": [
+      "5 €",
+      "20 €",
+      "23 €",
+      "30 €"
+    ],
+    "giusta": "20 €",
+    "spiegazione": "Il 20% di 25 € è 5 €. 25 - 5 = 20 €."
+  },
+  {
+    "tipo": "fornitore",
+    "difficolta": "facile",
+    "argomento": "sconti",
+    "testo": "Il fornitore ti fa lo sconto del 10% su un ordine da 300 €. Quanto paghi?",
+    "risposte": [
+      "30 €",
+      "270 €",
+      "290 €",
+      "330 €"
+    ],
+    "giusta": "270 €",
+    "spiegazione": "Il 10% di 300 € è 30 €. 300 - 30 = 270 €."
+  },
+  {
+    "tipo": "fornitore",
+    "difficolta": "difficile",
+    "argomento": "proporzioni",
+    "testo": "Fornitore A: 6 confezioni a 21 €. Fornitore B: 8 confezioni a 26 €. Chi costa meno a confezione?",
+    "risposte": [
+      "Il fornitore A",
+      "Il fornitore B",
+      "Costano uguale",
+      "Non si può sapere"
+    ],
+    "giusta": "Il fornitore B",
+    "spiegazione": "A: 21 ÷ 6 = 3,50 € a confezione. B: 26 ÷ 8 = 3,25 €. Conviene B."
+  },
+  {
+    "tipo": "imprevisto",
+    "difficolta": "normale",
+    "argomento": "ricavi-costi-utile",
+    "testo": "Il frigorifero si rompe: per 2 giorni non vendi gelati. Ogni giorno ne vendi 50 a 2 € l'uno; ogni gelato ti costa 0,80 €. Quanto utile perdi?",
+    "risposte": [
+      "60 €",
+      "80 €",
+      "120 €",
+      "200 €"
+    ],
+    "giusta": "120 €",
+    "spiegazione": "Ogni gelato lascia 2 - 0,80 = 1,20 €. In 2 giorni sono 100 gelati: 1,20 × 100 = 120 €."
+  },
+  {
+    "tipo": "imprevisto",
+    "difficolta": "difficile",
+    "argomento": "tasse",
+    "testo": "Il tuo utile è 12.000 €. Paghi il 20% sui primi 10.000 € e il 30% sulla parte che li supera. Quante tasse paghi?",
+    "risposte": [
+      "2.400 €",
+      "2.600 €",
+      "3.000 €",
+      "3.600 €"
+    ],
+    "giusta": "2.600 €",
+    "spiegazione": "20% di 10.000 € = 2.000 €. 30% dei 2.000 € in più = 600 €. Totale 2.600 €."
+  }
+]

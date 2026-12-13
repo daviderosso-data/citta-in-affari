@@ -122,6 +122,13 @@ In classe la pagina della lavagna deve restare **aperta e in primo piano** per t
 4. Dall'area docente, **Classifica** accanto alla classe: punti totali o media, tutte le partite o una sola modalità. Mostra solo i nickname, quindi si può proiettare.
 5. Una partita **a squadre** creata dall'area docente salva i risultati quando finisce: sulla schermata finale compare "Risultati salvati" e il pulsante "Commenti delle squadre". Chi era entrato dal telefono vede lì il risultato della sua squadra.
 
+### Provare le domande del docente
+
+1. Area docente → **Domande**. La prima volta l'archivio è vuoto: **Copia le domande già pronte** (sono 177).
+2. Scegli il tipo (Imprevisto, Fornitore, Raffica): le domande sono divise in Facile, Normale, Difficile. Prova **Modifica**, **Elimina** e **Nuova domanda**.
+3. Più domande insieme: **Copia le istruzioni per l'LLM**, incollale in ChatGPT/Claude/Gemini cambiando la prima riga ("20 domande di tipo raffica, difficoltà facile…"), incolla la risposta nel riquadro, **Controlla** e poi **Aggiungi**. Le domande con errori vengono elencate e non entrano; quelle già presenti si saltano. Un esempio di file è in `docs/domande-esempio.json`.
+4. In **Nuova partita** scegli i livelli delle domande (Facile, Normale, Difficile) e gioca: escono le domande del tuo archivio.
+
 ### Provare la grafica 3D
 
 1. Area docente → "Nuova partita" → "Squadre" → "Apri la sala d'attesa" → "Inizia la partita" → "Tira i dadi": i dadi rotolano in 3D e si fermano sul numero uscito.

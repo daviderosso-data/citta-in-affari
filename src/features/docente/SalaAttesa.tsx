@@ -130,6 +130,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
         pedine.map((p) => ({ id: p.id, name: nomeDi(p), members: p.membri.map((m) => m.nickname).join(', ') })),
         partita.rules,
         partita.id,
+        partita.domande ?? null,
       );
     });
 

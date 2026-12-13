@@ -1,5 +1,6 @@
 // Le forme dei dati che arrivano dal database (vedi docs/DATABASE.md).
 
+import type { DomandePartita } from '../content';
 import type { GameState, Mode, Regia, Rules, SeatId } from '../game';
 
 export interface Classe {
@@ -30,6 +31,8 @@ export interface PartitaDb {
   created_at: string;
   started_at: string | null;
   ended_at: string | null;
+  /** Le domande scelte alla creazione (solo leggendo una partita sola; null = quelle già pronte). */
+  domande?: DomandePartita | null;
 }
 
 export interface Preset {
