@@ -556,6 +556,7 @@ export function DialogoBanca({
   return (
     <div className="velo">
       <div className="dialogo banca">
+        <Illustrazione id="banca" size={84} />
         <h2>Banca</h2>
       <div className="banca-stato">
         <div>

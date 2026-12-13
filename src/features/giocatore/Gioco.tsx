@@ -428,7 +428,11 @@ function Decisione({ tavolo, turn }: { tavolo: Tavolo; turn: TurnInfo | undefine
   if (p && p.kind === 'domanda' && p.stage === 'domanda') {
     return (
       <section className="foglio">
-        <h2>{p.source === 'imprevisto' ? 'Imprevisto!' : 'Fornitore'}</h2>
+        {/* Il disegno sta accanto al titolo: sopra, spingerebbe le risposte fuori dallo schermo */}
+        <div className="titolo-carta">
+          <Illustrazione id={p.source === 'imprevisto' ? 'imprevisto' : 'fornitore'} size={48} />
+          <h2>{p.source === 'imprevisto' ? 'Imprevisto!' : 'Fornitore'}</h2>
+        </div>
         <p className="nota">
           {p.source === 'imprevisto'
             ? `Risposta giusta: vinci ${euro(stato.rules.chanceBonus)}. Sbagliata o senza risposta: paghi ${euro(stato.rules.chanceMalus)}.`
@@ -568,7 +572,10 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
 
   return (
     <section className="foglio">
-      <h2>Asta in busta chiusa</h2>
+      <div className="titolo-carta">
+        <Illustrazione id="asta" size={48} />
+        <h2>Asta in busta chiusa</h2>
+      </div>
       <p className="nota">Una sola offerta segreta, su una sola attività. Vince la più alta.</p>
       {tempo}
       <ul className="elenco-nomi">

@@ -1090,3 +1090,10 @@ input[type='text'].codice-grande::placeholder {
   display: block;
   margin: 0 auto 4px;
 }
+
+/* Titolo di una carta (imprevisto, fornitore, asta) con il suo disegno accanto */
+.titolo-carta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

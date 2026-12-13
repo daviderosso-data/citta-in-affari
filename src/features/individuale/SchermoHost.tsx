@@ -19,6 +19,7 @@ import { MenuDocente } from '../squadre/MenuDocente';
 import { rigaEsito } from '../squadre/testi';
 import { useAdesso, type PartitaLocale } from '../squadre/usePartitaLocale';
 import { useHost } from './useHost';
+import { Illustrazione } from '../../ui/Illustrazione';
 
 function orologio(ms: number): string {
   const sec = Math.max(0, Math.ceil(ms / 1000));
@@ -309,15 +310,18 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
           </div>
 
           <div className="evento evento-breve">
-            <span className="etichetta">Evento di mercato</span>
-            {evento ? (
-              <>
-                <strong>{evento.title}</strong>
-                <p>{evento.text}</p>
-              </>
-            ) : (
-              <p>Nessun evento nel primo giro.</p>
-            )}
+            {evento && <Illustrazione id={evento.id} size={48} />}
+            <div className="evento-corpo">
+              <span className="etichetta">Evento di mercato</span>
+              {evento ? (
+                <>
+                  <strong>{evento.title}</strong>
+                  <p>{evento.text}</p>
+                </>
+              ) : (
+                <p>Nessun evento nel primo giro.</p>
+              )}
+            </div>
           </div>
 
           <ol className={stretta ? 'viva viva-stretta' : 'viva'} aria-label="Classifica in diretta">

@@ -253,13 +253,27 @@ describe('regole di default', () => {
 });
 
 describe('illustrazioni delle attività', () => {
-  it('ogni illustrazione elencata è di una vera attività e il suo file esiste', async () => {
+  it('ogni illustrazione elencata è di qualcosa che esiste nel gioco, e il suo file c\'è', async () => {
     const { existsSync } = await import('node:fs');
     const { ILLUSTRAZIONI } = await import('./illustrazioni');
-    const attivita = new Set(C.businesses.map((b) => b.id));
+    // Attività, tipi di casella, eventi di mercato, investimenti ("inv-" + id), più banca e asta.
+    const conosciuti = new Set<string>([
+      ...C.businesses.map((b) => b.id),
+      ...C.board.map((t) => t.kind),
+      ...C.events.map((e) => e.id),
+      ...C.investments.map((inv) => `inv-${inv.id}`),
+      'banca',
+      'asta',
+    ]);
     for (const id of ILLUSTRAZIONI) {
-      expect(attivita.has(id), `"${id}" non è un'attività`).toBe(true);
+      expect(conosciuti.has(id), `"${id}" non è un'attività, una casella, un evento o un investimento`).toBe(true);
       expect(existsSync(`public/illustrazioni/${id}.webp`), `manca public/illustrazioni/${id}.webp`).toBe(true);
     }
+  });
+
+  it('ogni evento di mercato e ogni investimento ha la sua illustrazione', async () => {
+    const { ILLUSTRAZIONI } = await import('./illustrazioni');
+    for (const e of C.events) expect(ILLUSTRAZIONI.has(e.id), `manca il disegno di ${e.id}`).toBe(true);
+    for (const inv of C.investments) expect(ILLUSTRAZIONI.has(`inv-${inv.id}`), `manca il disegno di inv-${inv.id}`).toBe(true);
   });
 });

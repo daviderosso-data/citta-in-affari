@@ -14,7 +14,7 @@ Cosa non cambia: regole, motore, durata della partita (ogni effetto dura al mass
 | f3 | Stessa tavolozza e stesso sfondo su telefono e area docente (`src/pagine.css`); disegno dell'attività nei lotti dell'asta sul telefono; domande della lavagna con premio e penale in due etichette e testo più grande quando la domanda è corta; saltello delle pedine a ogni casella. Conto del Via e Gestione hanno i colori nuovi ma la stessa disposizione: sono i due momenti in cui si fanno i conti, e togliere numeri lì va deciso con il docente | fatta |
 | f4 | Effetti animati: contanti che scorrono con la variazione e una moneta accanto ("+500 €"), coriandoli sulla risposta giusta, timbro "Venduto" nel riepilogo dell'asta, balzo della casella comprata. Lavagna e telefono; si spengono con la grafica semplificata | fatta |
 | f5 | Personaggi: una mascotte per pedina, con tre espressioni (servono disegni nuovi) | da decidere |
-| f6 | Carte illustrate per imprevisti, fornitori, eventi e investimenti (servono disegni nuovi) | da fare |
+| f6 | Carte illustrate per imprevisti, fornitori, eventi e investimenti: 22 disegni nuovi fatti con Gemini (due fogli, ritagliati con `scripts/ritaglia-icone.py`) | fatta |
 | f7 | Città 3D sulla lavagna: i negozi spuntano quando vengono comprati | da decidere, per ultima |
 
 Suoni: restano fuori finché il docente non li chiede.

@@ -8,6 +8,7 @@ import { euro, euroPreciso, numero } from '../../lib/formato';
 import { Passo } from '../../ui/Passo';
 import { effettiInvestimento, etichettaPrezzo } from '../squadre/testi';
 import { Domanda, Tempo, Verdetto, type Tavolo } from './Gioco';
+import { Illustrazione } from '../../ui/Illustrazione';
 
 // ───────────────────────── Banca ─────────────────────────
 
@@ -98,8 +99,11 @@ export function Attivita({ tavolo, onChiudi }: { tavolo: Tavolo; onChiudi: () =>
           return (
             <li key={id}>
               <button type="button" className="pulsante largo lotto" onClick={() => setAperta(id)}>
-                <strong>{attivita.name}</strong>
-                <span>Utile previsto a giro: {euro(f.profit)}</span>
+                <Illustrazione id={attivita.id} size={56} />
+                <span className="lotto-testo">
+                  <strong>{attivita.name}</strong>
+                  <span>Utile previsto a giro: {euro(f.profit)}</span>
+                </span>
               </button>
             </li>
           );
@@ -259,11 +263,14 @@ function Investimenti({ tavolo, b }: { tavolo: Tavolo; b: Business }) {
                 disabled={giaInvestito || fatto !== undefined}
                 onClick={() => setSceltoId(inv.id)}
               >
-                <strong>
-                  <span aria-hidden="true">{inv.family === 'qualita' ? '★ ' : '▲ '}</span>
-                  {inv.name}
-                </strong>
-                <span>{fatto ? (fatto.full ? 'Già fatto: effetto pieno' : 'Già fatto: effetto ridotto') : euro(costo(inv))}</span>
+                <Illustrazione id={`inv-${inv.id}`} size={56} />
+                <span className="lotto-testo">
+                  <strong>
+                    <span aria-hidden="true">{inv.family === 'qualita' ? '★ ' : '▲ '}</span>
+                    {inv.name}
+                  </strong>
+                  <span>{fatto ? (fatto.full ? 'Già fatto: effetto pieno' : 'Già fatto: effetto ridotto') : euro(costo(inv))}</span>
+                </span>
               </button>
             </li>
           );

@@ -6,6 +6,7 @@ import type { SeatId } from '../../game';
 import { euro } from '../../lib/formato';
 import { Contanti } from '../../ui/Effetti';
 import { Forma } from '../../ui/identita';
+import { Illustrazione } from '../../ui/Illustrazione';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from './Finale';
 import { DialogoGestione } from './Gestione';
@@ -202,9 +203,14 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
             </div>
             {state.phase !== 'lancio' && state.phase !== 'movimento' && (
               <div className="pannello-luogo">
-                {state.phase === 'asta' && lotto
-                  ? `All'asta: ${businessById(content, lotto.businessId).name}`
-                  : content.board[seat.position].name}
+                {!(state.phase === 'asta' && lotto) && content.board[seat.position].kind !== 'attivita' && (
+                  <Illustrazione id={content.board[seat.position].kind} size={48} />
+                )}
+                <span>
+                  {state.phase === 'asta' && lotto
+                    ? `All'asta: ${businessById(content, lotto.businessId).name}`
+                    : content.board[seat.position].name}
+                </span>
               </div>
             )}
             {bancaAperta && (
@@ -326,9 +332,12 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
               aria-expanded={eventoAperto}
               onClick={() => setEventoAperto(!eventoAperto)}
             >
-              <span className="etichetta">Evento di mercato</span>
-              <strong>{evento.title}</strong>
-              {eventoAperto && <span className="evento-testo">{evento.text}</span>}
+              <Illustrazione id={evento.id} size={56} />
+              <span className="evento-corpo">
+                <span className="etichetta">Evento di mercato</span>
+                <strong>{evento.title}</strong>
+                {eventoAperto && <span className="evento-testo">{evento.text}</span>}
+              </span>
             </button>
           )}
           <button

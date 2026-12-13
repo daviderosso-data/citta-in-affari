@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { businessById, ownerOf } from '../game';
 import type { Content, GameState, SeatId, TileKind } from '../game';
 import { Forma, identita } from './identita';
-import { Illustrazione } from './Illustrazione';
+import { Illustrazione, haIllustrazione } from './Illustrazione';
 
 // Il tabellone 2D: le 24 caselle formano un anello di 9 × 5 attorno al pannello centrale.
 // Su ogni casella c'è il minimo: disegno e nome. Prezzi e scontrini si leggono nel pannello
@@ -96,8 +96,9 @@ export function Tabellone({
           const kind = t.kind as Exclude<TileKind, 'attivita'>;
           corpo = (
             <>
-              <div className="casella-glifo" aria-hidden="true">
-                {GLIFO[kind]}
+              {/* Con il disegno la casella è una piccola carta; senza, resta il segno di prima */}
+              <div className={haIllustrazione(kind) ? 'casella-glifo casella-glifo-disegno' : 'casella-glifo'} aria-hidden="true">
+                {haIllustrazione(kind) ? <Illustrazione id={kind} size={50} /> : GLIFO[kind]}
               </div>
               <div className="casella-nome">{NOME_BREVE[kind]}</div>
             </>

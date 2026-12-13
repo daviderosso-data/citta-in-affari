@@ -8,6 +8,7 @@ import { euro, euroPreciso, numero } from '../../lib/formato';
 import { Forma } from '../../ui/identita';
 import { effettiInvestimento, etichettaPrezzo } from './testi';
 import type { Azione } from './usePartitaLocale';
+import { Illustrazione } from '../../ui/Illustrazione';
 
 const LETTERE = ['A', 'B', 'C', 'D'];
 
@@ -253,6 +254,7 @@ function Investimenti({
               disabled={giaInvestito || fatto !== undefined}
               onClick={() => setSceltoId(inv.id)}
             >
+              <Illustrazione id={`inv-${inv.id}`} size={52} />
               <span className="gestione-carta-testo">
                 <span className="gestione-carta-nome">{inv.name}</span>
                 <span className="gestione-carta-effetti">

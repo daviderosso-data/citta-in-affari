@@ -38,8 +38,9 @@ src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza,
                Effetti.tsx (contanti che scorrono, coriandoli, timbro; stili in src/effetti.css, in em)
 src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi della città), disegni.ts (texture disegnate al volo).
                Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
-public/illustrazioni/  disegni delle attività (<id>.webp); l'elenco di quelli presenti è in src/content/illustrazioni.ts
-scripts/       simula.ts, entra-finti.ts, ritaglia-icone.py (foglio 4 × 4 di Gemini → 16 file .webp)
+public/illustrazioni/  disegni di attività, caselle speciali, eventi (ev-…), investimenti (inv-…), banca e asta (<id>.webp);
+               l'elenco di quelli presenti è in src/content/illustrazioni.ts
+scripts/       simula.ts, entra-finti.ts, ritaglia-icone.py (foglio di disegni di Gemini → file .webp; `--griglia 3x2 --nomi a,b,…` per fogli diversi dal 4 × 4 delle attività)
 supabase/migrations/  SQL versionato, una migrazione per tappa; config.toml per il database locale
 docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte dell'app né della build)
@@ -141,7 +142,8 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Camera ortografica** in tutte le scene: così i cartellini HTML con nome e punti si allineano ai gradini (`PASSO × zoom` px; le misure sono ripetute in `src/ui/Podio.tsx` per non importare la scena). Nessun testo da leggere dentro la scena, a parte la posizione sul gradino.
 - Finito l'ingresso delle pedine il podio passa a `frameloop="demand"`: la schermata finale resta aperta a lungo e non deve scaldare il PC.
 - **Effetti animati** (tappa f4, `src/ui/Effetti.tsx`): `Contanti` fa scorrere il numero e mostra per un attimo la variazione con una moneta (colonna laterale della lavagna, intestazione del telefono); `Coriandoli` dopo una risposta giusta (riepilogo della lavagna, verdetto sul telefono); `Timbro` "Venduto" nella riga del riepilogo di un'asta vinta; saltello di pedine e caselle comprate in CSS. Sono solo decorazione: non spostano nessun tempo di gioco (durate in `TEMPI_UI`: `contatore`, `variazione`, `coriandoli`), non portano informazioni che non siano anche scritte, e si spengono con `useEffetti()` = niente grafica semplificata **e** niente "riduci animazioni".
-- **Illustrazioni:** `Illustrazione` non mostra niente se l'id non è in `ILLUSTRAZIONI` (un test controlla che il file esista). Sono decorative (`alt=""`): il nome è sempre scritto accanto.
+- **Illustrazioni:** `Illustrazione` non mostra niente se l'id non è in `ILLUSTRAZIONI` (un test controlla che il file esista e che ogni evento e ogni investimento abbia il suo). Sono decorative (`alt=""`): il nome è sempre scritto accanto.
+- **Carte illustrate** (tappa f6): oltre alle 16 attività hanno un disegno le caselle speciali (id = tipo di casella: `imprevisto`, `fornitore`, `via`), gli eventi di mercato (id dell'evento), gli investimenti (`inv-` + id), `banca` e `asta`. Si vedono su caselle, intestazione del pannello, evento nella colonna laterale, carte della Gestione, dialogo Banca e, sul telefono, sopra il titolo di domanda, asta e gestione. Chi aggiunge un evento o un investimento deve aggiungere anche il disegno (stesso stile: chiedere a Gemini un foglio e ritagliarlo con lo script), altrimenti il test fallisce.
 
 ## Decisioni prese
 
@@ -178,5 +180,6 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] f2) nuova grafica, prima parte: stile "città arcade" essenziale sulla lavagna (colori, caselle, colonna laterale, asta); Via nell'angolo, 5 imprevisti, un solo rilancio all'asta
 - [x] f3) nuova grafica su telefono e area docente (sfondo cielo, disegni nei lotti dell'asta), domande della lavagna con etichette premio/penale, saltello delle pedine
 - [x] f4) effetti animati: contanti che scorrono con la variazione, coriandoli sulla risposta giusta, timbro "Venduto", saltello di pedine e caselle
-- [ ] f5-f7) nuova grafica, seguito: personaggi, carte illustrate, città 3D (piano in `docs/ROADMAP.md`)
+- [x] f6) carte illustrate: 22 disegni nuovi (caselle speciali, banca, asta, 11 eventi, 6 investimenti) su lavagna e telefono
+- [ ] f5, f7) nuova grafica, seguito: personaggi, città 3D (piano in `docs/ROADMAP.md`)
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)
