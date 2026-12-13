@@ -60,7 +60,7 @@ docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 - Prezzi (`features.ownerPricing`): `SET_PRICE` sceglie lo scalino (`rules.priceLevels`, `priceStepPct`); a ogni scalino si sposta `priceCustomersPct` di clienti, meno la qualità dell'attività (`priceSensitivityPct`). Le scelte per attività stanno in `state.shops[businessId]` (`shopOf`); `businessFigures(…, supplierPct, priceLevel?)` le applica (percentuali sommate a evento e fornitore) e con `priceLevel` fa la previsione per un altro prezzo. `servicePrice` può avere i centesimi (`euroPreciso`); `effectiveReceipt` segue il prezzo.
 - Investimenti (`features.investments`): `INVEST` paga `investmentCost` (causale `investimento`) e apre una domanda da `content.investmentQuestions` in `state.investing[seatId]`; `INVEST_ANSWER` applica l'effetto pieno o ridotto (`rules.investWrongPct`). Uno per turno (per round in Individuale), ognuno una volta per attività. Risposte in `seat.investAsked/investCorrect`, **niente punti**. Squadre: solo in `lancio`, `ROLL` bloccato finché la domanda è aperta, `TIMEOUT` la chiude a `deadlineMs`. Individuale: in qualsiasi fase, senza fermare il round; una domanda aperta si chiude al cambio di round.
 - Con `features.auction` spento resta il vecchio acquisto: offerta Compra/Passa e domanda con sconto (`purchaseQuestions`).
-- Tabellone: `content.board[0]` è il Via; la UI lo disegna a metà del lato sinistro (`POSTO_DEL_VIA` in `src/ui/Tabellone.tsx`), così i 4 angoli sono Imprevisti.
+- Tabellone: `content.board[0]` è il Via; la UI lo disegna nell'angolo in alto a sinistra (`POSTO_DEL_VIA` in `src/ui/Tabellone.tsx`). Gli altri 3 angoli e le caselle a metà dei lati corti sono Imprevisti (5 in tutto); non c'è più la Sosta libera (il motore conosce ancora `sosta`: la usa il tabellone dei test in `src/game/testkit.ts`).
 - Imprevisto: domanda da `content.chanceQuestions`, premio `rules.chanceBonus` o penale `rules.chanceMalus`. Fornitore: `SupplierQuestion.discountPct` → `seat.supplierDiscountPct` (resta il migliore), applicato ai costi variabili al prossimo `settleVia` e poi azzerato.
 - Banca: azione `BANK` valida in `lancio` e `decisione` per la pedina attiva; non chiude la decisione. Le operazioni fatte prima del lancio stanno in `state.preRoll` e finiscono negli esiti del turno.
 - `reduce(state, action, content)` restituisce un nuovo stato; un'azione non valida restituisce lo stesso oggetto.
@@ -122,10 +122,10 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Stile:** sfondo chiaro "piazza", inchiostro blu scuro, giallo segnaletica per l'azione principale e per chi è di turno; tenda a righe sulle attività (grigia se libera, colore del proprietario se venduta); conto del Via stampato come uno scontrino. Un solo carattere: Atkinson Hyperlegible.
 - **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore.
 - **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
-- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v5`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v6`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
 - **Conto del Via** (`ContoVia.tsx`): copre il tabellone ma lascia visibile la colonna laterale; nessun timer, nessun avanzamento automatico.
 - **Grafici:** due serie al massimo, nome scritto a fine linea, colori verificati per i daltonici (`src/ui/GraficoPareggio.tsx`). Niente hover: i valori si leggono toccando il grafico.
-- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v5`).
+- **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v6`; va cambiata anche quando cambia l'ordine delle caselle).
 - **Gestione** (`src/features/squadre/Gestione.tsx`): dialogo aperto dal pulsante in alto prima del lancio; prezzo con previsione "adesso / nuovo prezzo", carte degli investimenti, domanda ed esito. Con una domanda aperta non si chiude.
 - **Mai mostrare la risposta prima del tempo:** nei testi che accompagnano una domanda non compare nessun numero calcolato (per esempio il prezzo scontato).
 
@@ -143,7 +143,7 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - Giri massimi di default: 3 in Squadre, 6 in Individuale (dalla tappa b4; prima 4 e 7), per restare sotto i 45 minuti con asta e quiz a raffica.
 - Timer di default: 43 minuti in Squadre (dalla tappa b5: la gestione allunga i round e la partita chiude a fine round), 45 in Individuale.
 - Prezzi e investimenti: la qualità è un solo numero per attività; un investimento è un costo e non aumenta il valore dell'attività nel patrimonio; le sue domande non danno punti. In Individuale la gestione non ferma il round.
-- Asta: base 50% del listino, rilanci da 200 € (`RILANCIO_GRANDE` = 5 rilanci), nessun vantaggio per chi è arrivato sulla casella. Le risposte del quiz a raffica cambiano il prezzo ma non danno punti.
+- Asta: base 50% del listino, rilanci sempre da 200 € (un solo pulsante per squadra sulla lavagna), nessun vantaggio per chi è arrivato sulla casella. Le risposte del quiz a raffica cambiano il prezzo ma non danno punti.
 - Il tempo massimo del turno (`rules.turnSeconds`) vale solo prima del lancio; decisioni e conto del Via hanno le loro regole.
 - Punteggio = patrimonio netto ÷ capitale iniziale × 100 + 10 punti per risposta corretta. La velocità non dà punti.
 - Con l'asta spenta, per comprare servono i contanti per il prezzo pieno (il prestito si chiede prima, dal pulsante Banca). All'asta si può offrire fino a contanti + prestito possibile: la banca presta la differenza. I prestiti obbligatori possono superare il tetto dei 5.000 €.

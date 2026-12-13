@@ -10,11 +10,11 @@ const COLONNE = 9;
 const RIGHE = 5;
 
 /**
- * Il Via è disegnato a metà del lato sinistro: la casella 0 del percorso occupa il posto 22
+ * Il Via è disegnato nell'angolo in alto a sinistra: la casella 0 del percorso occupa il posto 0
  * dell'anello (i posti si contano in senso orario dall'angolo in alto a sinistra).
- * Così i 4 angoli toccano agli Imprevisti.
+ * Gli altri 3 angoli toccano agli Imprevisti.
  */
-const POSTO_DEL_VIA = 22;
+const POSTO_DEL_VIA = 0;
 
 /** Posizione nella griglia del posto numero i dell'anello (senso orario, partendo in alto a sinistra). */
 function cella(i: number): { col: number; riga: number } {

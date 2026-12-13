@@ -97,9 +97,6 @@ export function regoleDefault(mode: Mode): Rules {
   };
 }
 
-/** Asta sulla LIM: ogni squadra ha anche un rilancio grande, pari a tanti rilanci minimi. */
-export const RILANCIO_GRANDE = 5;
-
 /** Numero massimo di pedine per modalità. */
 export const MAX_PEDINE: Record<Mode, number> = { squadre: 4, individuale: 9 };
 

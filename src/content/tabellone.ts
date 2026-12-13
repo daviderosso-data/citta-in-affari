@@ -56,32 +56,32 @@ const IMPREVISTO: Tile = { kind: 'imprevisto', name: 'Imprevisto' };
 const FORNITORE: Tile = { kind: 'fornitore', name: 'Fornitore' };
 
 // Le 24 caselle ad anello, nell'ordine in cui si percorrono. La casella 0 è il Via.
-// Sullo schermo il Via sta a metà del lato sinistro e si gira in senso orario:
-// i 4 angoli sono Imprevisti, i Fornitori a metà dei lati lunghi, la Sosta di fronte al Via.
+// Sullo schermo il Via sta nell'angolo in alto a sinistra e si gira in senso orario:
+// gli altri 3 angoli sono Imprevisti, come le caselle a metà dei lati corti; i Fornitori a metà dei lati lunghi.
 // Le attività sono in ordine di prezzo: le più care arrivano alla fine del giro.
 export const TABELLONE: Tile[] = [
-  { kind: 'via', name: 'Via / Agenzia delle Entrate' },
+  { kind: 'via', name: 'Via / Agenzia delle Entrate' }, // angolo in alto a sinistra
   attivita('edicola'),
-  IMPREVISTO, // angolo in alto a sinistra
   attivita('lavanderia'),
   attivita('food-truck'),
+  FORNITORE, // a metà del lato in alto
   attivita('panetteria'),
-  FORNITORE,
   attivita('gelateria'),
   attivita('barbiere'),
-  attivita('pasticceria'),
   IMPREVISTO, // angolo in alto a destra
+  attivita('pasticceria'),
+  IMPREVISTO, // a metà del lato destro
   attivita('centro-unghie'),
-  { kind: 'sosta', name: 'Sosta libera' },
-  attivita('bar'),
   IMPREVISTO, // angolo in basso a destra
+  attivita('bar'),
   attivita('telefonia'),
   attivita('cocktail-bar'),
+  FORNITORE, // a metà del lato in basso
   attivita('profumeria'),
-  FORNITORE,
   attivita('salone'),
   attivita('pizzeria'),
-  attivita('centro-estetico'),
   IMPREVISTO, // angolo in basso a sinistra
+  attivita('centro-estetico'),
+  IMPREVISTO, // a metà del lato sinistro
   attivita('palestra'),
 ];

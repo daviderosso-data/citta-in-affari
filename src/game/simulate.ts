@@ -263,11 +263,9 @@ export function simulateGame(opts: SimOptions): SimResult {
             break;
           }
           const who = can[randInt(r, can.length)];
-          // Ogni tanto un rilancio grosso, se ci sta.
-          const big = min + 4 * step;
-          const amount = rand(r) < 0.3 && (value.get(who.id) ?? 0) >= big && bidLimit(rules, who) >= big ? big : min;
+          // Ogni rilancio supera l'offerta di uno scatto: sulla lavagna c'è un solo pulsante per squadra.
           at = when;
-          run({ type: 'BID', at, seatId: who.id, businessId: lot.businessId, amount });
+          run({ type: 'BID', at, seatId: who.id, businessId: lot.businessId, amount: min });
         }
       } else {
         // Busta chiusa: ognuno fa (o non fa) la sua offerta, tutti insieme.

@@ -45,8 +45,20 @@ export function publicState(state: GameState): GameState {
     }
   }
 
+  // Due attività con gli stessi numeri hanno la stessa domanda d'investimento, con la stessa spiegazione
+  // e lo stesso risultato: finché una è aperta, anche quella già chiusa non mostra la risposta.
+  const spiegazioniAperte = new Set(
+    Object.values(p.investing)
+      .filter((inv) => inv.answer === null)
+      .map((inv) => inv.question.explanation),
+  );
   for (const inv of Object.values(p.investing)) {
-    if (inv.answer === null) inv.question = senzaRisposta(inv.question);
+    if (inv.answer === null) {
+      inv.question = senzaRisposta(inv.question);
+    } else if (spiegazioniAperte.has(inv.question.explanation)) {
+      inv.question = senzaRisposta(inv.question);
+      inv.answer = { ...inv.answer, choice: null };
+    }
   }
 
   if (p.auction) {

@@ -1,7 +1,7 @@
 // I pannelli al centro del tabellone, uno per ogni fase del turno.
 
 import { useEffect, useRef, useState } from 'react';
-import { RILANCIO_GRANDE, TEMPI_UI } from '../../content';
+import { TEMPI_UI } from '../../content';
 import { bidLimit, borrowable, businessById, businessFigures, effectiveLoanPct, minBid, rapidPrice, seatById } from '../../game';
 import type { AskedQuestion, AuctionLot, Content, GameState, Pending, RapidQuiz, SeatState, TurnInfo } from '../../game';
 import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
@@ -301,8 +301,8 @@ export function PannelloDecisione({
 // ───────────────────────── Asta al rialzo ─────────────────────────
 
 /**
- * Un'attività libera va all'asta fra tutte le squadre. Ognuna ha i suoi due pulsanti:
- * il rilancio minimo e un rilancio grande. Su ogni pulsante c'è scritta la cifra che si offre.
+ * Un'attività libera va all'asta fra tutte le squadre. Ognuna ha il suo pulsante, con scritta
+ * la cifra che offre: sempre uno scatto (`rules.auctionStep`) sopra l'offerta più alta.
  * A ogni rilancio il conto alla rovescia (in alto) riparte.
  */
 export function PannelloAsta({
@@ -320,7 +320,6 @@ export function PannelloAsta({
   const b = businessById(content, lot.businessId);
   const f = businessFigures(state, content, b);
   const minimo = minBid(state.rules, lot);
-  const grande = minimo + (RILANCIO_GRANDE - 1) * state.rules.auctionStep;
   const inTesta = lot.leader ? seatById(state, lot.leader) : undefined;
 
   return (
@@ -395,20 +394,15 @@ export function PannelloAsta({
                   {suaOfferta && <span className="squadra-turno">in testa</span>}
                   {!suaOfferta && limite < minimo && <span className="asta-fuori">non può offrire</span>}
                 </div>
-                <div className="asta-rilanci">
-                  {[minimo, grande].map((importo, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className={i === 0 ? 'pulsante primario' : 'pulsante secondario'}
-                      disabled={!pronto || suaOfferta || importo > limite}
-                      aria-label={`${s.name} offre ${euro(importo)}`}
-                      onClick={() => dispatch({ type: 'BID', seatId: s.id, businessId: lot.businessId, amount: importo })}
-                    >
-                      {euro(importo)}
-                    </button>
-                  ))}
-                </div>
+                <button
+                  type="button"
+                  className="pulsante primario asta-rilancio"
+                  disabled={!pronto || suaOfferta || minimo > limite}
+                  aria-label={`${s.name} offre ${euro(minimo)}`}
+                  onClick={() => dispatch({ type: 'BID', seatId: s.id, businessId: lot.businessId, amount: minimo })}
+                >
+                  {euro(minimo)}
+                </button>
               </li>
             );
           })}

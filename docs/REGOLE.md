@@ -29,11 +29,10 @@ In modalità Squadre si usano 2 dadi perché i turni sono in sequenza: con un da
 
 | Casella | Quante | Dove | Cosa succede |
 |---|---|---|---|
-| Via / Agenzia delle Entrate | 1 | a metà del lato sinistro | Si fa il conto del giro (vedi sotto) |
+| Via / Agenzia delle Entrate | 1 | nell'angolo in alto a sinistra | Si fa il conto del giro (vedi sotto) |
 | Attività | 16 | sui quattro lati | Si compra, oppure si paga lo scontrino al proprietario |
-| Imprevisto | 4 | nei quattro angoli | Domanda difficile: premio se giusta, penale se sbagliata |
+| Imprevisto | 5 | negli altri tre angoli e a metà dei lati corti | Domanda difficile: premio se giusta, penale se sbagliata |
 | Fornitore | 2 | a metà dei lati lunghi | Domanda su un'offerta: se giusta, sconto sui costi variabili |
-| Sosta libera | 1 | a metà del lato destro, di fronte al Via | Non succede niente |
 
 Si gira in senso orario. Partendo dal Via le attività si incontrano in ordine di prezzo, dalla meno cara (Edicola) alla più cara (Palestra).
 
@@ -77,9 +76,9 @@ La scheda di ogni attività mostra il **grafico del punto di pareggio**: la line
 Un'attività libera non si compra direttamente: quando una pedina ci arriva sopra, **va all'asta fra tutti**, non solo fra chi ci è arrivato.
 
 - **Base d'asta:** metà del prezzo di listino, arrotondata ai 200 €. Per la Pasticceria (5.400 €) si parte da 2.800 €.
-- **Rilanci:** di 200 € alla volta, oppure di 1.000 € con il pulsante del rilancio grande.
+- **Rilanci:** sempre di 200 € alla volta.
 - **Quanto si può offrire:** al massimo i propri contanti più il prestito che la banca può ancora dare. Se alla fine i contanti non bastano, la banca presta la differenza (a multipli di 1.000 €) e sul prestito si pagano gli interessi.
-- **Modalità Squadre (asta al rialzo, sulla LIM):** ogni squadra ha i suoi due pulsanti con scritta la cifra che offre. Per la prima offerta c'è il "tempo per decidere" (45 secondi: bisogna leggere la scheda); da lì in poi ogni rilancio fa ripartire un conto alla rovescia di **8 secondi**. Quando arriva a zero, l'attività è aggiudicata a chi è in testa. Chi è in testa non può rilanciare su sé stesso. Se nessuno la vuole, il docente tocca "Nessuno la vuole" e si va avanti.
+- **Modalità Squadre (asta al rialzo, sulla LIM):** ogni squadra ha il suo pulsante con scritta la cifra che offre (200 € più dell'offerta più alta). Per la prima offerta c'è il "tempo per decidere" (45 secondi: bisogna leggere la scheda); da lì in poi ogni rilancio fa ripartire un conto alla rovescia di **8 secondi**. Quando arriva a zero, l'attività è aggiudicata a chi è in testa. Chi è in testa non può rilanciare su sé stesso. Se nessuno la vuole, il docente tocca "Nessuno la vuole" e si va avanti.
 - **Modalità Individuale (busta chiusa, sui telefoni):** ognuno fa **una sola offerta**, su una sola delle attività all'asta in quel round, oppure rinuncia. Ci sono 20 secondi. Vince l'offerta più alta; a parità, chi l'ha fatta prima.
 - **Nessuna offerta:** l'attività resta libera e tornerà all'asta la prossima volta che qualcuno ci capita sopra.
 
@@ -325,7 +324,7 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 30. **Imprevisto senza risposta:** il tempo scaduto vale come risposta sbagliata, quindi si paga la penale.
 31. **Giri massimi ridotti** (tappa b3) a 4 in Squadre e 7 in Individuale; con asta e quiz a raffica (tappa b4) sono scesi ancora, vedi il punto 41.
 32. **All'asta partecipano tutti alla pari.** Chi è arrivato sulla casella non ha vantaggi né sconti: fa solo partire l'asta.
-33. **Base d'asta a metà del listino,** rilanci da 200 € (rilancio grande 1.000 €). Nelle partite simulate le attività si pagano in media il 70% circa del listino. Sono numeri in `src/content/regole.ts`, da tarare dopo le prime prove in classe.
+33. **Base d'asta a metà del listino,** rilanci da 200 € (fino al 13 dicembre 2026 c'era anche un rilancio grande da 1.000 €: vedi il punto 84). Nelle partite simulate le attività si pagano in media il 70% circa del listino. Sono numeri in `src/content/regole.ts`, da tarare dopo le prime prove in classe.
 34. **Si può offrire più dei contanti che si hanno,** fino a contanti + prestito ancora disponibile: la banca presta la differenza da sola. Se il quiz va male, il sovrapprezzo può portare il prestito oltre il tetto dei 5.000 €.
 35. **Tempo della prima offerta.** Nell'asta al rialzo la prima offerta ha il "tempo per decidere" (45 secondi), i rilanci successivi 8 secondi. Con 8 secondi fin dall'inizio non ci sarebbe il tempo di leggere la scheda.
 36. **Le risposte del quiz a raffica non danno punti ragionamento.** Con 10 punti a risposta, 6 risposte in 30 secondi varrebbero più di qualunque affare: tutti offrirebbero qualsiasi cifra pur di fare il quiz. Il quiz premia con il prezzo. Le risposte restano registrate (serviranno per i risultati, tappa e).
@@ -375,3 +374,5 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
 80. **Il 3D non cambia mai il gioco:** il numero del dado lo decide il motore, la scena lo mostra. Il dado fermo è girato appena, con i lati in ombra, perché si legga solo la faccia uscita.
 81. **Grafica semplificata:** si sceglie dalla pagina iniziale o dal menu del docente e vale per quel computer. Parte già attiva se il sistema chiede meno animazioni; senza WebGL il gioco passa al 2D da solo.
 82. **Sul podio 3D le pedine hanno la stessa forma e lo stesso colore di sempre;** nome e punti restano scritti sotto, in testo normale.
+83. **Via nell'angolo, niente Sosta libera** (richiesta del docente, 13 dicembre 2026). Il Via sta nell'angolo in alto a sinistra; al posto della Sosta libera e del vecchio posto del Via ci sono due Imprevisti, che diventano 5. Per tenere le attività in ordine di prezzo partendo dal Via, alcune hanno cambiato posto sul tabellone (i numeri di ogni attività sono gli stessi). Il motore conosce ancora la casella "sosta", ma il tabellone non la usa. Durata simulata con 4 squadre: 44 minuti in media, 49 al massimo.
+84. **Un solo rilancio all'asta** (richiesta del docente, 13 dicembre 2026). Sulla lavagna ogni squadra ha un solo pulsante, che offre 200 € più dell'offerta più alta: il rilancio grande da 1.000 € è stato tolto. Scelta più semplice per un caso non detto: l'asta in busta chiusa della modalità Individuale resta com'era, con l'offerta che sale e scende di 200 € alla volta.

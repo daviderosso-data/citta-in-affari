@@ -4,7 +4,16 @@ import { MAZZO_GENERICO, regoleDefault } from '../content';
 import { createGame, reduce, rollWith } from './engine';
 import type { Action, Content, GameState, Mode, Rules, SeatId, SeatState } from './types';
 
-export const C: Content = MAZZO_GENERICO;
+/**
+ * Il contenuto vero, con una differenza: l'Imprevisto a metà del lato destro torna a essere una
+ * Sosta libera. Il tabellone del gioco non ne ha più, ma il motore la conosce ancora e ai test
+ * serve una casella dove non succede niente.
+ */
+const POSTO_DELLA_SOSTA = 10;
+export const C: Content = {
+  ...MAZZO_GENERICO,
+  board: MAZZO_GENERICO.board.map((t, i) => (i === POSTO_DELLA_SOSTA ? { kind: 'sosta', name: 'Sosta libera' } : t)),
+};
 
 /** Indice della casella di un'attività, oppure della prima casella di un certo tipo. */
 export function tile(idOrKind: string): number {

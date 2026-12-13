@@ -22,7 +22,7 @@ Ogni sotto-tappa segue il metodo di sempre: prima motore e test, poi simulazione
 
 Dove la richiesta lasciava più strade è stata scelta la più semplice. Sono proposte: vanno confermate prima di scrivere il codice.
 
-1. **Tabellone.** I 4 angoli sono tutti Imprevisti, quindi il Via lascia l'angolo: va a metà del lato sinistro, con la Sosta libera di fronte, a metà del lato destro. I Fornitori restano a metà dei lati lunghi. Le altre 16 caselle sono attività. Attività nuove proposte: Pasticceria, Cocktail bar, Centro unghie, Profumeria.
+1. **Tabellone.** I 4 angoli sono tutti Imprevisti, quindi il Via lascia l'angolo: va a metà del lato sinistro, con la Sosta libera di fronte, a metà del lato destro. I Fornitori restano a metà dei lati lunghi. Le altre 16 caselle sono attività. Attività nuove proposte: Pasticceria, Cocktail bar, Centro unghie, Profumeria. *(Cambiato il 13 dicembre 2026: Via nell'angolo e un Imprevisto al posto della Sosta libera, vedi REGOLE.md punto 83.)*
 2. **Imprevisto.** Ogni carta ha una situazione e una domanda a più passaggi. Risposta giusta: bonus in euro. Sbagliata o tempo scaduto: malus in euro. Le domande facili del vecchio mazzo "bonus" passano al quiz a raffica.
 3. **Fornitore.** Lo sconto sulle forniture vale fino al prossimo passaggio dal Via e non si somma: resta il migliore. La percentuale (10, 20, 30) dipende dalla difficoltà della domanda. Risposta sbagliata: nessun effetto.
 4. **Banca.** Un pulsante "Banca" è sempre presente nel proprio turno, prima del lancio e durante le decisioni.

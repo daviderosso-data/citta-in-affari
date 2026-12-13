@@ -28,19 +28,18 @@ describe('tabellone', () => {
     expect(C.board[0].kind).toBe('via');
     expect(conta('attivita')).toBe(16);
     expect(conta('via')).toBe(1);
-    expect(conta('imprevisto')).toBe(4);
+    expect(conta('imprevisto')).toBe(5);
     expect(conta('fornitore')).toBe(2);
-    expect(conta('sosta')).toBe(1);
+    expect(conta('sosta')).toBe(0);
   });
 
-  it('partendo dal Via a metà del lato sinistro: imprevisti nei 4 angoli, fornitori a metà dei lati lunghi, sosta di fronte', () => {
-    // Sullo schermo l'anello è 9 × 5 e il Via occupa il posto 22 (vedi src/ui/Tabellone.tsx).
-    const posto = (i: number) => (i + 22) % 24;
-    const dove = (kind: TileKind) =>
-      C.board.map((t, i) => (t.kind === kind ? posto(i) : -1)).filter((n) => n >= 0).sort((a, b) => a - b);
-    expect(dove('imprevisto')).toEqual([0, 8, 12, 20]);
+  it('con il Via nell\'angolo in alto a sinistra: imprevisti negli altri 3 angoli e a metà dei lati corti, fornitori a metà dei lati lunghi', () => {
+    // Sullo schermo l'anello è 9 × 5 e il Via occupa il posto 0 (vedi src/ui/Tabellone.tsx):
+    // il posto di una casella è quindi il suo numero nel percorso.
+    const dove = (kind: TileKind) => C.board.map((t, i) => (t.kind === kind ? i : -1)).filter((n) => n >= 0);
+    expect(dove('via')).toEqual([0]);
+    expect(dove('imprevisto')).toEqual([8, 10, 12, 20, 22]);
     expect(dove('fornitore')).toEqual([4, 16]);
-    expect(dove('sosta')).toEqual([10]);
   });
 
   it('le attività si incontrano in ordine di prezzo', () => {
