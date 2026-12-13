@@ -190,7 +190,7 @@ export function PannelloDecisione({
           <div className="insegna-corpo">
             <div className="insegna-testa">
               <h2 className="insegna-nome">{b.name}</h2>
-              <Illustrazione id={b.id} size={84} />
+              <Illustrazione id={b.id} size={62} />
             </div>
             <dl className="scheda-dati">
               <div>
@@ -331,7 +331,7 @@ export function PannelloAsta({
           <div className="insegna-corpo">
             <div className="insegna-testa">
               <h2 className="insegna-nome">{b.name}</h2>
-              <Illustrazione id={b.id} size={84} />
+              <Illustrazione id={b.id} size={62} />
             </div>
             <dl className="scheda-dati">
               <div>

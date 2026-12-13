@@ -2941,5 +2941,7 @@ td.totale {
 
 .insegna-testa .illustrazione {
   flex: none;
-  margin: -10px -4px 0 0;
+  /* Il disegno sporge sopra e sotto la riga del nome senza allungarla: la scheda è alta giusta
+     per le sue cinque righe di numeri, e non deve perderne una. */
+  margin: -16px -6px -17px 0;
 }
