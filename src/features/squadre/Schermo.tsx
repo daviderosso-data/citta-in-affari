@@ -29,6 +29,9 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   const { state, content, dispatch } = partita;
   const adesso = useAdesso(250);
   const [menu, setMenu] = useState(false);
+  /** La squadra di cui si stanno guardando i dettagli nella colonna laterale (una alla volta). */
+  const [dettaglio, setDettaglio] = useState<SeatId | null>(null);
+  const [eventoAperto, setEventoAperto] = useState(false);
   // La banca si apre con il pulsante in alto; resta legata al momento in cui è stata aperta.
   const [banca, setBanca] = useState<string | null>(null);
   // La gestione (prezzi e investimenti) si apre allo stesso modo, solo prima del lancio.
@@ -255,69 +258,90 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
             <div style={{ width: `${Math.max(0, Math.min(100, (tempoRimasto / tempoTotale) * 100))}%` }} />
           </div>
           <div className="tempo-giri">
-            <span>Round {state.round}</span>
-            <span>
-              Giro {giroInCorso} di {state.rules.maxLaps}
-            </span>
+            Giro {giroInCorso} di {state.rules.maxLaps}
           </div>
         </div>
 
-        <div className="evento">
-          <span className="etichetta">Evento di mercato</span>
-          {evento ? (
-            <>
-              <strong>{evento.title}</strong>
-              <p>{evento.text}</p>
-            </>
-          ) : (
-            <p>Nessun evento nel primo giro.</p>
-          )}
-        </div>
-
+        {/* Di ogni squadra si vedono solo i contanti: il resto compare toccando la riga. */}
         <ul className="squadre">
-          {state.seats.map((s) => (
-            <li key={s.id} className={s.id === seat.id ? 'squadra squadra-attiva' : 'squadra'}>
-              <Forma indice={s.color} size={36} />
-              <div className="squadra-dati">
-                <div className="squadra-nome">
-                  {s.name}
-                  {s.id === seat.id && <span className="squadra-turno">di turno</span>}
-                </div>
-                <div className="squadra-cifre">
-                  <span>
-                    <span className="etichetta">Contanti</span>
-                    <strong>{euro(s.cash)}</strong>
+          {state.seats.map((s) => {
+            const aperta = dettaglio === s.id;
+            const classi = ['squadra'];
+            if (s.id === seat.id) classi.push('squadra-attiva');
+            if (aperta) classi.push('squadra-aperta');
+            return (
+              <li key={s.id} className={classi.join(' ')}>
+                <button
+                  type="button"
+                  className="squadra-riga"
+                  aria-expanded={aperta}
+                  onClick={() => setDettaglio(aperta ? null : s.id)}
+                >
+                  <Forma indice={s.color} size={46} />
+                  <span className="squadra-dati">
+                    <span className="squadra-nome">
+                      <span>{s.name}</span>
+                      {s.id === seat.id && <span className="squadra-turno">di turno</span>}
+                    </span>
+                    <strong className="squadra-contanti">{euro(s.cash)}</strong>
                   </span>
-                  <span>
-                    <span className="etichetta">Patrimonio</span>
-                    <strong>{euro(netWorth(s, content))}</strong>
-                  </span>
-                </div>
-                <div className="squadra-extra">
-                  <span>Attività: {s.businesses.length}</span>
-                  <span>Prestiti: {euro(s.debt)}</span>
-                  {s.supplierDiscountPct > 0 ? (
-                    <span className="squadra-fornitore">Forniture -{s.supplierDiscountPct}%</span>
-                  ) : (
-                    <span>Giri: {s.laps}</span>
-                  )}
-                </div>
-              </div>
-            </li>
-          ))}
+                </button>
+                {aperta && (
+                  <dl className="squadra-dettaglio">
+                    <div>
+                      <dt>Patrimonio</dt>
+                      <dd>{euro(netWorth(s, content))}</dd>
+                    </div>
+                    <div>
+                      <dt>Prestiti</dt>
+                      <dd>{euro(s.debt)}</dd>
+                    </div>
+                    <div>
+                      <dt>Attività</dt>
+                      <dd>{s.businesses.length}</dd>
+                    </div>
+                    <div>
+                      <dt>Giri</dt>
+                      <dd>{s.laps}</dd>
+                    </div>
+                    {s.supplierDiscountPct > 0 && (
+                      <div className="squadra-fornitore">
+                        <dt>Forniture</dt>
+                        <dd>-{s.supplierDiscountPct}%</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+              </li>
+            );
+          })}
         </ul>
 
-        <button
-          type="button"
-          className="pulsante secondario"
-          onClick={() => {
-            // Aprire il menu mette in pausa: il tempo non scorre mentre il docente interviene.
-            dispatch({ type: 'PAUSE' });
-            setMenu(true);
-          }}
-        >
-          Menu del docente
-        </button>
+        <div className="laterale-fondo">
+          {evento && (
+            <button
+              type="button"
+              className={eventoAperto ? 'evento evento-aperto' : 'evento'}
+              aria-expanded={eventoAperto}
+              onClick={() => setEventoAperto(!eventoAperto)}
+            >
+              <span className="etichetta">Evento di mercato</span>
+              <strong>{evento.title}</strong>
+              {eventoAperto && <span className="evento-testo">{evento.text}</span>}
+            </button>
+          )}
+          <button
+            type="button"
+            className="pulsante secondario"
+            onClick={() => {
+              // Aprire il menu mette in pausa: il tempo non scorre mentre il docente interviene.
+              dispatch({ type: 'PAUSE' });
+              setMenu(true);
+            }}
+          >
+            Menu del docente
+          </button>
+        </div>
       </aside>
 
       {inPausa && !menu && (

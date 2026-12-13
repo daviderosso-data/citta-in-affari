@@ -41,6 +41,7 @@ public/illustrazioni/  disegni delle attività (<id>.webp); l'elenco di quelli p
 scripts/       simula.ts, entra-finti.ts, ritaglia-icone.py (foglio 4 × 4 di Gemini → 16 file .webp)
 supabase/migrations/  SQL versionato, una migrazione per tappa; config.toml per il database locale
 docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
+bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte dell'app né della build)
 ```
 
 ## Regole di architettura (non derogabili)
@@ -119,7 +120,9 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 ## Interfaccia (tappa b)
 
 - **Palco 16:9:** lo schermo LIM è disegnato su 1600 × 900 px virtuali e scalato a tutto schermo (`src/ui/Palco.tsx`). Le misure in `src/stile.css` sono px del palco.
-- **Stile:** sfondo chiaro "piazza", inchiostro blu scuro, giallo segnaletica per l'azione principale e per chi è di turno; tenda a righe sulle attività (grigia se libera, colore del proprietario se venduta); conto del Via stampato come uno scontrino. Un solo carattere: Atkinson Hyperlegible.
+- **Stile "città arcade", versione essenziale** (tappa f2, scelta del docente): sfondo cielo (`--cielo`), inchiostro blu-viola, giallo per l'azione principale e per chi è di turno, pulsanti e riquadri principali con ombra piena (`--rilievo`). Colori e ombre sono variabili in cima a `src/stile.css`; le pagine fuori dal palco (`src/pagine.css`) hanno ancora la tavolozza vecchia. Un solo carattere: Atkinson Hyperlegible.
+- **Poche cose sullo schermo** (il docente trovava la lavagna troppo piena): su una casella solo striscia di categoria, disegno e nome, niente prezzi; nella colonna laterale solo tempo, giro e contanti di ogni squadra (patrimonio, prestiti, attività e giri si aprono toccando la riga; l'evento di mercato mostra il titolo e si apre con un tocco); nell'asta il negozio e l'offerta in grande, quattro numeri in fila e un pulsante per squadra. Prima di aggiungere un numero o un riquadro alla lavagna, chiedersi dove si può leggere con un tocco.
+- **Caselle:** comprata = bordo del colore del proprietario e la sua forma nell'angolo; le pedine stanno su un "vassoio" bianco (in alto a destra sulle attività, in basso sulle caselle speciali) per vedersi anche sui fondi colorati.
 - **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore.
 - **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
 - **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v6`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
@@ -169,4 +172,6 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] d) modalità Individuale multi-dispositivo
 - [x] e) risultati, commento finale, classifiche
 - [x] f) grafica: dadi e podio in 3D, grafica semplificata, illustrazioni delle 16 attività create con Gemini
+- [x] f2) nuova grafica, prima parte: stile "città arcade" essenziale sulla lavagna (colori, caselle, colonna laterale, asta); Via nell'angolo, 5 imprevisti, un solo rilancio all'asta
+- [ ] f3-f7) nuova grafica, seguito: telefono e area docente, effetti animati, personaggi, carte illustrate, città 3D (piano in `docs/ROADMAP.md`)
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)

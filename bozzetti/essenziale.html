@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bozzetto: versione essenziale</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/400.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/700.css" />
+<style>
+/*
+  BOZZETTO, non fa parte dell'app.
+  Stessa schermata degli altri due bozzetti (asta del Barbiere), ma con meno cose sullo schermo:
+  - caselle: solo disegno e nome (il prezzo si vede quando ci si arriva sopra);
+  - squadre: solo i contanti (patrimonio e attività toccando la squadra);
+  - al centro: una cosa grande per volta, senza cornici dentro le cornici.
+  Indirizzo: /bozzetti/essenziale.html?stile=arcade|neon
+*/
+html[data-stile='arcade'] {
+  --sfondo: linear-gradient(180deg, #35b6ff 0%, #9fe3ff 55%, #d9f7ff 100%);
+  --carta: #ffffff; --carta2: #f1f3ff; --testo: #1b1464; --tenue: #4c4a7a; --filo: #d9dcf5;
+  --bordo: 3px solid #1b1464; --bordo-casella: 2px solid #1b1464; --rilievo: 0 5px 0 #1b1464; --raggio: 16px;
+  --giallo: #ffcc00; --ristorazione: #ff6a3d; --benessere: #f0479a; --servizi: #12b5c9;
+  --imprevisto: #7c3aed; --fornitore: #15803d; --sosta: #64748b;
+  --puls-bg: #ffffff; --puls-bordo: 3px solid #1b1464;
+  --offerta-bg: #ffcc00; --offerta-bordo: 3px solid #1b1464; --offerta-luce: 0 5px 0 #c99300; --offerta-cifra: #1b1464;
+  --turno-bg: #fff3b8; --luce-turno: none; --binario: #e3e6fb;
+}
+html[data-stile='neon'] {
+  --sfondo: radial-gradient(120% 60% at 50% 108%, rgba(255, 79, 216, 0.22), transparent 70%), linear-gradient(180deg, #0a0920 0%, #130f3a 100%);
+  --carta: #15143c; --carta2: #201f52; --testo: #f5f5ff; --tenue: #bfc1ea; --filo: rgba(255, 255, 255, 0.16);
+  --bordo: 2px solid rgba(255, 255, 255, 0.16); --bordo-casella: 2px solid rgba(255, 255, 255, 0.14); --rilievo: none; --raggio: 12px;
+  --giallo: #ffe14d; --ristorazione: #ff7a59; --benessere: #ff4fd8; --servizi: #2de2ff;
+  --imprevisto: #b58cff; --fornitore: #c6ff4d; --sosta: #8a93c8;
+  --puls-bg: rgba(255, 255, 255, 0.07); --puls-bordo: 2px solid rgba(255, 255, 255, 0.6);
+  --offerta-bg: #201f52; --offerta-bordo: 2px solid #ffe14d; --offerta-luce: 0 0 18px rgba(255, 225, 77, 0.4); --offerta-cifra: #ffe14d;
+  --turno-bg: #201f52; --luce-turno: inset 4px 0 0 #ffe14d; --binario: rgba(255, 255, 255, 0.14);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color: var(--testo); background: var(--sfondo); overflow: hidden; }
+
+.scelte { position: fixed; z-index: 5; top: 8px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.scelte a {
+  font-family: inherit; font-weight: 700; font-size: 14px; line-height: 1; text-decoration: none;
+  color: #1b1464; background: #fff; border: 2px solid #1b1464; border-radius: 999px; padding: 8px 12px;
+}
+.scelte a[aria-current='true'] { background: #ffcc00; }
+.scelte span { align-self: center; font-size: 14px; font-weight: 700; margin-left: 10px; }
+
+.palco {
+  position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0;
+  padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); gap: 20px;
+}
+.carta { background: var(--carta); border: var(--bordo); border-radius: var(--raggio); }
+.cifra { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.etichetta { font-size: 16px; color: var(--tenue); }
+.pedina { flex: none; }
+.pulsante {
+  font-family: inherit; font-weight: 700; font-size: 24px; line-height: 1; white-space: nowrap; color: var(--testo);
+  background: var(--puls-bg); border: var(--puls-bordo); border-radius: 14px; box-shadow: var(--rilievo);
+  min-height: 64px; padding: 0 8px; display: grid; place-items: center; cursor: pointer;
+}
+.pulsante.oro { background: var(--giallo); color: #1b1464; }
+html[data-stile='neon'] .pulsante.oro { border-color: var(--giallo); box-shadow: 0 0 14px rgba(255, 225, 77, 0.5); }
+
+/* ───── tabellone: su ogni casella solo il disegno e il nome ───── */
+.tabellone {
+  display: grid; grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: 140px repeat(3, minmax(0, 1fr)) 140px; gap: 8px; min-height: 0;
+}
+.casella {
+  position: relative; background: var(--carta); border: var(--bordo-casella); border-radius: 12px;
+  padding: 0 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; overflow: hidden; text-align: center;
+}
+.casella .categoria { align-self: stretch; height: 8px; margin: 0 -6px; background: var(--c); flex: none; }
+.casella .disegno { flex: 1; min-height: 0; display: grid; place-items: center; width: 100%; }
+.casella .disegno img { height: 88%; max-height: 84px; width: auto; aspect-ratio: 1; }
+.casella .nome { font-size: 16px; font-weight: 700; line-height: 1.1; }
+.casella .pedine { position: absolute; right: 5px; top: 13px; display: flex; gap: 3px; }
+.casella .bandiera { position: absolute; top: 13px; left: 5px; }
+/* comprata */
+html[data-stile='arcade'] .casella.venduta { border: 4px solid var(--p); }
+html[data-stile='neon'] .casella.venduta {
+  background: radial-gradient(circle at 50% 35%, #fff7d6, #ffd98a); color: #1b1464; border-color: var(--p);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--p) 65%, transparent);
+}
+/* caselle speciali */
+.casella.speciale { justify-content: center; gap: 8px; padding-top: 8px; }
+.casella.speciale .glifo { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; font-weight: 700; flex: none; }
+.casella.speciale .nome { font-size: 17px; }
+html[data-stile='arcade'] .casella.speciale { background: var(--c); color: #fff; }
+html[data-stile='arcade'] .casella.speciale.via { color: #1b1464; }
+html[data-stile='arcade'] .casella.speciale .glifo { background: #fff; color: var(--c); border: 3px solid #1b1464; }
+html[data-stile='arcade'] .casella.speciale.via .glifo { color: #1b1464; }
+html[data-stile='neon'] .casella.speciale .glifo {
+  color: #fff; border: 3px solid var(--c); text-shadow: 0 0 8px var(--c), 0 0 18px var(--c);
+  box-shadow: 0 0 10px var(--c), inset 0 0 10px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.casella.attiva { outline: 5px solid var(--giallo); outline-offset: 1px; z-index: 2; animation: chiama 1.6s ease-in-out infinite; }
+@keyframes chiama { 50% { outline-color: #fff; } }
+
+/* ───── il centro: una cosa grande per volta ───── */
+.scena { grid-column: 2 / 9; grid-row: 2 / 5; padding: 18px 26px 22px; display: flex; flex-direction: column; gap: 16px; min-height: 0; box-shadow: var(--rilievo); }
+.riga-turno { display: flex; align-items: center; gap: 14px; flex: none; }
+.riga-turno .chi { font-size: 28px; font-weight: 700; line-height: 1; }
+.riga-turno small { display: block; font-size: 16px; font-weight: 400; color: var(--tenue); margin-bottom: 3px; }
+.riga-turno .momento { margin-left: auto; font-size: 22px; font-weight: 700; background: var(--carta2); border-radius: 999px; padding: 8px 18px; }
+.orologio {
+  width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: conic-gradient(var(--giallo) 0 78%, var(--binario) 78%);
+}
+.orologio b { width: 54px; height: 54px; border-radius: 50%; background: var(--carta); display: grid; place-items: center; font-size: 28px; }
+
+.in-vetrina { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: center; }
+.negozio { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.negozio img { width: 150px; height: 150px; flex: none; }
+.negozio h2 { margin: 0; font-size: 52px; line-height: 1.05; }
+.negozio p { margin: 8px 0 0; font-size: 21px; color: var(--tenue); }
+.negozio p b { color: var(--testo); font-variant-numeric: tabular-nums; }
+html[data-stile='neon'] .negozio h2 {
+  display: inline-block; padding: 4px 22px 6px; border: 3px solid #fff; border-radius: 14px; font-size: 44px; color: #fff; --c: var(--benessere);
+  text-shadow: 0 0 6px var(--c), 0 0 16px var(--c), 0 0 30px var(--c);
+  box-shadow: 0 0 8px var(--c), 0 0 22px var(--c), inset 0 0 8px var(--c);
+}
+html[data-stile='neon'] .negozio img { background: radial-gradient(circle at 50% 35%, #fff7d6, #ffd98a); border-radius: 14px; padding: 10px; box-shadow: 0 0 18px rgba(255, 214, 120, 0.5); }
+.offerta { padding: 14px 22px 16px; border-radius: var(--raggio); background: var(--offerta-bg); border: var(--offerta-bordo); box-shadow: var(--offerta-luce); }
+.offerta .etichetta { color: inherit; }
+html[data-stile='arcade'] .offerta { color: #1b1464; }
+.offerta .cifra { font-size: 68px; line-height: 1.05; color: var(--offerta-cifra); }
+.offerta .chi { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+/* i quattro numeri dell'attività: grandi, in fila, senza cornice */
+.numeri { display: grid; grid-template-columns: repeat(4, 1fr); flex: none; border-top: 2px solid var(--filo); border-bottom: 2px solid var(--filo); }
+.numeri div { padding: 10px 0 10px 18px; border-left: 2px solid var(--filo); }
+.numeri div:first-child { border-left: 0; padding-left: 0; }
+.numeri .cifra { font-size: 32px; line-height: 1.1; }
+
+.rilanci { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; flex: none; }
+.rilancio .chi { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; height: 34px; margin-bottom: 6px; }
+.rilancio .primo { margin-left: auto; font-size: 14px; color: #1b1464; background: var(--giallo); border-radius: 999px; padding: 3px 9px; }
+.rilancio .due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rilancio .pulsante { font-size: 22px; padding: 0 2px; }
+
+/* ───── colonna laterale: tempo, contanti, e basta ───── */
+.lato { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.tempo { padding: 14px 20px 16px; box-shadow: var(--rilievo); }
+.tempo .cifra { font-size: 70px; line-height: 1; }
+.barra { height: 10px; border-radius: 999px; margin-top: 10px; background: var(--binario); }
+.barra i { display: block; height: 100%; width: 62%; border-radius: 999px; background: var(--giallo); }
+html[data-stile='arcade'] .barra { border: 2px solid #1b1464; height: 14px; }
+.tempo .giro { font-weight: 700; font-size: 19px; margin-top: 8px; }
+.squadre { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--rilievo); }
+.squadra { flex: 1; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-top: 2px solid var(--filo); }
+.squadra:first-child { border-top: 0; }
+.squadra .nome { font-size: 18px; color: var(--tenue); display: flex; align-items: center; gap: 8px; }
+.squadra .cifra { font-size: 32px; line-height: 1.15; }
+.squadra.di-turno { background: var(--turno-bg); box-shadow: var(--luce-turno); }
+.squadra.di-turno .nome { color: var(--testo); font-weight: 700; }
+.squadra .turno { font-size: 14px; font-weight: 700; color: #1b1464; background: var(--giallo); border-radius: 999px; padding: 2px 9px; }
+.evento { padding: 12px 18px; font-size: 18px; flex: none; }
+.evento b { font-variant-numeric: tabular-nums; }
+.lato .pulsante { flex: none; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<nav class="scelte" aria-label="Varianti del bozzetto"></nav>
+<main id="scena"></main>
+
+<script>
+// Dati finti: gli stessi degli altri due bozzetti, per confrontare a parità di contenuto.
+const stile = new URLSearchParams(location.search).get('stile') === 'neon' ? 'neon' : 'arcade';
+document.documentElement.dataset.stile = stile;
+const neon = stile === 'neon';
+
+const SQUADRE = [
+  { nome: 'Squadra 1', colore: neon ? '#5aa2ff' : '#1d5fd1', forma: 'cerchio', contanti: '10.700 €' },
+  { nome: 'Squadra 2', colore: neon ? '#ff8a3d' : '#d9480f', forma: 'triangolo', contanti: '6.100 €' },
+  { nome: 'Squadra 3', colore: neon ? '#3fe08a' : '#0b8a6a', forma: 'quadrato', contanti: '5.400 €' },
+  { nome: 'Squadra 4', colore: neon ? '#b58cff' : '#8a3fc7', forma: 'rombo', contanti: '10.200 €' },
+];
+
+function pedina(i, lato = 30) {
+  const s = SQUADRE[i];
+  const corpo = {
+    cerchio: '<circle cx="12" cy="12" r="10"/>',
+    triangolo: '<polygon points="12,2 22.5,21 1.5,21"/>',
+    quadrato: '<rect x="2.5" y="2.5" width="19" height="19" rx="3.5"/>',
+    rombo: '<polygon points="12,1 23,12 12,23 1,12"/>',
+  }[s.forma];
+  if (neon) {
+    return `<svg class="pedina" width="${lato}" height="${lato}" viewBox="0 0 24 24" aria-hidden="true" style="filter:drop-shadow(0 0 4px ${s.colore})">
+      <g fill="${s.colore}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round">${corpo}</g></svg>`;
+  }
+  const y = s.forma === 'triangolo' ? 14.5 : 11;
+  return `<svg class="pedina" width="${lato}" height="${lato}" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="${s.colore}" stroke="#1b1464" stroke-width="1.5" stroke-linejoin="round">${corpo}</g>
+    <circle cx="9" cy="${y}" r="2.3" fill="#fff"/><circle cx="15" cy="${y}" r="2.3" fill="#fff"/>
+    <circle cx="9.5" cy="${y + 0.3}" r="1.1" fill="#1b1464"/><circle cx="15.5" cy="${y + 0.3}" r="1.1" fill="#1b1464"/>
+    <path d="M9.5 ${y + 4} q2.5 2.2 5 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+}
+
+const A = (id, nome, cat, extra = {}) => ({ tipo: 'attivita', id, nome, cat, ...extra });
+const S = (tipo, nome, glifo) => ({ tipo, nome, glifo });
+const IMP = S('imprevisto', 'Imprevisto', '?');
+const FOR = S('fornitore', 'Fornitore', '%');
+const ALTO = [IMP, A('lavanderia', 'Lavanderia', 'servizi', { di: 2 }), A('food-truck', 'Food truck', 'ristorazione'), A('panetteria', 'Panetteria', 'ristorazione'), FOR, A('gelateria', 'Gelateria', 'ristorazione', { qui: [2] }), A('barbiere', 'Barbiere', 'benessere', { attiva: true, qui: [0] }), A('pasticceria', 'Pasticceria', 'ristorazione'), IMP];
+const DESTRA = [A('centro-unghie', 'Centro unghie', 'benessere'), S('sosta', 'Sosta libera', 'II'), A('bar', 'Bar', 'ristorazione', { di: 1 })];
+const BASSO = [IMP, A('centro-estetico', 'Centro estetico', 'benessere'), A('pizzeria', 'Pizzeria', 'ristorazione'), A('salone', 'Salone', 'benessere', { qui: [3] }), FOR, A('profumeria', 'Profumeria', 'servizi'), A('cocktail-bar', 'Cocktail bar', 'ristorazione'), A('telefonia', 'Telefonia', 'servizi', { qui: [1] }), IMP];
+const SINISTRA = [A('edicola', 'Edicola', 'servizi'), S('via', 'Via', '▶'), A('palestra', 'Palestra', 'benessere')];
+
+function casella(c, col, riga) {
+  const posto = `grid-column:${col};grid-row:${riga};`;
+  if (c.tipo !== 'attivita') {
+    return `<div class="casella speciale ${c.tipo}" style="${posto}--c:var(--${c.tipo === 'via' ? 'giallo' : c.tipo})">
+      <div class="glifo" aria-hidden="true">${c.glifo}</div><div class="nome">${c.nome}</div></div>`;
+  }
+  const venduta = c.di !== undefined;
+  return `<div class="casella ${c.attiva ? 'attiva' : ''} ${venduta ? 'venduta' : ''}" style="${posto}--c:var(--${c.cat});${venduta ? `--p:${SQUADRE[c.di].colore}` : ''}">
+    <div class="categoria"></div>
+    <div class="disegno"><img src="/illustrazioni/${c.id}.webp" alt="" /></div>
+    ${venduta ? `<div class="bandiera">${pedina(c.di, 30)}</div>` : ''}
+    <div class="nome">${c.nome}</div>
+    <div class="pedine">${(c.qui ?? []).map((i) => pedina(i, 32)).join('')}</div>
+  </div>`;
+}
+
+const TABELLONE =
+  ALTO.map((c, i) => casella(c, i + 1, 1)).join('') +
+  DESTRA.map((c, i) => casella(c, 9, i + 2)).join('') +
+  BASSO.map((c, i) => casella(c, i + 1, 5)).join('') +
+  SINISTRA.map((c, i) => casella(c, 1, i + 2)).join('');
+
+document.getElementById('scena').innerHTML = `
+<div class="palco">
+  <section class="tabellone">
+    ${TABELLONE}
+    <div class="scena carta">
+      <div class="riga-turno">
+        ${pedina(0, 52)}
+        <div class="chi"><small>Tocca a</small>Squadra 1</div>
+        <div class="momento">All'asta</div>
+        <div class="orologio" role="img" aria-label="38 secondi per offrire"><b>38</b></div>
+      </div>
+      <div class="in-vetrina">
+        <div class="negozio">
+          <img src="/illustrazioni/barbiere.webp" alt="" />
+          <div><h2>Barbiere</h2><p>Listino <b>5.000 €</b></p></div>
+        </div>
+        <div class="offerta">
+          <div class="etichetta">Offerta più alta</div>
+          <div class="cifra">2.900 €</div>
+          <div class="chi">${pedina(2, 34)} Squadra 3</div>
+        </div>
+      </div>
+      <div class="numeri">
+        <div><div class="cifra">100</div><div class="etichetta">clienti per giro</div></div>
+        <div><div class="cifra">25 €</div><div class="etichetta">paga ogni cliente</div></div>
+        <div><div class="cifra">5 €</div><div class="etichetta">costa ogni cliente</div></div>
+        <div><div class="cifra">1.000 €</div><div class="etichetta">costi fissi per giro</div></div>
+      </div>
+      <div class="rilanci">
+        ${SQUADRE.map((s, i) => `
+          <div class="rilancio">
+            <div class="chi">${pedina(i, 30)} ${s.nome}${i === 2 ? '<span class="primo">in testa</span>' : ''}</div>
+            <div class="due"><button class="pulsante oro">3.100 €</button><button class="pulsante">3.900 €</button></div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </section>
+  <aside class="lato">
+    <div class="tempo carta">
+      <div class="etichetta">Tempo rimasto</div>
+      <div class="cifra">28:14</div>
+      <div class="barra"><i></i></div>
+      <div class="giro">Giro 2 di 3</div>
+    </div>
+    <div class="squadre carta">
+      ${SQUADRE.map((s, i) => `
+        <div class="squadra ${i === 0 ? 'di-turno' : ''}">
+          ${pedina(i, 50)}
+          <div><div class="nome">${s.nome}${i === 0 ? '<span class="turno">di turno</span>' : ''}</div><div class="cifra">${s.contanti}</div></div>
+        </div>`).join('')}
+    </div>
+    <div class="evento carta">Evento: costi fissi <b>+5%</b></div>
+    <button class="pulsante">Menu del docente</button>
+  </aside>
+</div>`;
+
+const voce = (testo, s) => `<a href="?stile=${s}" aria-current="${s === stile}">${testo}</a>`;
+document.querySelector('.scelte').innerHTML =
+  voce('Essenziale, arcade', 'arcade') + voce('Essenziale, neon', 'neon') +
+  `<a href="${neon ? 'insegne-al-neon.html' : 'citta-arcade.html'}">Confronta con la versione piena</a>`;
+
+// La scena si rimpicciolisce per entrare nella finestra, come fa il "palco" dell'app.
+function adatta() {
+  const el = document.querySelector('.palco');
+  const alto = 48;
+  const k = Math.min(innerWidth / 1600, (innerHeight - alto) / 900, 2);
+  el.style.transform = `translate(${-800 * k}px, ${-450 * k + alto / 2}px) scale(${k})`;
+}
+addEventListener('resize', adatta);
+adatta();
+</script>
+</body>
+</html>

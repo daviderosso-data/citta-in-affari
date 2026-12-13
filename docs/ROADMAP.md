@@ -2,6 +2,23 @@
 
 L'MVP implementa il **livello 1**. Qui sono raccolti il piano di lavoro aggiornato, i livelli successivi e le idee rimandate. Nel codice i livelli sono interruttori in `rules.features`.
 
+## Nuova grafica (richiesta del 13 dicembre 2026)
+
+Il docente ha chiesto una grafica "più stimolante e colorata, con sprite, animazioni 3D e immagini", adatta a ragazzi delle superiori, e poi una lavagna **meno piena di informazioni**. Fra i bozzetti in `bozzetti/` ha scelto la versione **essenziale**; lo stile è "città arcade" (quello "insegne al neon" resta nei bozzetti come alternativa).
+
+Cosa non cambia: regole, motore, durata della partita (ogni effetto dura al massimo 2 secondi e si salta con un tocco), leggibilità per i DSA (stesso carattere, numeri separati dal testo, forma e colore insieme), "grafica semplificata" che spegne tutto.
+
+| Tappa | Contenuto | Stato |
+|---|---|---|
+| f2 | Stile essenziale sulla lavagna: tavolozza, sfondo, pulsanti con rilievo, caselle con disegno e nome, colonna laterale con i soli contanti, asta ridisegnata | fatta |
+| f3 | Stessa tavolozza su telefono e area docente (`src/pagine.css`); gli altri pannelli della lavagna (domande, quiz a raffica, conto del Via, gestione) ridisegnati con lo stesso criterio "poche cose"; pedine che saltano casella per casella | da fare |
+| f4 | Effetti animati: monete nei contanti al Via, numeri che scorrono, coriandoli sulla risposta giusta, timbro "Venduto" | da fare |
+| f5 | Personaggi: una mascotte per pedina, con tre espressioni (servono disegni nuovi) | da decidere |
+| f6 | Carte illustrate per imprevisti, fornitori, eventi e investimenti (servono disegni nuovi) | da fare |
+| f7 | Città 3D sulla lavagna: i negozi spuntano quando vengono comprati | da decidere, per ultima |
+
+Suoni: restano fuori finché il docente non li chiede.
+
 ## Revisione delle regole (richieste del 12 dicembre 2026)
 
 Dopo la prova della tappa b il docente ha chiesto un gioco con più domande e più gestione. Le novità si inseriscono **prima del database** (tappa c): il database salva regole, risposte e risultati, quindi conviene costruirlo sulle regole definitive; e la modalità Individuale (tappa d) nasce direttamente con le regole nuove, senza rifare il lavoro due volte.

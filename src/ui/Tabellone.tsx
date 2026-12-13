@@ -1,10 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { businessById, effectiveReceipt, ownerOf } from '../game';
+import { businessById, ownerOf } from '../game';
 import type { Content, GameState, SeatId, TileKind } from '../game';
-import { euro } from '../lib/formato';
 import { Forma, identita } from './identita';
+import { Illustrazione } from './Illustrazione';
 
 // Il tabellone 2D: le 24 caselle formano un anello di 9 × 5 attorno al pannello centrale.
+// Su ogni casella c'è il minimo: disegno e nome. Prezzi e scontrini si leggono nel pannello
+// centrale quando una pedina ci arriva sopra.
 
 const COLONNE = 9;
 const RIGHE = 5;
@@ -38,6 +40,9 @@ const NOME_BREVE: Record<Exclude<TileKind, 'attivita'>, string> = {
   sosta: 'Sosta libera',
 };
 
+/** Le categorie che hanno un colore sul tabellone (la striscia in cima alla casella). */
+const CATEGORIE = ['ristorazione', 'benessere', 'servizi'];
+
 export function Tabellone({
   state,
   content,
@@ -60,28 +65,31 @@ export function Tabellone({
         const qui = state.seats.filter((s) => posizioni[s.id] === i);
         const classi = ['casella', `casella-${t.kind}`];
         if (evidenzia === i) classi.push('casella-attiva');
+        const stile: CSSProperties & Record<string, string | number> = { gridColumn: col, gridRow: riga };
 
         let corpo: ReactNode;
         if (t.kind === 'attivita' && t.businessId) {
           const b = businessById(content, t.businessId);
           const owner = ownerOf(state, b.id);
-          const stileTenda = owner ? ({ '--tenda': identita(owner.color).colore } as CSSProperties) : undefined;
+          const categoria = CATEGORIE.find((c) => b.tags.includes(c));
+          if (categoria) classi.push(`casella-${categoria}`);
+          if (owner) {
+            classi.push('casella-venduta');
+            stile['--proprietario'] = identita(owner.color).colore;
+          }
           corpo = (
             <>
-              <div className={owner ? 'tenda tenda-venduta' : 'tenda'} style={stileTenda}>
-                {owner && <Forma indice={owner.color} size={22} />}
+              <div className="casella-categoria" />
+              <div className="casella-disegno">
+                <Illustrazione id={b.id} size={76} />
               </div>
               <div className="casella-nome">{b.name}</div>
-              <div className="casella-info">
-                {owner ? (
-                  <>
-                    <span className="casella-proprietario">{owner.name}</span>
-                    <span>Paghi {euro(effectiveReceipt(state, content, b))}</span>
-                  </>
-                ) : (
-                  <span className="casella-prezzo">{euro(b.price)}</span>
-                )}
-              </div>
+              {owner && (
+                // Comprata: bordo del colore di chi l'ha comprata, e la sua forma nell'angolo
+                <span className="casella-proprietario" role="img" aria-label={`Di ${owner.name}`}>
+                  <Forma indice={owner.color} size={26} />
+                </span>
+              )}
             </>
           );
         } else {
@@ -97,13 +105,13 @@ export function Tabellone({
         }
 
         return (
-          <div key={i} className={classi.join(' ')} style={{ gridColumn: col, gridRow: riga }}>
+          <div key={i} className={classi.join(' ')} style={stile}>
             {corpo}
             {qui.length > 0 && (
               <div className="casella-pedine">
                 {qui.map((s) => (
                   <span key={s.id} className="pedina" title={s.name}>
-                    <Forma indice={s.color} size={32} />
+                    <Forma indice={s.color} size={30} />
                   </span>
                 ))}
               </div>

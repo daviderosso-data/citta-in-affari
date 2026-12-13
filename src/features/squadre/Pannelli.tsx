@@ -324,93 +324,78 @@ export function PannelloAsta({
 
   return (
     <div className="pannello-corpo asta">
-      <div className="asta-scheda">
-        <div className="insegna">
-          <div className="tenda tenda-grande" />
-          <div className="insegna-corpo">
-            <div className="insegna-testa">
-              <h2 className="insegna-nome">{b.name}</h2>
-              <Illustrazione id={b.id} size={62} />
-            </div>
-            <dl className="scheda-dati">
-              <div>
-                <dt>Prezzo di listino</dt>
-                <dd>{euro(b.price)}</dd>
-              </div>
-              <div>
-                <dt>Clienti per giro</dt>
-                <dd>{numero(f.customers)}</dd>
-              </div>
-              <div>
-                <dt>Ogni cliente paga</dt>
-                <dd>{euroPreciso(f.servicePrice)}</dd>
-              </div>
-              <div>
-                <dt>Ogni cliente costa</dt>
-                <dd>{euro(f.variableCost)}</dd>
-              </div>
-              <div>
-                <dt>Costi fissi per giro</dt>
-                <dd>{euro(f.fixedCosts)}</dd>
-              </div>
-            </dl>
+      {/* In grande solo due cose: che cosa si compra e qual è l'offerta da battere. */}
+      <div className="asta-vetrina">
+        <div className="asta-negozio">
+          <Illustrazione id={b.id} size={150} />
+          <div>
+            <h2>{b.name}</h2>
+            <p>
+              Listino <strong>{euro(b.price)}</strong>
+            </p>
           </div>
         </div>
-        {!inTesta && (
-          <button type="button" className="pulsante secondario" disabled={!pronto} onClick={() => dispatch({ type: 'AUCTION_END' })}>
-            Nessuno la vuole
-          </button>
-        )}
-      </div>
-
-      <div className="asta-gara">
         <div className="asta-offerta">
-          <div>
-            <span className="etichetta">{inTesta ? 'Offerta più alta' : "Base d'asta"}</span>
-            <strong className="asta-cifra">{euro(inTesta ? lot.amount : lot.base)}</strong>
-          </div>
+          <span className="etichetta">{inTesta ? 'Offerta più alta' : "Base d'asta"}</span>
+          <strong className="asta-cifra">{euro(inTesta ? lot.amount : lot.base)}</strong>
           {inTesta ? (
             <div className="asta-capofila">
-              <Forma indice={inTesta.color} size={40} />
-              <div>
-                <span className="etichetta">In testa</span>
-                <strong>{inTesta.name}</strong>
-              </div>
+              <Forma indice={inTesta.color} size={34} />
+              <span>{inTesta.name}</span>
             </div>
           ) : (
-            <p className="asta-attesa">Ancora nessuna offerta</p>
+            <button type="button" className="pulsante secondario" disabled={!pronto} onClick={() => dispatch({ type: 'AUCTION_END' })}>
+              Nessuno la vuole
+            </button>
           )}
         </div>
-
-        <ul className="asta-squadre">
-          {state.seats.map((s) => {
-            const limite = bidLimit(state.rules, s);
-            const suaOfferta = s.id === lot.leader;
-            return (
-              <li key={s.id} className={suaOfferta ? 'asta-squadra asta-in-testa' : 'asta-squadra'}>
-                <div className="asta-squadra-nome">
-                  <Forma indice={s.color} size={26} />
-                  <strong>{s.name}</strong>
-                  {suaOfferta && <span className="squadra-turno">in testa</span>}
-                  {!suaOfferta && limite < minimo && <span className="asta-fuori">non può offrire</span>}
-                </div>
-                <button
-                  type="button"
-                  className="pulsante primario asta-rilancio"
-                  disabled={!pronto || suaOfferta || minimo > limite}
-                  aria-label={`${s.name} offre ${euro(minimo)}`}
-                  onClick={() => dispatch({ type: 'BID', seatId: s.id, businessId: lot.businessId, amount: minimo })}
-                >
-                  {euro(minimo)}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="suggerimento">
-          Ogni squadra tocca la cifra che vuole offrire. Chi vince farà il quiz a raffica: il prezzo può scendere o salire.
-        </p>
       </div>
+
+      {/* I quattro numeri che servono per decidere quanto offrire */}
+      <dl className="asta-numeri">
+        <div>
+          <dd>{numero(f.customers)}</dd>
+          <dt>clienti per giro</dt>
+        </div>
+        <div>
+          <dd>{euroPreciso(f.servicePrice)}</dd>
+          <dt>paga ogni cliente</dt>
+        </div>
+        <div>
+          <dd>{euro(f.variableCost)}</dd>
+          <dt>costa ogni cliente</dt>
+        </div>
+        <div>
+          <dd>{euro(f.fixedCosts)}</dd>
+          <dt>costi fissi per giro</dt>
+        </div>
+      </dl>
+
+      <ul className="asta-squadre">
+        {state.seats.map((s) => {
+          const limite = bidLimit(state.rules, s);
+          const suaOfferta = s.id === lot.leader;
+          return (
+            <li key={s.id} className={suaOfferta ? 'asta-squadra asta-in-testa' : 'asta-squadra'}>
+              <div className="asta-squadra-nome">
+                <Forma indice={s.color} size={24} />
+                <strong>{s.name}</strong>
+                {suaOfferta && <span className="squadra-turno">in testa</span>}
+                {!suaOfferta && limite < minimo && <span className="asta-fuori">non può offrire</span>}
+              </div>
+              <button
+                type="button"
+                className="pulsante primario asta-rilancio"
+                disabled={!pronto || suaOfferta || minimo > limite}
+                aria-label={`${s.name} offre ${euro(minimo)}`}
+                onClick={() => dispatch({ type: 'BID', seatId: s.id, businessId: lot.businessId, amount: minimo })}
+              >
+                {euro(minimo)}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

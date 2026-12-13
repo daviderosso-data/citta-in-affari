@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bozzetto: Città arcade</title>
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/400.css" />
+<link rel="stylesheet" href="/node_modules/@fontsource/atkinson-hyperlegible/700.css" />
+<style>
+/*
+  BOZZETTO, non fa parte dell'app: serve solo a scegliere la direzione della nuova grafica.
+  Stessa schermata (asta del Barbiere) in due varianti: "giorno" e "sera".
+  Indirizzo: /bozzetti/citta-arcade.html?tema=giorno|sera&vista=lavagna|telefono
+*/
+:root {
+  --inchiostro: #1b1464;
+  --carta: #ffffff;
+  --giallo: #ffcc00;
+  --giallo-ombra: #c99300;
+  --ristorazione: #ff6a3d;
+  --benessere: #f0479a;
+  --servizi: #12b5c9;
+  --imprevisto: #7c3aed;
+  --fornitore: #15803d;
+  --sosta: #64748b;
+  --ombra: var(--inchiostro);
+  --fuori: var(--inchiostro); /* testo scritto direttamente sullo sfondo */
+  --tavolo: rgba(255, 255, 255, 0.45);
+}
+html[data-tema='giorno'] {
+  --sfondo: linear-gradient(180deg, #35b6ff 0%, #9fe3ff 55%, #d9f7ff 100%);
+  --raggi: rgba(255, 255, 255, 0.16);
+}
+html[data-tema='sera'] {
+  --sfondo: linear-gradient(180deg, #1c0f52 0%, #45209c 55%, #8a2be2 100%);
+  --raggi: rgba(255, 255, 255, 0.05);
+  --ombra: #0c0530;
+  --fuori: #ffffff;
+  --tavolo: rgba(18, 8, 60, 0.45);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  color: var(--inchiostro);
+  background: var(--sfondo);
+  overflow: hidden;
+}
+/* i raggi che girano piano dietro a tutto: l'unico movimento continuo dello sfondo */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -60vmax;
+  background: repeating-conic-gradient(from 0deg, var(--raggi) 0 9deg, transparent 9deg 18deg);
+  animation: gira 140s linear infinite;
+  pointer-events: none;
+}
+@keyframes gira { to { transform: rotate(360deg); } }
+
+.scelte {
+  position: fixed; z-index: 5; top: 8px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap;
+}
+.scelte a {
+  font-family: inherit; font-weight: 700; font-size: 14px; line-height: 1; text-decoration: none; color: var(--inchiostro);
+  background: #fff; border: 2px solid var(--inchiostro); border-radius: 999px; padding: 8px 12px;
+}
+.scelte a[aria-current='true'] { background: var(--giallo); }
+
+.palco {
+  position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px;
+  transform-origin: 0 0; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) 372px;
+  grid-template-rows: minmax(0, 1fr); gap: 16px;
+}
+
+/* ───── pezzi comuni: tutto è una "figurina" con bordo spesso e ombra piena ───── */
+.figurina {
+  background: var(--carta); border: 4px solid var(--inchiostro); border-radius: 18px;
+  box-shadow: 0 6px 0 var(--ombra);
+}
+.pulsante {
+  font-family: inherit; font-weight: 700; font-size: 26px; line-height: 1; color: var(--inchiostro); background: var(--carta);
+  border: 4px solid var(--inchiostro); border-radius: 16px; min-height: 68px; padding: 0 18px;
+  box-shadow: 0 6px 0 var(--ombra); display: grid; place-items: center; cursor: pointer;
+}
+.pulsante.oro { background: var(--giallo); box-shadow: 0 6px 0 var(--giallo-ombra), 0 6px 0 4px var(--inchiostro); }
+.moneta {
+  display: inline-grid; place-items: center; flex: none; width: 1.05em; height: 1.05em; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3a6 0 18%, var(--giallo) 19% 62%, #e0a800 63%);
+  border: 0.09em solid #a86f00; font-size: inherit; vertical-align: -0.15em;
+}
+.moneta::after { content: '€'; font-weight: 700; font-size: 0.6em; color: #8a5a00; }
+.cifra { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pulsante { white-space: nowrap; }
+.etichetta { font-size: 15px; color: #4c4a7a; }
+
+/* ───── tabellone ───── */
+.tabellone {
+  display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: 150px repeat(3, minmax(0, 1fr)) 150px; gap: 8px; min-height: 0;
+  background: var(--tavolo); border-radius: 26px; padding: 10px;
+}
+.casella {
+  position: relative; background: var(--carta); border: 3px solid var(--inchiostro); border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ombra); overflow: hidden; display: flex; flex-direction: column;
+}
+.casella .fascia { height: 60px; background: var(--c); border-bottom: 3px solid var(--inchiostro); flex: none; }
+.casella .disegno {
+  position: absolute; top: 4px; right: 6px; width: 52px; height: 52px; border-radius: 50%;
+  background: #fff; border: 3px solid var(--inchiostro); display: grid; place-items: center;
+}
+.casella .disegno img { width: 40px; height: 40px; }
+.casella .nome { padding: 6px 8px 0; font-size: 17px; font-weight: 700; line-height: 1.1; }
+.casella .prezzo {
+  margin: 6px 8px 0; align-self: flex-start; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: #eef0ff; border-radius: 999px; padding: 3px 9px;
+}
+.casella .pedine { position: absolute; right: 5px; bottom: 4px; display: flex; gap: 2px; }
+.casella.venduta { border-color: var(--p); box-shadow: 0 4px 0 var(--p); }
+.casella.venduta .prezzo { background: var(--p); color: #fff; }
+.casella .bandiera { position: absolute; top: 11px; left: 8px; }
+.casella.speciale { background: var(--c); color: #fff; align-items: center; justify-content: center; text-align: center; gap: 4px; }
+.casella.speciale .glifo {
+  width: 58px; height: 58px; border-radius: 50%; background: #fff; color: var(--c);
+  display: grid; place-items: center; font-size: 38px; font-weight: 700; border: 3px solid var(--inchiostro);
+}
+.casella.speciale .nome { padding: 0; max-width: none; font-size: 18px; }
+.casella.via { color: var(--inchiostro); }
+.casella.via .glifo { color: var(--inchiostro); }
+.casella.attiva { outline: 6px solid var(--giallo); outline-offset: 2px; animation: pulsa 1.4s ease-in-out infinite; z-index: 2; }
+@keyframes pulsa { 50% { outline-color: #fff; } }
+.pedina-viva { animation: salta 0.9s ease-in-out infinite; }
+@keyframes salta { 50% { transform: translateY(-9px); } }
+
+/* ───── pannello centrale: l'asta ───── */
+.centro { grid-column: 2 / 9; grid-row: 2 / 5; display: flex; flex-direction: column; overflow: hidden; }
+.centro-testa {
+  display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: var(--squadra); color: #fff;
+  border-bottom: 4px solid var(--inchiostro);
+}
+.centro-testa .chi { font-size: 30px; font-weight: 700; line-height: 1; }
+.centro-testa small { display: block; font-size: 15px; font-weight: 400; opacity: 0.95; }
+.centro-testa .titolo { margin-left: auto; font-size: 26px; font-weight: 700; }
+.orologio {
+  width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: conic-gradient(var(--giallo) 0 78%, rgba(255, 255, 255, 0.35) 78%); border: 4px solid var(--inchiostro);
+}
+.orologio b { width: 56px; height: 56px; border-radius: 50%; background: #fff; color: var(--inchiostro); display: grid; place-items: center; font-size: 28px; }
+.centro-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; gap: 18px; padding: 16px 18px; }
+
+.scheda { border: 4px solid var(--inchiostro); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.tenda {
+  height: 44px; flex: none; border-bottom: 4px solid var(--inchiostro);
+  background: repeating-linear-gradient(90deg, var(--c) 0 30px, #fff 30px 60px);
+}
+.scheda-testa { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 4px; }
+.scheda-testa h2 { margin: 0; font-size: 34px; line-height: 1; }
+.scheda-testa .tipo { display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 700; color: #fff; background: var(--c); border-radius: 999px; padding: 4px 10px; }
+/* testo bianco solo sul rosa scuro: sul corallo e sul turchese il bozzetto userebbe l'inchiostro */
+.scheda-testa img { width: 96px; height: 96px; animation: dondola 3.2s ease-in-out infinite; }
+@keyframes dondola { 50% { transform: rotate(-4deg) scale(1.04); } }
+.scheda dl { margin: 0; padding: 0 14px 6px; }
+.scheda dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-top: 2px dashed #d9dcf5; font-size: 18px; }
+.scheda dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.offerte { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.in-testa {
+  position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-radius: 16px;
+  background: var(--giallo); border: 4px solid var(--inchiostro); box-shadow: 0 6px 0 var(--giallo-ombra);
+}
+.in-testa .cifra { font-size: 46px; line-height: 1; display: flex; align-items: center; gap: 10px; }
+.in-testa .chi { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; background: #fff; border: 3px solid var(--inchiostro); border-radius: 999px; padding: 6px 14px 6px 8px; }
+.vola { position: absolute; left: 34px; top: 4px; font-size: 26px; animation: vola 1.8s ease-out infinite; opacity: 0; }
+.vola:nth-child(2) { left: 70px; animation-delay: 0.5s; }
+.vola:nth-child(3) { left: 108px; animation-delay: 1s; }
+@keyframes vola { 0% { transform: translateY(18px) scale(0.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-46px) scale(1); opacity: 0; } }
+.rilanci { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-height: 0; }
+.rilancio { border: 3px solid var(--inchiostro); border-radius: 16px; padding: 6px 12px 13px; min-height: 0; background: #f4f5ff; display: flex; flex-direction: column; gap: 8px; }
+.rilancio .chi { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 700; }
+.rilancio .due { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+.rilancio .pulsante { font-size: 22px; min-height: 64px; padding: 0 4px; }
+.rilancio.capofila { background: #fff7cc; }
+.nota { font-size: 16px; color: #4c4a7a; margin: 0; }
+
+/* ───── colonna laterale ───── */
+.lato { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.tempo { padding: 12px 16px; }
+.tempo .cifra { font-size: 60px; line-height: 1; }
+.barra { height: 16px; border-radius: 999px; border: 3px solid var(--inchiostro); margin-top: 8px; overflow: hidden; background: #fff; }
+.barra i { display: block; height: 100%; width: 62%; background: repeating-linear-gradient(115deg, var(--giallo) 0 12px, #ffe680 12px 24px); }
+.tempo .riga { display: flex; justify-content: space-between; font-weight: 700; font-size: 18px; margin-top: 6px; }
+.evento { padding: 10px 16px; background: #f3ecff; font-size: 18px; }
+.evento b { color: var(--imprevisto); }
+.squadra { position: relative; flex: 1; padding: 8px 14px; display: grid; grid-template-columns: 58px 1fr; column-gap: 12px; align-items: center; border-left: 14px solid var(--p); }
+.squadra h3 { margin: 0; font-size: 23px; }
+.squadra .soldi { font-size: 25px; display: flex; align-items: center; gap: 7px; }
+.squadra .mini { grid-column: 1 / -1; display: flex; gap: 8px; font-size: 15px; }
+.squadra .mini span { background: #eef0ff; border-radius: 999px; padding: 3px 10px; }
+.squadra.di-turno { background: #fff7cc; transform: translateX(-10px); }
+.squadra .turno { position: absolute; top: -12px; right: 12px; background: var(--inchiostro); color: #fff; font-weight: 700; font-size: 15px; border-radius: 999px; padding: 4px 12px; animation: salta 1.2s ease-in-out infinite; }
+.lato .pulsante { flex: none; }
+
+/* ───── telefono ───── */
+.telefono {
+  position: absolute; left: 50%; top: 50%; width: 375px; height: 812px; transform-origin: 0 0;
+  border: 10px solid #0c0530; border-radius: 44px; overflow: hidden; background: var(--sfondo); display: flex; flex-direction: column;
+}
+.tel-testa { background: var(--squadra); color: #fff; padding: 14px 14px 12px; border-bottom: 4px solid var(--inchiostro); }
+.tel-testa .chi { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; }
+.tel-soldi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.tel-soldi > div { background: #fff; color: var(--inchiostro); border: 3px solid var(--inchiostro); border-radius: 14px; padding: 6px 10px; }
+.tel-soldi .cifra { font-size: 22px; display: flex; align-items: center; gap: 6px; }
+.tel-corpo { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.tel-carta { padding: 0 0 14px; overflow: hidden; text-align: center; }
+.tel-carta img { width: 92px; height: 92px; margin-top: 8px; animation: dondola 3.2s ease-in-out infinite; }
+.tel-carta h2 { margin: 2px 12px 0; font-size: 25px; line-height: 1.1; }
+.tel-carta .nota { margin: 6px 12px 0; }
+.passo { display: grid; grid-template-columns: 64px 1fr 64px; gap: 8px; align-items: center; margin: 12px 12px 0; }
+.passo .pulsante { padding: 0; font-size: 34px; }
+.passo .cifra { font-size: 29px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tel-tempo { display: flex; align-items: center; gap: 10px; color: var(--fuori); font-weight: 700; font-size: 18px; }
+.tel-tempo .barra { flex: 1; margin: 0; }
+.tel-corpo .pulsante { width: 100%; }
+.tel-corpo .pulsante.oro { min-height: 76px; font-size: 28px; }
+.spinta { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+</style>
+</head>
+<body>
+<nav class="scelte" aria-label="Varianti del bozzetto"></nav>
+<main id="scena"></main>
+
+<script>
+// Dati finti, solo per riempire il bozzetto.
+const q = new URLSearchParams(location.search);
+const tema = q.get('tema') === 'sera' ? 'sera' : 'giorno';
+const vista = q.get('vista') === 'telefono' ? 'telefono' : 'lavagna';
+document.documentElement.dataset.tema = tema;
+
+const SQUADRE = [
+  { nome: 'Squadra 1', colore: '#1d5fd1', forma: 'cerchio', contanti: '10.700 €', patrimonio: '10.700 €', attivita: 0 },
+  { nome: 'Squadra 2', colore: '#d9480f', forma: 'triangolo', contanti: '6.100 €', patrimonio: '9.700 €', attivita: 1 },
+  { nome: 'Squadra 3', colore: '#0b8a6a', forma: 'quadrato', contanti: '5.400 €', patrimonio: '10.400 €', attivita: 1 },
+  { nome: 'Squadra 4', colore: '#8a3fc7', forma: 'rombo', contanti: '10.200 €', patrimonio: '10.200 €', attivita: 0 },
+];
+
+/** La pedina-personaggio: stessa forma e stesso colore di oggi, con due occhi e un sorriso. */
+function pedina(i, lato = 30, viva = false) {
+  const s = SQUADRE[i];
+  const corpo = {
+    cerchio: '<circle cx="12" cy="12" r="10"/>',
+    triangolo: '<polygon points="12,2 22.5,21 1.5,21"/>',
+    quadrato: '<rect x="2.5" y="2.5" width="19" height="19" rx="3.5"/>',
+    rombo: '<polygon points="12,1 23,12 12,23 1,12"/>',
+  }[s.forma];
+  const y = s.forma === 'triangolo' ? 14.5 : 11;
+  return `<svg class="${viva ? 'pedina-viva' : ''}" width="${lato}" height="${lato}" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="${s.colore}" stroke="#1b1464" stroke-width="1.5" stroke-linejoin="round">${corpo}</g>
+    <circle cx="9" cy="${y}" r="2.3" fill="#fff"/><circle cx="15" cy="${y}" r="2.3" fill="#fff"/>
+    <circle cx="9.5" cy="${y + 0.3}" r="1.1" fill="#1b1464"/><circle cx="15.5" cy="${y + 0.3}" r="1.1" fill="#1b1464"/>
+    <path d="M9.5 ${y + 4} q2.5 2.2 5 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`;
+}
+
+const A = (id, nome, cat, prezzo, extra = {}) => ({ tipo: 'attivita', id, nome, cat, prezzo, ...extra });
+const S = (tipo, nome, glifo) => ({ tipo, nome, glifo });
+const IMP = S('imprevisto', 'Imprevisto', '?');
+const FOR = S('fornitore', 'Fornitore', '%');
+// Il giro del tabellone, come oggi: riga in alto, colonna destra, riga in basso, colonna sinistra.
+const ALTO = [IMP, A('lavanderia', 'Lavanderia', 'servizi', '3.600 €', { di: 2, paghi: '180 €' }), A('food-truck', 'Food truck', 'ristorazione', '4.000 €'), A('panetteria', 'Panetteria', 'ristorazione', '4.500 €'), FOR, A('gelateria', 'Gelateria', 'ristorazione', '4.800 €', { qui: [2] }), A('barbiere', 'Barbiere', 'benessere', '5.000 €', { attiva: true, qui: [0] }), A('pasticceria', 'Pasticceria', 'ristorazione', '5.400 €'), IMP];
+const DESTRA = [A('centro-unghie', 'Centro unghie', 'benessere', '5.600 €'), S('sosta', 'Sosta libera', 'II'), A('bar', 'Bar', 'ristorazione', '6.000 €', { di: 1, paghi: '300 €' })];
+const BASSO = [IMP, A('centro-estetico', 'Centro estetico', 'benessere', '8.000 €'), A('pizzeria', 'Pizzeria', 'ristorazione', '7.500 €'), A('salone', 'Salone', 'benessere', '7.200 €', { qui: [3] }), FOR, A('profumeria', 'Profumeria', 'servizi', '6.800 €'), A('cocktail-bar', 'Cocktail bar', 'ristorazione', '6.600 €'), A('telefonia', 'Negozio di telefonia', 'servizi', '6.000 €', { qui: [1] }), IMP];
+const SINISTRA = [A('edicola', 'Edicola', 'servizi', '3.000 €'), S('via', 'Via', '▶'), A('palestra', 'Palestra', 'benessere', '9.000 €')];
+
+function casella(c, col, riga) {
+  const posto = `grid-column:${col};grid-row:${riga};`;
+  if (c.tipo !== 'attivita') {
+    return `<div class="casella speciale ${c.tipo}" style="${posto}--c:var(--${c.tipo === 'via' ? 'giallo' : c.tipo})">
+      <div class="glifo" aria-hidden="true">${c.glifo}</div><div class="nome">${c.nome}</div></div>`;
+  }
+  const venduta = c.di !== undefined;
+  return `<div class="casella ${c.attiva ? 'attiva' : ''} ${venduta ? 'venduta' : ''}" style="${posto}--c:var(--${c.cat});${venduta ? `--p:${SQUADRE[c.di].colore}` : ''}">
+    <div class="fascia"></div>
+    <div class="disegno"><img src="/illustrazioni/${c.id}.webp" alt="" /></div>
+    ${venduta ? `<div class="bandiera">${pedina(c.di, 34)}</div>` : ''}
+    <div class="nome">${c.nome}</div>
+    <div class="prezzo">${venduta ? 'Paghi ' + c.paghi : c.prezzo}</div>
+    <div class="pedine">${(c.qui ?? []).map((i) => pedina(i, 34, c.attiva)).join('')}</div>
+  </div>`;
+}
+
+const TABELLONE =
+  ALTO.map((c, i) => casella(c, i + 1, 1)).join('') +
+  DESTRA.map((c, i) => casella(c, 9, i + 2)).join('') +
+  BASSO.map((c, i) => casella(c, i + 1, 5)).join('') +
+  SINISTRA.map((c, i) => casella(c, 1, i + 2)).join('');
+
+const SCHEDA = `
+  <div class="scheda" style="--c:var(--benessere)">
+    <div class="tenda"></div>
+    <div class="scheda-testa">
+      <div><h2>Barbiere</h2><span class="tipo">Benessere</span></div>
+      <img src="/illustrazioni/barbiere.webp" alt="" />
+    </div>
+    <dl>
+      <div><dt>Prezzo di listino</dt><dd>5.000 €</dd></div>
+      <div><dt>Clienti per giro</dt><dd>100</dd></div>
+      <div><dt>Ogni cliente paga</dt><dd>25 €</dd></div>
+      <div><dt>Ogni cliente costa</dt><dd>5 €</dd></div>
+      <div><dt>Costi fissi per giro</dt><dd>1.000 €</dd></div>
+    </dl>
+  </div>`;
+
+const LAVAGNA = `
+<div class="palco">
+  <section class="tabellone">
+    ${TABELLONE}
+    <div class="centro figurina" style="--squadra:${SQUADRE[0].colore}">
+      <header class="centro-testa">
+        ${pedina(0, 60)}
+        <div class="chi"><small>Tocca a</small>Squadra 1</div>
+        <div class="titolo">All'asta: Barbiere</div>
+        <div class="orologio" role="img" aria-label="38 secondi per offrire"><b>38</b></div>
+      </header>
+      <div class="centro-corpo">
+        ${SCHEDA}
+        <div class="offerte">
+          <div class="in-testa">
+            <span class="vola"><span class="moneta"></span></span><span class="vola"><span class="moneta"></span></span><span class="vola"><span class="moneta"></span></span>
+            <div><div class="etichetta" style="color:var(--inchiostro)">Offerta più alta</div><div class="cifra"><span class="moneta"></span>2.900 €</div></div>
+            <div class="chi">${pedina(2, 38)} Squadra 3</div>
+          </div>
+          <div class="rilanci">
+            ${SQUADRE.map((s, i) => `
+              <div class="rilancio ${i === 2 ? 'capofila' : ''}">
+                <div class="chi">${pedina(i, 34)} ${s.nome}</div>
+                <div class="due"><button class="pulsante oro">3.100 €</button><button class="pulsante">3.900 €</button></div>
+              </div>`).join('')}
+          </div>
+          <p class="nota">Chi vince farà il quiz a raffica: il prezzo può scendere o salire.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <aside class="lato">
+    <div class="tempo figurina">
+      <div class="etichetta">Tempo rimasto</div>
+      <div class="cifra">28:14</div>
+      <div class="barra"><i></i></div>
+      <div class="riga"><span>Round 6</span><span>Giro 2 di 3</span></div>
+    </div>
+    <div class="evento figurina"><b>Evento di mercato.</b> Bollette più care: costi fissi +5%.</div>
+    ${SQUADRE.map((s, i) => `
+      <div class="squadra figurina ${i === 0 ? 'di-turno' : ''}" style="--p:${s.colore}">
+        ${i === 0 ? '<span class="turno">di turno</span>' : ''}
+        ${pedina(i, 58)}
+        <div><h3>${s.nome}</h3><div class="soldi cifra"><span class="moneta"></span>${s.contanti}</div></div>
+        <div class="mini"><span>Patrimonio <b>${s.patrimonio}</b></span><span>Attività <b>${s.attivita}</b></span></div>
+      </div>`).join('')}
+    <button class="pulsante">Menu del docente</button>
+  </aside>
+</div>`;
+
+const TELEFONO = `
+<div class="telefono" style="--squadra:${SQUADRE[3].colore}">
+  <header class="tel-testa">
+    <div class="chi">${pedina(3, 44)} Leo</div>
+    <div class="tel-soldi">
+      <div><span class="etichetta">Contanti</span><div class="cifra"><span class="moneta"></span>9.700 €</div></div>
+      <div><span class="etichetta">Patrimonio</span><div class="cifra">9.700 €</div></div>
+    </div>
+  </header>
+  <div class="tel-corpo">
+    <div class="tel-tempo"><span>38 secondi</span><div class="barra"><i></i></div></div>
+    <section class="tel-carta figurina" style="--c:var(--benessere)">
+      <div class="tenda"></div>
+      <img src="/illustrazioni/barbiere.webp" alt="" />
+      <h2>La tua offerta per Barbiere</h2>
+      <div class="passo">
+        <button class="pulsante" aria-label="Offri meno">−</button>
+        <div class="cifra"><span class="moneta"></span>2.900 €</div>
+        <button class="pulsante" aria-label="Offri di più">+</button>
+      </div>
+      <p class="nota">Base d'asta 2.500 €. Puoi offrire fino a 9.700 €.</p>
+    </section>
+    <div class="spinta">
+      <button class="pulsante oro">Consegna la busta</button>
+      <button class="pulsante">Non partecipo</button>
+    </div>
+  </div>
+</div>`;
+
+document.getElementById('scena').innerHTML = vista === 'telefono' ? TELEFONO : LAVAGNA;
+
+const voce = (testo, t, v) => `<a href="?tema=${t}&vista=${v}" aria-current="${t === tema && v === vista}">${testo}</a>`;
+document.querySelector('.scelte').innerHTML =
+  voce('Giorno, lavagna', 'giorno', 'lavagna') + voce('Giorno, telefono', 'giorno', 'telefono') +
+  voce('Sera, lavagna', 'sera', 'lavagna') + voce('Sera, telefono', 'sera', 'telefono') +
+  `<a href="insegne-al-neon.html?vista=${vista}">Altro stile: Insegne al neon</a>`;
+
+// La scena si rimpicciolisce per entrare nella finestra, come fa il "palco" dell'app.
+function adatta() {
+  const el = document.querySelector('.palco, .telefono');
+  const [l, a] = vista === 'telefono' ? [375, 812] : [1600, 900];
+  const alto = 48;
+  const k = Math.min(innerWidth / l, (innerHeight - alto) / a, vista === 'telefono' ? 1 : 2);
+  el.style.transform = `translate(${(-l * k) / 2}px, ${(-a * k) / 2 + alto / 2}px) scale(${k})`;
+}
+addEventListener('resize', adatta);
+adatta();
+</script>
+</body>
+</html>
