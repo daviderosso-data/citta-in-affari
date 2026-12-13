@@ -341,6 +341,20 @@ ul {
 /* Comprata: bordo spesso del colore di chi l'ha comprata, e la sua forma nell'angolo (mai solo il colore) */
 .casella-venduta {
   border: 4px solid var(--proprietario);
+  /* Appena comprata, la casella fa un piccolo balzo */
+  animation: casella-comprata 450ms ease-out;
+}
+
+@keyframes casella-comprata {
+  0% {
+    transform: scale(1.14);
+  }
+  60% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 .casella-proprietario {
@@ -1123,6 +1137,7 @@ ul {
 
 /* Riepilogo del turno */
 .riepilogo {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1198,6 +1213,27 @@ ul {
   border-radius: 12px;
   background: var(--piazza);
   font-size: 26px;
+}
+
+/* Coriandoli grandi: devono vedersi dal fondo dell'aula */
+.riepilogo .coriandoli {
+  font-size: 30px;
+}
+
+.esito-corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Un'attività appena comprata: disegno a sinistra, timbro "Venduto" prima del prezzo */
+.esito-venduta {
+  background: #fff3b8;
+  border: 3px solid var(--inchiostro);
+}
+
+.esito-venduta .timbro {
+  flex: none;
+  font-size: 30px;
 }
 
 .esito-testo {
@@ -1714,6 +1750,7 @@ ul {
 }
 
 .squadra-riga {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1727,6 +1764,18 @@ ul {
   border: 0;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/* La variazione dei contanti compare a destra della riga, non accanto al numero: lì c'è più posto */
+.squadra-contanti.contanti {
+  position: static;
+}
+
+.squadra-riga .variazione {
+  left: auto;
+  right: 12px;
+  top: 64%;
+  margin-left: 0;
 }
 
 .squadra-riga:focus-visible {
@@ -2207,6 +2256,7 @@ td.totale {
   .dado-rotola,
   .conto-riga,
   .pedina,
+  .casella-venduta,
   .scontrino {
     animation: none;
   }

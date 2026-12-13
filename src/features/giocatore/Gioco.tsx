@@ -3,6 +3,7 @@
 // Qui arriva solo la vista pubblica dello stato: le risposte giuste non ci sono finché
 // la domanda è aperta (vedi src/game/public.ts).
 
+import { Contanti, Coriandoli } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { useEffect, useMemo, useState } from 'react';
 import { mazzo, TEMPI_UI } from '../../content';
@@ -140,7 +141,9 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
         <dl className="cruscotto-soldi">
           <div>
             <dt>Contanti</dt>
-            <dd>{euro(seat.cash)}</dd>
+            <dd>
+              <Contanti valore={seat.cash} />
+            </dd>
           </div>
           <div>
             <dt>Patrimonio</dt>
@@ -232,6 +235,7 @@ export function Verdetto({ q, a }: { q: AskedQuestion; a: Answer }) {
   if (q.correct === NASCOSTA) return null;
   return (
     <div className={a.correct ? 'esito-risposta giusta' : 'esito-risposta sbagliata'}>
+      {a.correct && <Coriandoli />}
       <strong>
         <span aria-hidden="true">{a.correct ? '✓ ' : '✗ '}</span>
         {a.correct ? 'Risposta corretta' : a.choice === null ? 'Tempo scaduto' : 'Risposta sbagliata'}

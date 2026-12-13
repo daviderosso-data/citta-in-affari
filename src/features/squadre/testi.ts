@@ -9,6 +9,8 @@ export interface RigaEsito {
   /** Variazione dei contanti, se c'è. */
   importo?: number;
   nota?: string;
+  /** Id dell'attività appena comprata: il riepilogo ci mette il disegno e il timbro "Venduto". */
+  venduta?: string;
 }
 
 /** L'esito delle aste del turno: chi ha comprato, a quanto, e com'è andato il quiz a raffica. */
@@ -31,6 +33,7 @@ export function righeAsta(state: GameState, content: Content): RigaEsito[] {
       testo: `${vincitore.name} compra: ${b.name}`,
       nota: state.rules.features.rapidQuiz ? `Offerta ${euro(r.bid)}. ${quiz}` : `Offerta vincente: ${euro(r.bid)}.`,
       importo: -r.price,
+      venduta: b.id,
     });
     if (r.loan > 0) {
       righe.push({

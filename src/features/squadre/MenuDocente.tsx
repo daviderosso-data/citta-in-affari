@@ -160,7 +160,7 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
             aria-pressed={semplice}
             onClick={() => scegliGraficaSemplice(!semplice)}
           >
-            {semplice ? 'Grafica semplificata: sì (tocca per il 3D)' : 'Grafica semplificata: no (tocca per togliere il 3D)'}
+            {semplice ? 'Grafica semplificata: sì (tocca per 3D ed effetti)' : 'Grafica semplificata: no (tocca per togliere 3D ed effetti)'}
           </button>
         </div>
       </div>

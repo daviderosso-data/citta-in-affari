@@ -87,6 +87,8 @@
 }
 
 .foglio {
+  /* I coriandoli di una risposta giusta cadono dentro il foglio */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -475,6 +477,7 @@ input[type='text'].codice-grande::placeholder {
 }
 
 .cruscotto-soldi div {
+  position: relative;
   flex: 1;
   min-width: 0;
   padding: 6px 10px;
@@ -494,6 +497,19 @@ input[type='text'].codice-grande::placeholder {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* La variazione dei contanti sta nell'angolo del suo riquadro, senza coprire il patrimonio */
+.cruscotto-soldi .contanti {
+  position: static;
+}
+
+.cruscotto-soldi .variazione {
+  left: auto;
+  right: 6px;
+  top: 32%;
+  margin-left: 0;
+  font-size: 14px;
 }
 
 .pagina.gioco {

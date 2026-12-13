@@ -7,6 +7,7 @@ import type { AskedQuestion, AuctionLot, Content, GameState, Pending, RapidQuiz,
 import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
 import { Avanza } from '../../ui/Avanza';
 import { Dadi } from '../../ui/Dadi';
+import { Coriandoli, Timbro } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { Forma } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
@@ -455,7 +456,10 @@ export function PannelloRaffica({
         </div>
         <div className="raffica-conta" aria-label={`${quiz.correct} risposte giuste, ${quiz.wrong} sbagliate`}>
           <span className="raffica-giuste">
-            <span aria-hidden="true">✓</span> {quiz.correct}
+            <span aria-hidden="true">✓</span>{' '}
+            <span key={quiz.correct} className={quiz.correct > 0 ? 'salto' : undefined}>
+              {quiz.correct}
+            </span>
           </span>
           <span className="raffica-sbagliate">
             <span aria-hidden="true">✗</span> {quiz.wrong}
@@ -622,6 +626,7 @@ export function PannelloRiepilogo({
 
   return (
     <div className="pannello-corpo riepilogo">
+      {domanda?.a.correct && <Coriandoli />}
       {domanda && (
         <div className={domanda.a.correct ? 'verdetto verdetto-giusto' : 'verdetto verdetto-sbagliato'}>
           <div className="verdetto-titolo">
@@ -644,11 +649,13 @@ export function PannelloRiepilogo({
       )}
       <ul className="esiti">
         {righe.map((r, i) => (
-          <li key={i} className="esito">
-            <div>
+          <li key={i} className={r.venduta ? 'esito esito-venduta' : 'esito'}>
+            {r.venduta && <Illustrazione id={r.venduta} size={84} />}
+            <div className="esito-corpo">
               <span className="esito-testo">{r.testo}</span>
               {r.nota && <span className="esito-nota">{r.nota}</span>}
             </div>
+            {r.venduta && <Timbro />}
             {r.importo !== undefined && r.importo !== 0 && (
               <span className={r.importo < 0 ? 'importo meno' : 'importo piu'}>{euroConSegno(r.importo)}</span>
             )}

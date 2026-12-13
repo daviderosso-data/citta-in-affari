@@ -197,6 +197,12 @@ export const TEMPI_UI = {
   riepilogoAsta: 8000,
   /** Quiz a raffica: pausa prima che i pulsanti della domanda successiva si attivino (evita il doppio tocco). */
   raffica: 350,
+  /** Effetti (tappa f4): quanto ci mettono i contanti a scorrere fino al nuovo valore. */
+  contatore: 700,
+  /** Effetti: per quanto resta visibile la variazione ("+500 €") accanto ai contanti. */
+  variazione: 1800,
+  /** Effetti: caduta dei coriandoli dopo una risposta giusta. */
+  coriandoli: 1500,
 };
 
 /**

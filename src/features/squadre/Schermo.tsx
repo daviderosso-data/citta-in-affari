@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { activeEvent, businessById, elapsedAt, netWorth, seatById } from '../../game';
 import type { SeatId } from '../../game';
 import { euro } from '../../lib/formato';
+import { Contanti } from '../../ui/Effetti';
 import { Forma } from '../../ui/identita';
 import { Tabellone } from '../../ui/Tabellone';
 import { Finale } from './Finale';
@@ -283,7 +284,7 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
                       <span>{s.name}</span>
                       {s.id === seat.id && <span className="squadra-turno">di turno</span>}
                     </span>
-                    <strong className="squadra-contanti">{euro(s.cash)}</strong>
+                    <Contanti valore={s.cash} className="squadra-contanti" />
                   </span>
                 </button>
                 {aperta && (

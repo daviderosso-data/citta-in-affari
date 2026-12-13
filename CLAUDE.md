@@ -34,7 +34,8 @@ src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestion
                docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica),
                individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico;
-               Dadi.tsx e Podio.tsx scelgono fra 2D e 3D, Ripiego.tsx torna al 2D se il 3D si rompe, Illustrazione.tsx
+               Dadi.tsx e Podio.tsx scelgono fra 2D e 3D, Ripiego.tsx torna al 2D se il 3D si rompe, Illustrazione.tsx,
+               Effetti.tsx (contanti che scorrono, coriandoli, timbro; stili in src/effetti.css, in em)
 src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi della città), disegni.ts (texture disegnate al volo).
                Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
 public/illustrazioni/  disegni delle attività (<id>.webp); l'elenco di quelli presenti è in src/content/illustrazioni.ts
@@ -139,6 +140,7 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 - **Scelta 2D/3D:** `useGrafica3D()` in `src/lib/grafica.ts` = scelta del docente (`localStorage`, chiave `citta-in-affari/grafica`; pulsante nel menu del docente e spunta in pagina iniziale) **e** WebGL presente. Senza scelta salvata: 3D, tranne con "riduci animazioni" del sistema. Mentre il 3D si scarica, o se si rompe (`Ripiego`), si vede il 2D.
 - **Camera ortografica** in tutte le scene: così i cartellini HTML con nome e punti si allineano ai gradini (`PASSO × zoom` px; le misure sono ripetute in `src/ui/Podio.tsx` per non importare la scena). Nessun testo da leggere dentro la scena, a parte la posizione sul gradino.
 - Finito l'ingresso delle pedine il podio passa a `frameloop="demand"`: la schermata finale resta aperta a lungo e non deve scaldare il PC.
+- **Effetti animati** (tappa f4, `src/ui/Effetti.tsx`): `Contanti` fa scorrere il numero e mostra per un attimo la variazione con una moneta (colonna laterale della lavagna, intestazione del telefono); `Coriandoli` dopo una risposta giusta (riepilogo della lavagna, verdetto sul telefono); `Timbro` "Venduto" nella riga del riepilogo di un'asta vinta; saltello di pedine e caselle comprate in CSS. Sono solo decorazione: non spostano nessun tempo di gioco (durate in `TEMPI_UI`: `contatore`, `variazione`, `coriandoli`), non portano informazioni che non siano anche scritte, e si spengono con `useEffetti()` = niente grafica semplificata **e** niente "riduci animazioni".
 - **Illustrazioni:** `Illustrazione` non mostra niente se l'id non è in `ILLUSTRAZIONI` (un test controlla che il file esista). Sono decorative (`alt=""`): il nome è sempre scritto accanto.
 
 ## Decisioni prese
@@ -175,5 +177,6 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] f) grafica: dadi e podio in 3D, grafica semplificata, illustrazioni delle 16 attività create con Gemini
 - [x] f2) nuova grafica, prima parte: stile "città arcade" essenziale sulla lavagna (colori, caselle, colonna laterale, asta); Via nell'angolo, 5 imprevisti, un solo rilancio all'asta
 - [x] f3) nuova grafica su telefono e area docente (sfondo cielo, disegni nei lotti dell'asta), domande della lavagna con etichette premio/penale, saltello delle pedine
-- [ ] f4-f7) nuova grafica, seguito: effetti animati, personaggi, carte illustrate, città 3D (piano in `docs/ROADMAP.md`)
+- [x] f4) effetti animati: contanti che scorrono con la variazione, coriandoli sulla risposta giusta, timbro "Venduto", saltello di pedine e caselle
+- [ ] f5-f7) nuova grafica, seguito: personaggi, carte illustrate, città 3D (piano in `docs/ROADMAP.md`)
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)

@@ -59,5 +59,14 @@ export function useGrafica3D(): boolean {
   return !semplice && webglDisponibile();
 }
 
+/**
+ * Vero se gli effetti animati (contanti che scorrono, coriandoli, timbri) si possono mostrare.
+ * Li spegne la grafica semplificata e, in ogni caso, "riduci animazioni" del sistema.
+ */
+export function useEffetti(): boolean {
+  const semplice = useGraficaSemplice();
+  return !semplice && !movimentoRidotto();
+}
+
 /** Le cadute e i rimbalzi si saltano per chi ha chiesto meno animazioni. */
 export { movimentoRidotto };
