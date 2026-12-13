@@ -9,7 +9,8 @@
   inset: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background: var(--piazza);
+  /* Lo stesso cielo della lavagna: resta fermo mentre la pagina scorre */
+  background: var(--cielo);
   font-size: 20px;
   line-height: 1.35;
 }
@@ -719,15 +720,24 @@ input[type='text'].codice-grande::placeholder {
   font-size: 22px;
 }
 
+/* Un lotto dell'asta: disegno a sinistra, nome e base a destra */
 .pulsante.lotto {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
   padding: 10px 16px;
   text-align: left;
 }
 
-.pulsante.lotto span {
+.lotto-testo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lotto-testo span {
   font-size: 16px;
   font-weight: 400;
   color: var(--tenue);

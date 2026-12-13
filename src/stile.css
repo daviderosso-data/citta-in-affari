@@ -375,6 +375,20 @@ ul {
 
 .pedina {
   display: block;
+  /* A ogni passo la pedina "atterra" sulla casella con un saltello */
+  animation: pedina-salto 170ms ease-out;
+}
+
+@keyframes pedina-salto {
+  0% {
+    transform: translateY(-14px) scale(1.18);
+  }
+  65% {
+    transform: translateY(2px) scale(0.95);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 /* Più pedine sulla stessa casella si sovrappongono un po', come gettoni impilati */
@@ -692,7 +706,7 @@ ul {
 .domanda {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .domanda-premessa {
@@ -706,6 +720,55 @@ ul {
   align-items: center;
   font-size: 31px;
   line-height: 1.22;
+}
+
+/* Le domande corte hanno spazio: si scrivono più grandi */
+.domanda-testo.domanda-media {
+  font-size: 36px;
+}
+
+.domanda-testo.domanda-corta {
+  font-size: 42px;
+}
+
+/* La posta in gioco: due etichette, una per la risposta giusta e una per quella sbagliata */
+.domanda-posta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  list-style: none;
+}
+
+.domanda-posta li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 16px 2px 12px;
+  background: var(--carta);
+  border: 3px solid var(--positivo);
+  border-radius: 999px;
+  font-size: 19px;
+  color: var(--tenue);
+}
+
+.domanda-posta li.posta-sbagliata {
+  border-color: var(--negativo);
+}
+
+.domanda-posta strong {
+  font-size: 22px;
+  color: var(--inchiostro);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.posta-segno {
+  font-weight: 700;
+  color: var(--positivo);
+}
+
+.posta-sbagliata .posta-segno {
+  color: var(--negativo);
 }
 
 .opzioni {
@@ -2143,6 +2206,7 @@ td.totale {
 @media (prefers-reduced-motion: reduce) {
   .dado-rotola,
   .conto-riga,
+  .pedina,
   .scontrino {
     animation: none;
   }

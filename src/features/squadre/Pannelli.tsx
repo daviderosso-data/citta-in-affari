@@ -265,21 +265,39 @@ export function PannelloDecisione({
   const domanda: AskedQuestion | null = pending.question;
   if (!domanda) return null;
 
-  let premessa: string;
+  // La posta in gioco, in due etichette: che cosa succede con la risposta giusta e con quella sbagliata.
+  let giusta: string;
+  let sbagliata: string;
+  let quandoSbagliata = 'Sbagliata o tempo scaduto';
   if (pending.kind === 'acquisto') {
+    quandoSbagliata = 'Sbagliata';
     // Attenzione: qui non va mai scritto il prezzo scontato, perché è la risposta a una delle domande.
     const b = businessById(content, pending.businessId);
-    premessa = `Domanda per comprare ${b.name}. Risposta giusta: sconto del ${state.rules.purchaseDiscountPct}%. Risposta sbagliata: prezzo pieno.`;
+    giusta = `${b.name} con lo sconto del ${state.rules.purchaseDiscountPct}%`;
+    sbagliata = 'prezzo pieno';
   } else if (pending.source === 'imprevisto') {
-    premessa = `Imprevisto. Risposta giusta: ${euroConSegno(state.rules.chanceBonus)}. Risposta sbagliata o tempo scaduto: ${euroConSegno(-state.rules.chanceMalus)}.`;
+    giusta = euroConSegno(state.rules.chanceBonus);
+    sbagliata = euroConSegno(-state.rules.chanceMalus);
   } else {
-    premessa = `Offerta del fornitore. Risposta giusta: costi variabili -${pending.supplierPct}% per tutte le vostre attività, fino al prossimo passaggio dal Via.`;
+    giusta = `costi variabili -${pending.supplierPct}%`;
+    sbagliata = 'nessuno sconto';
   }
 
   return (
     <div className="pannello-corpo domanda">
-      <p className="domanda-premessa">{premessa}</p>
-      <h2 className="domanda-testo">{domanda.text}</h2>
+      <ul className="domanda-posta">
+        <li className="posta-giusta">
+          <span className="posta-segno" aria-hidden="true">✓</span>
+          <span>Giusta</span>
+          <strong>{giusta}</strong>
+        </li>
+        <li className="posta-sbagliata">
+          <span className="posta-segno" aria-hidden="true">✗</span>
+          <span>{quandoSbagliata}</span>
+          <strong>{sbagliata}</strong>
+        </li>
+      </ul>
+      <h2 className={`domanda-testo ${misuraDomanda(domanda.text)}`}>{domanda.text}</h2>
       <div className="opzioni">
         {domanda.options.map((opzione, i) => (
           <button
@@ -296,6 +314,13 @@ export function PannelloDecisione({
       </div>
     </div>
   );
+}
+
+/** Una domanda corta si scrive più grande: si legge meglio dal fondo dell'aula. */
+function misuraDomanda(testo: string): string {
+  if (testo.length <= 80) return 'domanda-corta';
+  if (testo.length <= 130) return 'domanda-media';
+  return 'domanda-lunga';
 }
 
 // ───────────────────────── Asta al rialzo ─────────────────────────

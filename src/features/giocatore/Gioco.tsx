@@ -582,8 +582,11 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
                   setLotto(l.businessId);
                 }}
               >
-                <strong>{b.name}</strong>
-                <span>{posso ? `Base ${euro(l.base)}` : `Base ${euro(l.base)}: troppo per te`}</span>
+                <Illustrazione id={b.id} size={56} />
+                <span className="lotto-testo">
+                  <strong>{b.name}</strong>
+                  <span>{posso ? `Base ${euro(l.base)}` : `Base ${euro(l.base)}: troppo per te`}</span>
+                </span>
               </button>
             </li>
           );
