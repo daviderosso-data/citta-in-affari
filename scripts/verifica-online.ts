@@ -1,31 +1,14 @@
-// Controlla un database Supabase "da fuori", come farebbe uno sconosciuto con il link del gioco.
-// Usa SOLO la chiave pubblica e NON scrive niente: si può lanciare sul database online.
+// Controlla il sito "da fuori", come farebbe uno sconosciuto con il link del gioco.
+// Non fa l'accesso e non scrive niente: si può lanciare sul sito online.
 //
-//   npm run verifica                                  controlla il database di .env.local
-//   npm run verifica -- https://xxxx.supabase.co CHIAVE_PUBBLICA
-//   npm run verifica -- https://xxxx.supabase.co CHIAVE_PUBBLICA https://indirizzo-del-sito
-//
-// Con il terzo argomento controlla anche che il sito pubblicato usi proprio quel database.
+//   npm run verifica -- https://indirizzo-del-sito     il sito online (Railway)
+//   npm run verifica                                   il sito di "npm run dev" su questo computer
 
-import { readFileSync } from 'node:fs';
-import { createClient } from '@supabase/supabase-js';
+import { ClientDb } from '../src/net/client';
 
-function variabili(): Record<string, string> {
-  try {
-    const testo = readFileSync(new URL('../.env.local', import.meta.url), 'utf8');
-    return Object.fromEntries([...testo.matchAll(/^(\w+)=(.*)$/gm)].map((m) => [m[1], m[2].trim()]));
-  } catch {
-    return {};
-  }
-}
+const sito = (process.argv[2] ?? 'http://127.0.0.1:5173').replace(/\/+$/, '');
 
-const env = variabili();
-const [argUrl, argChiave, argSito] = process.argv.slice(2);
-const url = (argUrl ?? env.VITE_SUPABASE_URL ?? '').replace(/\/+$/, '');
-const chiave = argChiave ?? env.VITE_SUPABASE_ANON_KEY ?? '';
-const sito = (argSito ?? '').replace(/\/+$/, '');
-
-/** Tutte le tabelle del progetto: chi non ha fatto l'accesso non deve leggerne nessuna. */
+/** Tutte le tabelle dell'app: chi non ha fatto l'accesso non deve leggerne nessuna. */
 const TABELLE = [
   'admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members',
   'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers',
@@ -40,104 +23,83 @@ function riga(esito: Esito, testo: string, dettaglio = ''): void {
   console.log(`  ${SEGNO[esito]} ${testo}${dettaglio ? `\n      ${dettaglio}` : ''}`);
 }
 
-/** Il ruolo scritto dentro una chiave vecchio tipo (JWT); null per le chiavi nuove. */
-function ruoloDellaChiave(k: string): string | null {
+async function leggi(percorso: string): Promise<Response | null> {
   try {
-    return (JSON.parse(Buffer.from(k.split('.')[1] ?? '', 'base64url').toString('utf8')) as { role?: string }).role ?? null;
+    return await fetch(`${sito}${percorso}`, { signal: AbortSignal.timeout(15_000) });
   } catch {
     return null;
   }
 }
 
 async function main(): Promise<void> {
-  if (!url || !chiave) {
-    console.error('Mancano indirizzo e chiave pubblica. Uso: npm run verifica -- https://xxxx.supabase.co CHIAVE_PUBBLICA');
-    process.exit(2);
-  }
-  if (chiave.startsWith('sb_secret_') || ruoloDellaChiave(chiave) === 'service_role') {
-    console.error('Questa è una chiave SEGRETA (service_role / secret): non va usata qui né messa su Railway.\nServe la chiave pubblica ("publishable" oppure "anon"). Se la segreta è finita in un file o in una chat, rigenerala dal pannello di Supabase.');
-    process.exit(2);
-  }
+  console.log(`\nControllo di ${sito}\n`);
 
-  const locale = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url);
-  console.log(`\nControllo di ${url}${locale ? '  (database locale)' : ''}\n`);
-
-  // 1. Si raggiunge?
-  try {
-    const r = await fetch(`${url}/auth/v1/health`, { headers: { apikey: chiave }, signal: AbortSignal.timeout(8000) });
-    if (r.ok) riga('ok', 'Il database risponde');
-    else {
-      riga('errore', 'Il database non risponde come dovrebbe', `risposta ${r.status}: indirizzo o chiave sbagliati, oppure progetto in pausa`);
-      return;
-    }
-  } catch {
-    riga('errore', 'Il database non si raggiunge', 'indirizzo sbagliato, niente rete, oppure progetto in pausa (si riattiva dal pannello di Supabase)');
+  // 1. Il sito risponde? Ha il database?
+  const stato = await leggi('/api/stato');
+  if (!stato?.ok) {
+    riga('errore', 'Il sito non risponde', 'indirizzo sbagliato, sito spento, oppure deploy non ancora finito');
     return;
   }
+  const { database, registrazione } = (await stato.json()) as { database?: boolean; registrazione?: boolean };
+  if (!database) {
+    riga('errore', 'Il sito non ha il database', 'su Railway manca la variabile DATABASE_URL nel servizio del sito, oppure il server non riesce a usarla (guarda i log)');
+    return;
+  }
+  riga('ok', 'Il sito risponde e ha il database');
+  if (registrazione) riga('attenzione', 'CODICE_DOCENTE è impostata', 'chi conosce il codice può creare o reimpostare l\'account docente: toglila da Railway quando hai finito');
+  else riga('ok', 'Nessuno può creare account docente (CODICE_DOCENTE non impostata)');
 
-  const anon = createClient(url, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
+  const html = await (await leggi('/'))?.text();
+  if (html?.includes('<meta name="citta-database" content="1">')) riga('ok', 'La pagina sa che c\'è il database (area docente visibile)');
+  else riga('errore', 'La pagina non sa che c\'è il database');
+
+  const anon = new ClientDb(sito, null);
 
   // 2. Le migrazioni ci sono? Le funzioni dei giocatori devono rispondere.
   const trovata = await anon.rpc('trova_partita', { p_codice: 'ZZZZZZ' });
   if (trovata.error) riga('errore', 'Manca la funzione "trova_partita": le migrazioni non sono state applicate', trovata.error.message);
-  else if (trovata.data !== null) riga('attenzione', 'Esiste una partita con il codice di prova ZZZZZZ', 'strano ma non grave');
   else riga('ok', 'Le funzioni per i giocatori ci sono (migrazioni applicate)');
+  const risultato = await anon.rpc('mio_risultato', { p_codice: 'ZZZZZZ', p_token: 'x'.repeat(64) });
+  if (risultato.error) riga('errore', 'Manca la funzione "mio_risultato": l\'ultima migrazione non è stata applicata', risultato.error.message);
+  else riga('ok', 'C\'è anche la migrazione dei risultati e delle classifiche');
 
-  const risultato = await anon.rpc('mio_risultato', { p_codice: 'ZZZZZZ', p_token: 'x'.repeat(32) });
-  if (risultato.error && /could not find|does not exist|schema cache/i.test(risultato.error.message)) {
-    riga('errore', 'Manca la funzione "mio_risultato": l\'ultima migrazione (risultati) non è stata applicata', risultato.error.message);
-  } else riga('ok', 'C\'è anche l\'ultima migrazione (risultati e classifiche)');
-
-  // 3. Chi non ha fatto l'accesso non legge nessuna tabella.
+  // 3. Chi non ha fatto l'accesso non legge nessuna tabella, e quelle interne non esistono per lui.
   const aperte: string[] = [];
-  const mancanti: string[] = [];
   for (const tabella of TABELLE) {
     const { data, error } = await anon.from(tabella).select('*').limit(1);
-    if (error && /could not find|does not exist|schema cache/i.test(error.message)) mancanti.push(tabella);
-    else if (!error && (data ?? []).length > 0) aperte.push(tabella);
+    if (!error && (data ?? []).length > 0) aperte.push(tabella);
   }
+  const interne = await anon.from('sessioni').select('*');
   if (aperte.length > 0) riga('errore', `Tabelle leggibili da chiunque: ${aperte.join(', ')}`, 'NON usare il sito con gli studenti finché non è risolto');
-  else riga('ok', `Nessuna delle ${TABELLE.length} tabelle è leggibile senza accesso`);
-  if (mancanti.length > 0) riga('errore', `Tabelle che non esistono: ${mancanti.join(', ')}`, 'le migrazioni non sono state applicate tutte');
+  else if (!interne.error) riga('errore', 'La tabella delle sessioni risponde a chiunque');
+  else riga('ok', `Nessuna delle ${TABELLE.length} tabelle si legge senza accesso`);
 
-  // 4. Nessuno può registrarsi da solo come docente (si legge l'impostazione, non si prova a registrarsi).
+  // 4. L'accesso funziona (con dati inventati deve dire "credenziali errate", non dare errore).
+  const prova = await anon.accedi(`nessuno-${Date.now()}@esempio.it`, 'password-inventata');
+  if (prova.error?.message === 'credenziali_errate') riga('ok', 'La pagina di accesso del docente risponde');
+  else if (prova.error?.message === 'troppi_tentativi') riga('attenzione', 'Troppi tentativi di accesso da questo computer: riprova fra 10 minuti');
+  else riga('errore', 'La pagina di accesso non risponde come dovrebbe', prova.error?.message ?? 'accesso riuscito con dati inventati!');
+
+  // 5. Il campanello in tempo reale si apre?
+  const ac = new AbortController();
+  const fine = setTimeout(() => ac.abort(), 10_000);
   try {
-    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: chiave }, signal: AbortSignal.timeout(8000) });
-    const impostazioni = (await r.json()) as { disable_signup?: boolean };
-    if (impostazioni.disable_signup === true) riga('ok', 'Le registrazioni libere sono spente');
-    else if (locale) riga('attenzione', 'Le registrazioni libere sono accese', 'normale sul database locale; online vanno spente');
-    else riga('errore', 'Le registrazioni libere sono ACCESE', 'Supabase: Authentication → Sign In / Providers → spegni "Allow new users to sign up"');
+    const r = await fetch(`${sito}/api/eventi?canale=partita:00000000-0000-4000-8000-000000000000`, { signal: ac.signal });
+    const primo = await r.body?.getReader().read();
+    if (r.ok && new TextDecoder().decode(primo?.value).includes('retry')) riga('ok', 'Il campanello in tempo reale funziona');
+    else riga('attenzione', 'Il campanello in tempo reale non risponde', 'il gioco funziona lo stesso (i telefoni rileggono ogni 3 secondi), ma è più lento a reagire');
   } catch {
-    riga('attenzione', 'Non sono riuscito a leggere le impostazioni di accesso');
+    riga('attenzione', 'Il campanello in tempo reale non si è aperto in 10 secondi', 'il gioco funziona lo stesso, ma è più lento a reagire');
+  } finally {
+    clearTimeout(fine);
+    ac.abort();
   }
 
-  // 5. Il canale in tempo reale (il "campanello" dei telefoni) si apre?
-  const collegato = await new Promise<boolean>((fatto) => {
-    const fine = setTimeout(() => fatto(false), 10000);
-    anon.channel(`partita:verifica-${Date.now()}`).subscribe((stato) => {
-      if (stato === 'SUBSCRIBED') {
-        clearTimeout(fine);
-        fatto(true);
-      }
-    });
-  });
-  if (collegato) riga('ok', 'Il tempo reale funziona con questa chiave');
-  else riga('attenzione', 'Il tempo reale non si è collegato in 10 secondi', 'il gioco funziona lo stesso (i telefoni rileggono ogni 3 secondi), ma è più lento a reagire');
-  await anon.removeAllChannels();
-
-  // 6. Il sito pubblicato usa questo database?
-  if (sito) {
-    try {
-      const pagina = await (await fetch(`${sito}/`, { signal: AbortSignal.timeout(8000) })).text();
-      const file = /assets\/index-[^"]+\.js/.exec(pagina)?.[0];
-      const codice = file ? await (await fetch(`${sito}/${file}`, { signal: AbortSignal.timeout(15000) })).text() : '';
-      if (codice.includes(new URL(url).host)) riga('ok', 'Il sito pubblicato usa questo database');
-      else riga('errore', 'Il sito pubblicato NON usa questo database', 'su Railway mancano le variabili VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY, oppure serve un nuovo deploy');
-      if (/sb_secret_|service_role/.test(codice)) riga('errore', 'Nel codice del sito compare una chiave segreta', 'rigenerala SUBITO dal pannello di Supabase e toglila da Railway');
-    } catch {
-      riga('attenzione', `Non sono riuscito a leggere ${sito}`);
-    }
-  }
+  // 6. Nel codice del sito non c'è nessun indirizzo del database.
+  const file = /assets\/index-[^"]+\.js/.exec(html ?? '')?.[0];
+  const codice = file ? await (await leggi(`/${file}`))?.text() : '';
+  if (codice && /postgres(ql)?:\/\//.test(codice)) riga('errore', 'Nel codice del sito c\'è un indirizzo del database', 'cambia SUBITO la password del database su Railway');
+  else riga('ok', 'Nel codice del sito non c\'è nessun indirizzo del database');
 
   console.log(`\n${conteggio.ok} a posto, ${conteggio.attenzione} da guardare, ${conteggio.errore} da correggere.\n`);
 }

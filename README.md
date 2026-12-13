@@ -18,7 +18,7 @@ Il lavoro procede per tappe: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md). Og
 - la **modalità Individuale**: ognuno gioca dal proprio telefono, la lavagna mostra tabellone e classifica;
 - i **risultati**: classifica e commento finale salvati per ogni partita, risposte per argomento, classifica cumulativa della classe.
 
-Senza le variabili di Supabase l'app mostra solo la partita veloce a squadre, come prima.
+Tutto gira su **Railway**: un server Node (il sito e le funzioni per telefoni e docente) e un database PostgreSQL. Senza database il sito mostra solo la partita veloce a squadre.
 
 ## Avvio in locale
 
@@ -84,24 +84,17 @@ Dopo ogni modifica lancia `npm test`: i test controllano anche che i contenuti s
 
 Serve [Docker Desktop](https://www.docker.com/products/docker-desktop/) acceso: il database gira sul tuo computer, non tocca niente online.
 
-1. Copia `supabase/seed.example.sql` in `supabase/seed.sql` e scegli le due password di prova (il file non finisce su GitHub).
-2. Accendi il database:
+1. Accendi il database locale. La prima volta crea il database, sceglie una password a caso (la scrive in `.env.local`, che non finisce su GitHub), crea le tabelle e due docenti di prova con password casuali, scritte in `db/seed.sql` (anche questo resta solo sul tuo computer):
 
 ```bash
-npx supabase start
+npm run db -- avvia
 ```
 
-3. Copia `.env.example` in `.env.local` e scrivi l'indirizzo e la chiave `anon` del database locale. Li stampa questo comando:
-
-```bash
-npx supabase status
-```
-
-4. Avvia l'app con `npm run dev` e apri http://localhost:5173.
+2. Avvia l'app con `npm run dev` e apri http://localhost:5173. In locale il server gira dentro `npm run dev`: non serve altro.
 
 Come provare:
 
-- **Docente:** "Area docente" → entra con `docente@citta.test` e la password scelta nel punto 1 → "Nuova partita" → "Apri la sala d'attesa".
+- **Docente:** "Area docente" → entra con `docente@citta.test` e la password che trovi in `db/seed.sql` → "Nuova partita" → "Apri la sala d'attesa".
 - **Studente:** apri in un'altra finestra (meglio stretta, come un telefono) l'indirizzo `http://localhost:5173/g/CODICE` con il codice che vedi nella sala d'attesa, scegli un nickname e una squadra.
 - **Tanti studenti insieme:** `npm run finti -- CODICE 12` fa entrare 12 giocatori finti.
 - Tocca un nickname nella sala d'attesa per rinominarlo, spostarlo o toglierlo. In Squadre, "Inizia la partita" apre la partita sulla lavagna.
@@ -139,56 +132,47 @@ La "partita veloce a squadre" continua a non salvare niente: mostra solo classif
 
 Il 3D si scarica solo quando serve (la prima volta i dadi compaiono un attimo in 2D).
 
-Per ripartire da zero: `npx supabase db reset`. Per spegnere: `npx supabase stop`.
+Per ripartire da zero (cancella tutto il database locale): `npm run db -- azzera`. Per spegnerlo: `npm run db -- ferma`.
 
-## Mettere online il database (Supabase)
+Se 5173 è occupata Vite usa 5174: in quel caso i giocatori finti si lanciano con `SITO=http://127.0.0.1:5174 npm run finti -- CODICE 6 gioca`.
 
-Questi passaggi li fai tu una volta sola, perché riguardano il tuo account. Il piano gratuito basta per una classe.
+## Mettere online (Railway)
 
-1. Su [supabase.com](https://supabase.com) crea un progetto in una **regione europea** (per esempio Francoforte). La password del database che ti chiede serve al passo 4: conservala.
-2. In **Authentication → Sign In / Providers** spegni "Allow new users to sign up": gli account dei docenti si creano solo dal pannello.
-3. In **Authentication → Users → Add user** crea il tuo account docente (email e password; spunta "Auto Confirm User").
-4. Applica lo schema dal terminale, nella cartella del progetto. Il primo comando apre il browser per farti riconoscere, il secondo ti fa scegliere il progetto, il terzo crea tabelle e regole di sicurezza (chiede la password del database).
+Sul progetto Railway servono due servizi: il **sito** (c'è già, collegato al repository GitHub) e un database **PostgreSQL**. Questi passaggi li fai tu dal tuo account, una volta sola.
 
-```bash
-npx supabase login
-```
-
-```bash
-npx supabase link
-```
+1. Nel progetto: **+ Create → Database → PostgreSQL**. Nelle impostazioni del database scegli la regione **EU West (Amsterdam)**: i dati degli studenti restano in Europa. Metti nella stessa regione anche il servizio del sito (Settings → Deploy → Region).
+2. Nel servizio del **sito**, in **Variables**, aggiungi:
+   - `DATABASE_URL` con valore `${{Postgres.DATABASE_URL}}` (Railway lo sostituisce con l'indirizzo vero del database; se il database ha un altro nome, usa quello al posto di `Postgres`);
+   - `CODICE_DOCENTE` con un codice inventato da te, lungo almeno 8 caratteri. Serve solo per creare il tuo account.
+3. Railway rilancia il sito. All'avvio il server crea da solo tabelle e regole di sicurezza (le "migrazioni" in `db/migrazioni/`).
+4. Apri il sito → **Area docente** → **Crea l'account o cambia password**: scrivi il codice, la tua email e una password di almeno 10 caratteri.
+5. Torna su Railway e **cancella la variabile `CODICE_DOCENTE`**: così nessun altro può creare account. Se un giorno dimentichi la password, la rimetti per qualche minuto e usi lo stesso modulo: con la stessa email la password cambia.
+6. Controlla che sia tutto a posto. Il comando non fa l'accesso e non scrive niente:
 
 ```bash
-npx supabase db push
+npm run verifica -- https://citta-in-affari-production.up.railway.app
 ```
 
-5. In **Settings → API Keys** copia l'indirizzo del progetto e la chiave pubblica: si chiama **publishable** (`sb_publishable_…`); nei progetti più vecchi è la chiave `anon`, che Supabase toglierà nel 2027. Su Railway, in **Variables**, aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (il nome della seconda resta questo anche con la chiave publishable) e rilancia il deploy.
-6. Controlla che sia tutto a posto. Il comando usa solo la chiave pubblica e non scrive niente:
+Deve finire con "0 da correggere". Controlla che il sito abbia il database, che le migrazioni ci siano, che nessuna tabella si legga senza accesso, che nessuno possa creare account, che il tempo reale funzioni e che nel codice del sito non ci sia l'indirizzo del database. I test di sicurezza veri girano sul database locale con `npm test`.
 
-```bash
-npm run verifica -- https://xxxx.supabase.co CHIAVE_PUBBLICA https://indirizzo-del-sito
-```
-
-Deve finire con "0 da correggere". Controlla che il database risponda, che le migrazioni ci siano, che nessuna tabella si legga senza accesso, che nessuno possa registrarsi da solo, che il tempo reale funzioni e che il sito usi proprio quel database. Le tabelle appena create sono vuote, quindi questo controllo non sostituisce i test di sicurezza veri, che girano sul database locale con `npm test`.
-
-La chiave **secret** (o `service_role`) non serve all'app e non va mai messa nel codice, nei file del repository o su Railway. Il file `supabase/seed.sql` è solo per il database locale: `db push` non lo carica.
+L'indirizzo del database (`DATABASE_URL`) contiene la sua password: sta solo nelle variabili di Railway e nel tuo `.env.local`, mai nel codice. Il server lo usa, il browser non lo vede mai.
 
 ### Prima di ogni lezione
 
-- **Il piano gratuito mette in pausa il progetto dopo una settimana senza uso.** Il giorno prima apri il sito ed entra nell'area docente: se non si apre, vai nel pannello di Supabase e riattiva il progetto (ci vuole qualche minuto). In alternativa lancia `npm run verifica` come sopra.
-- Limiti del piano gratuito che contano in classe: 200 dispositivi collegati insieme al tempo reale e 100 messaggi al secondo. Una classe di 30 telefoni ne usa una piccola parte.
+- Apri il sito ed entra nell'area docente: se si apre, il database risponde. Oppure lancia `npm run verifica` come sopra.
+- Costi: il piano Hobby di Railway costa 5 $ al mese e comprende 5 $ di consumo. Sito e database, con una classe, stanno di solito in quella cifra; il consumo si vede in **Usage**.
 - La scheda del docente che fa da host deve restare in primo piano per tutta la partita.
 
 Schema, regole di sicurezza e limiti noti: [docs/DATABASE.md](docs/DATABASE.md).
 
 ## Deploy su Railway
 
-Il progetto è già predisposto: [railway.json](railway.json) dice a Railway di eseguire `npm run build` e poi `npm start`, che serve la cartella `dist/` sulla porta assegnata da Railway.
+Il progetto è già predisposto: [railway.json](railway.json) dice a Railway di eseguire `npm run build` e poi `npm start`, che avvia il server (`server/index.ts`): serve la cartella `dist/` e, se c'è `DATABASE_URL`, le funzioni del database.
 
 1. Pubblicare il codice su un repository GitHub (anche privato).
 2. Su [railway.com](https://railway.com): **New Project → Deploy from GitHub repo** e scegliere il repository.
 3. Nel servizio creato: **Settings → Networking → Generate Domain** per ottenere l'indirizzo pubblico.
-4. Per usare il database: in **Variables** aggiungere `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e rilanciare il deploy (le variabili `VITE_` vengono lette durante la build).
+4. Per il database: i passi di "Mettere online" qui sopra.
 
 Da quel momento ogni `git push` sul ramo principale aggiorna il sito da solo.
 
@@ -202,4 +186,4 @@ npm run build
 npm start
 ```
 
-Poi apri http://localhost:3000.
+Poi apri http://localhost:3000. Così parte senza database (solo partita veloce); per provarlo con il database locale: `npx tsx --env-file=.env.local server/index.ts`.

@@ -35,7 +35,7 @@ type Dialogo =
 
 export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre: AvviaSquadre }) {
   const [partita, setPartita] = useState<PartitaDb | null | undefined>(undefined);
-  const pubblico = usePubblico<Pubblico>(id, true);
+  const pubblico = usePubblico<Pubblico>(id);
   const [membri, setMembri] = useState<MembroDocente[]>([]);
   const [studenti, setStudenti] = useState<Studente[]>([]);
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);

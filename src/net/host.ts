@@ -3,7 +3,7 @@
 // per i telefoni. Tutto con l'accesso del docente: i giocatori non arrivano a queste tabelle.
 
 import type { SeatId } from '../game';
-import { db } from './supabase';
+import { db } from './client';
 import type { PubblicoGioco, SalvataggioHost } from './tipi';
 
 function esito<T>(risposta: { data: T | null; error: { message: string } | null }): T {

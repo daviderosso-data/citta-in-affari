@@ -7,10 +7,8 @@ coverage/
 .env.*
 !.env.example
 
-# Supabase locale (seed.sql contiene la password di prova: si parte da seed.example.sql)
-supabase/seed.sql
-supabase/.temp/
-supabase/.branches/
+# Dati di prova del database locale (password dei docenti di prova: si parte da seed.example.sql)
+db/seed.sql
 
 # Sistema ed editor
 .DS_Store

@@ -4,7 +4,7 @@
 import { risultatiCommentati } from '../feedback';
 import type { DettagliRisultato } from '../feedback';
 import type { Content, GameState, Mode, Topic } from '../game';
-import { db } from './supabase';
+import { db } from './client';
 
 function esito<T>(risposta: { data: T | null; error: unknown }): T {
   if (risposta.error) throw risposta.error;

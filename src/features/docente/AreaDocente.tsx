@@ -11,6 +11,8 @@ import {
   elencoPartite,
   esci,
   messaggioDocente,
+  registraDocente,
+  registrazioneAperta,
   useSessione,
 } from '../../net/docente';
 import type { Classe, PartitaDb } from '../../net/tipi';
@@ -70,6 +72,16 @@ function Accesso() {
   const [password, setPassword] = useState('');
   const [errore, setErrore] = useState('');
   const [occupato, setOccupato] = useState(false);
+  const [aperta, setAperta] = useState(false);
+  const [crea, setCrea] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    void registrazioneAperta().then((si) => vivo && setAperta(si));
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (crea) return <CreaAccount onFatto={() => setCrea(false)} />;
   return (
     <div className="pagina">
       <main className="colonna">
@@ -109,10 +121,89 @@ function Accesso() {
           <button type="submit" className="pulsante primario largo" disabled={occupato || !email || !password}>
             Entra
           </button>
-          <p className="nota">Non ci si registra da qui: l'account del docente si crea dal pannello di Supabase.</p>
+          {!aperta && <p className="nota">Non ci si registra da qui. Per creare l'account serve il codice del server (vedi la guida).</p>}
         </form>
+        {aperta && (
+          <button type="button" className="pulsante largo" onClick={() => setCrea(true)}>
+            Crea l'account o cambia password
+          </button>
+        )}
         <button type="button" className="pulsante largo discreto" onClick={() => vai('/')}>
           Torna all'inizio
+        </button>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Crea l'account del docente, oppure gli dà una password nuova se l'email c'è già.
+ * Si vede solo quando sul server c'è la variabile CODICE_DOCENTE, e serve quel codice.
+ */
+function CreaAccount({ onFatto }: { onFatto: () => void }) {
+  const [codice, setCodice] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [ripeti, setRipeti] = useState('');
+  const [errore, setErrore] = useState('');
+  const [occupato, setOccupato] = useState(false);
+  const diverse = ripeti !== '' && ripeti !== password;
+  return (
+    <div className="pagina">
+      <main className="colonna">
+        <header className="insegna piccola">
+          <h1>Città in Affari</h1>
+          <p>Area docente</p>
+        </header>
+        <form
+          className="foglio"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setOccupato(true);
+            setErrore('');
+            try {
+              await registraDocente(codice, email, password);
+              await accedi(email, password);
+            } catch (err) {
+              setErrore(messaggioDocente(err));
+              setOccupato(false);
+            }
+          }}
+        >
+          <h2>Crea l'account o cambia password</h2>
+          <label>
+            <span className="etichetta">Codice del server</span>
+            <input type="password" value={codice} autoComplete="off" onChange={(e) => setCodice(e.target.value)} />
+          </label>
+          <label>
+            <span className="etichetta">Email</span>
+            <input type="email" value={email} autoComplete="username" onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label>
+            <span className="etichetta">Password nuova (almeno 10 caratteri)</span>
+            <input type="password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          <label>
+            <span className="etichetta">Ripeti la password</span>
+            <input type="password" value={ripeti} autoComplete="new-password" onChange={(e) => setRipeti(e.target.value)} />
+          </label>
+          {diverse && <p className="avviso">Le due password non sono uguali.</p>}
+          {errore && (
+            <p className="avviso" role="alert">
+              {errore}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="pulsante primario largo"
+            disabled={occupato || !codice || !email || password.length < 10 || ripeti !== password}
+          >
+            Salva ed entra
+          </button>
+          <p className="nota">Se l'email c'è già, la password cambia e le altre sessioni aperte si chiudono.</p>
+        </form>
+        <button type="button" className="pulsante largo discreto" onClick={onFatto}>
+          Torna all'accesso
         </button>
       </main>
     </div>

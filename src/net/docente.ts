@@ -2,48 +2,69 @@
 // Il database lascia vedere a ogni docente solo i propri dati (regole RLS).
 
 import { useEffect, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
 import type { Mode, Rules } from '../game';
-import { db, supabase } from './supabase';
+import { clientDb, db, type Sessione } from './client';
 import type { Classe, PartitaDb, Preset, StatoPartita, Studente } from './tipi';
 
 // ───────────────────────── Accesso ─────────────────────────
 
 /** La sessione del docente: "undefined" finché non si sa, "null" se non ha fatto l'accesso. */
-export function useSessione(): Session | null | undefined {
-  const [sessione, setSessione] = useState<Session | null | undefined>(supabase ? undefined : null);
+export function useSessione(): Sessione | null | undefined {
+  const [sessione, setSessione] = useState<Sessione | null | undefined>(clientDb ? undefined : null);
   useEffect(() => {
-    if (!supabase) return;
+    if (!clientDb) return;
     let vivo = true;
-    supabase.auth.getSession().then(({ data }) => vivo && setSessione(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_evento, nuova) => vivo && setSessione(nuova));
+    void clientDb.verificaSessione().then((s) => vivo && setSessione(s));
+    const smetti = clientDb.onSessione((nuova) => vivo && setSessione(nuova));
     return () => {
       vivo = false;
-      data.subscription.unsubscribe();
+      smetti();
     };
   }, []);
   return sessione;
 }
 
 export async function accedi(email: string, password: string): Promise<void> {
-  const { error } = await db().auth.signInWithPassword({ email: email.trim(), password });
+  const { error } = await db().accedi(email.trim(), password);
   if (error) throw error;
 }
 
 export async function esci(): Promise<void> {
-  await db().auth.signOut();
+  await db().esci();
+}
+
+/** Crea l'account docente, o gli dà una password nuova (serve il codice CODICE_DOCENTE del server). */
+export async function registraDocente(codice: string, email: string, password: string): Promise<{ nuovo: boolean }> {
+  const { data, error } = await db().chiama<{ nuovo: boolean }>('/registrazione', { codice: codice.trim(), email: email.trim(), password });
+  if (error) throw error;
+  return { nuovo: data?.nuovo ?? false };
+}
+
+/** Si può creare l'account docente da questa pagina? Solo se sul server c'è CODICE_DOCENTE. */
+export async function registrazioneAperta(): Promise<boolean> {
+  try {
+    const r = await fetch('/api/stato');
+    return ((await r.json()) as { registrazione?: boolean }).registrazione === true;
+  } catch {
+    return false;
+  }
 }
 
 /** Un errore del database detto in modo comprensibile. */
 export function messaggioDocente(e: unknown): string {
   const testo = typeof e === 'object' && e && 'message' in e ? String(e.message) : String(e);
-  if (testo.includes('Invalid login credentials')) return 'Email o password non corrette.';
+  if (testo.includes('credenziali_errate')) return 'Email o password non corrette.';
+  if (testo.includes('troppi_tentativi')) return 'Troppi tentativi: aspetta qualche minuto e riprova.';
+  if (testo.includes('codice_errato')) return 'Il codice non è giusto: è quello scritto in CODICE_DOCENTE su Railway.';
+  if (testo.includes('registrazione_chiusa')) return 'Per creare l\'account serve la variabile CODICE_DOCENTE sul server.';
+  if (testo.includes('password_corta')) return 'La password deve avere almeno 10 caratteri.';
+  if (testo.includes('email_non_valida')) return 'Controlla l\'email.';
   if (testo.includes('students_nickname_unico')) return 'In questa classe c\'è già uno studente con questo nickname.';
   if (testo.includes('students_nickname_valido')) return 'Il nickname deve avere da 2 a 16 caratteri: lettere, numeri, spazi.';
   if (testo.includes('classes_nome_unico')) return 'Hai già una classe con questo nome.';
   if (testo.includes('rule_presets_nome_unico')) return 'Hai già un preset con questo nome.';
   if (testo.includes('game_members_game_id_student_id_key')) return 'Questo studente è già nella partita.';
-  if (testo.includes('Failed to fetch') || testo.includes('NetworkError')) return 'Non riesco a collegarmi al database. Controlla la connessione.';
+  if (testo.includes('rete_assente') || testo.includes('database_assente')) return 'Non riesco a collegarmi al server. Controlla la connessione.';
   return `Operazione non riuscita: ${testo}`;
 }
 

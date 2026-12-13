@@ -12,11 +12,10 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 | `npm test` | Esegue tutti i test (Vitest) |
 | `npm run simula` | Simula centinaia di partite e stampa durata e giri stimati |
 | `npm run build` | Controllo dei tipi + build di produzione in `dist/` |
-| `npm start` | Serve `dist/` (è il comando usato da Railway) |
-| `npx supabase start` / `stop` | Accende o spegne il database locale (serve Docker; porte 55321-55329) |
-| `npx supabase db reset` | Svuota il database locale, riapplica le migrazioni e carica `supabase/seed.sql` |
-| `npm run verifica -- URL CHIAVE [SITO]` | Controlla da fuori un database Supabase (anche quello online): usa solo la chiave pubblica e non scrive niente. Senza argomenti controlla quello di `.env.local` |
-| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo database locale); con `gioca` in fondo giocano da soli una partita individuale |
+| `npm start` | Avvia il server (`server/index.ts`): serve `dist/` e, con `DATABASE_URL`, le funzioni del database. È il comando usato da Railway |
+| `npm run db -- avvia` / `ferma` / `azzera` | Database locale in Docker (PostgreSQL 16, porta 55432): la prima volta scrive `DATABASE_URL` in `.env.local` e crea `db/seed.sql` con password casuali; `azzera` cancella tutto e riparte |
+| `npm run verifica -- URL` | Controlla da fuori un sito (anche quello online): non fa l'accesso e non scrive niente. Senza URL controlla `npm run dev` su 5173 |
+| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo database locale); con `gioca` in fondo giocano da soli una partita individuale. Parlano con `npm run dev` (altra porta: `SITO=http://127.0.0.1:5174`) |
 
 ## Struttura
 
@@ -27,9 +26,10 @@ src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi,
 src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine, grafica.ts = 3D o semplificata)
 src/feedback/  risultati di una partita (risultati.ts) e commento finale generato da regole (commento.ts);
                testi e soglie del commento stanno in src/content/commenti.ts
-src/net/       Supabase: config (c'è il database?), client, docente, giocatore, vista pubblica, host (stato e mosse),
+src/net/       rete: config (c'è il database?), client (ClientDb: tabelle, funzioni, accesso, campanello), docente, giocatore,
+               vista pubblica, host (stato e mosse),
                risultati (salvataggio, lettura, classifiche).
-               database.test.ts prova la sicurezza sul database locale (si salta se è spento)
+               database.test.ts avvia il server e prova la sicurezza sul database locale (si salta se è spento)
 src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale),
                home/, giocatore/ (telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
                docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica),
@@ -42,15 +42,19 @@ src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi sul
                Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
 public/illustrazioni/  disegni di attività, caselle speciali, eventi (ev-…), investimenti (inv-…), banca e asta (<id>.webp);
                l'elenco di quelli presenti è in src/content/illustrazioni.ts
-scripts/       simula.ts, entra-finti.ts, verifica-online.ts (controllo in sola lettura del database online), ritaglia-icone.py (foglio di disegni di Gemini → file .webp; `--griglia 3x2 --nomi a,b,…` per fogli diversi dal 4 × 4 delle attività)
-supabase/migrations/  SQL versionato, una migrazione per tappa; config.toml per il database locale
+scripts/       simula.ts, entra-finti.ts, db.ts (database locale in Docker), verifica-online.ts (controllo in sola lettura del sito online), ritaglia-icone.py (foglio di disegni di Gemini → file .webp; `--griglia 3x2 --nomi a,b,…` per fogli diversi dal 4 × 4 delle attività)
+server/       server Node per Railway: index.ts (avvio), api.ts (porta al database, accesso docente, registrazione con codice),
+               db.ts (transazione con ruolo anon/authenticated), tabella.ts (SQL dalle richieste, solo tabelle in elenco),
+               eventi.ts (campanello: LISTEN di Postgres → Server-Sent Events), statico.ts (dist/ compresso), migrazioni.ts.
+               In locale gira dentro Vite (plugin in vite.config.ts)
+db/migrazioni/  SQL versionato, una migrazione per tappa, applicato dal server all'avvio; db/seed.example.sql (db/seed.sql è ignorato)
 docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte dell'app né della build)
 ```
 
 ## Regole di architettura (non derogabili)
 
-1. **Motore puro separato da UI e rete.** `src/game/` non importa mai React, Supabase, Three.js né `src/content/`. Regole e contenuti arrivano come parametri (`state.rules`, `content`). Il motore non legge l'ora (arriva in `action.at`) e non usa `Math.random` (generatore con seme dentro lo stato).
+1. **Motore puro separato da UI e rete.** `src/game/` non importa mai React, la rete, Three.js né `src/content/`. Regole e contenuti arrivano come parametri (`state.rules`, `content`). Il motore non legge l'ora (arriva in `action.at`) e non usa `Math.random` (generatore con seme dentro lo stato).
 2. **Contenuti e numeri solo in `src/content/` o nel database.** Mai dentro la logica: nessun prezzo, percentuale o testo di gioco in `src/game/` o nei componenti.
 3. **Le due modalità usano lo stesso motore.** Un "round" in Squadre è fatto di turni in sequenza (una pedina attiva), in Individuale è simultaneo (tutte attive).
 4. **Livelli con feature flag** (`rules.level`, `rules.features`). L'MVP implementa solo il livello 1.
@@ -75,13 +79,13 @@ bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte 
 
 ## Sincronizzazione (tappe c-d)
 
-Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il database fa da bacheca: i giocatori scrivono in `game_actions` tramite funzione controllata; l'host riceve via Realtime, applica, salva `game_state` (completo, solo admin) e pubblica `game_public` (solo nickname e numeri; risposta corretta visibile solo a domanda chiusa). Riconnessione: token casuale nel browser, nel database solo la sua impronta. La modalità Squadre gira tutta sul PC dell'admin.
+Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il database fa da bacheca: i giocatori scrivono in `game_actions` tramite funzione controllata; l'host riceve (campanello + controllo ogni secondo), applica, salva `game_state` (completo, solo admin) e pubblica `game_public` (solo nickname e numeri; risposta corretta visibile solo a domanda chiusa). Riconnessione: token casuale nel browser, nel database solo la sua impronta. La modalità Squadre gira tutta sul PC dell'admin.
 
-Fatto con la tappa c: i giocatori non leggono nessuna tabella, nemmeno `game_public`: usano la funzione `stato_pubblico(id)`, riletta ogni 3 secondi (`src/net/pubblico.ts`), più un "campanello" Realtime (`partita:<id>`, evento `rileggi`) che non porta dati. In sala d'attesa `game_public` la scrive il database con dei trigger. Le pagine si scelgono dall'indirizzo (`src/lib/percorso.ts`): `/`, `/squadre`, `/g/CODICE`, `/docente/...`. Senza variabili `VITE_SUPABASE_*` (`src/net/config.ts`) l'app è solo la partita veloce a squadre. Una partita a squadre creata dall'area docente gira sul motore locale con gli id delle pedine del database come `seatId` e `gameId` nel salvataggio.
+Fatto con la tappa c: i giocatori non leggono nessuna tabella, nemmeno `game_public`: usano la funzione `stato_pubblico(id)`, riletta ogni 3 secondi (`src/net/pubblico.ts`), più un "campanello" (`partita:<id>`) che non porta dati: trigger → `pg_notify('citta_eventi')` → server → `/api/eventi` (Server-Sent Events) → `db().ascolta(canale, cb)`. In sala d'attesa `game_public` la scrive il database con dei trigger. Le pagine si scelgono dall'indirizzo (`src/lib/percorso.ts`): `/`, `/squadre`, `/g/CODICE`, `/docente/...`. Il server scrive in `index.html` `<meta name="citta-database" content="1|0">` (`src/net/config.ts` lo legge): senza `DATABASE_URL` l'app è solo la partita veloce a squadre. Una partita a squadre creata dall'area docente gira sul motore locale con gli id delle pedine del database come `seatId` e `gameId` nel salvataggio.
 
 Fatto con la tappa d (Individuale):
 
-- **Host** = `useHost` nella pagina `/docente/partita/:id` (dentro `SalaAttesa`, che resta montata e suona il campanello). Stato vero in un `ref`; legge `game_actions` (Realtime sul canale `mosse:<id>` + controllo ogni secondo), applica con `muovi`, salva `game_state` (`{ v, regia, ultimaAzione }`, con `host_id`: se un'altra scheda prende la partita questa si ferma) e pubblica `game_public`. Al ricaricamento riparte in pausa (`resumeSaved` + `ripresa`).
+- **Host** = `useHost` nella pagina `/docente/partita/:id` (dentro `SalaAttesa`, che resta montata). Stato vero in un `ref`; legge `game_actions` (campanello `mosse:<id>` + controllo ogni secondo), applica con `muovi`, salva `game_state` (`{ v, regia, ultimaAzione }`, con `host_id`: se un'altra scheda prende la partita questa si ferma) e pubblica `game_public`. Al ricaricamento riparte in pausa (`resumeSaved` + `ripresa`).
 - **Regia** (`src/game/regia.ts`, pura): `Regia = { gioco, passo, pronti, inizioPasso, visti, assenze }`. `muovi(regia, mossa, at, content, daGiocatore)` applica una mossa del motore oppure `PRONTO` (ho tirato / ho letto il Via / avanti); `prossima(regia, tempi)` dice la mossa automatica e a che tempo di gioco (ROLL, ARRIVE, TIMEOUT, AUCTION_END, NEXT, chiusura di una domanda d'investimento scaduta). Chi non dà segni di vita per `TEMPI_REGIA.roundDiAssenza` round non viene aspettato. Tempi in `TEMPI_REGIA` (`src/content/regole.ts`).
 - **Vista pubblica** (`publicState` in `src/game/public.ts`): stessa forma di `GameState`, ma senza `rng`, mazzi, storico risposte, `correct`/`explanation` delle domande aperte (`correct = NASCOSTA`) e offerte in busta prima dell'apertura. L'host pubblica `PubblicoGioco = { fase: 'gioco', stato, trascorso, pronti, attesi }`. Ogni volta che si aggiunge allo stato qualcosa di segreto va nascosto lì (c'è un test che gioca partite intere e cerca fughe).
 - **Telefono** (`Gioco.tsx`): riceve la vista con `useVista` (versione + età della pubblicazione, per riportare l'orologio della partita su quello del telefono), usa le stesse funzioni di calcolo del motore, manda le mosse con `inviaAzione` → funzione `invia_azione` (pedina ricavata dal token, solo mosse da giocatore, freno a 12 mosse in 3 secondi).
@@ -113,15 +117,18 @@ Fatto con la tappa d (Individuale):
 - Si raccolgono solo nickname, nome e cognome.
 - In ogni schermata visibile ad altri compare solo il nickname, anche nell'elenco "scegli il tuo nome". Nome e cognome li vede solo l'admin.
 - Filtro sui nickname offensivi; l'admin può rinominare o espellere dalla sala d'attesa.
-- Progetto Supabase in regione europea. Funzioni admin per esportare e cancellare definitivamente studente o classe.
-- Mai chiavi segrete nel codice o nei commit (solo `.env.local`, ignorato da git). Anche `supabase/seed.sql` (password di prova locali) è ignorato: nel repository c'è `seed.example.sql`.
+- Database su Railway in regione europea (EU West). Funzioni admin per esportare e cancellare definitivamente studente o classe.
+- Mai chiavi segrete nel codice o nei commit (solo `.env.local`, ignorato da git). Anche `db/seed.sql` (password di prova locali) è ignorato: nel repository c'è `seed.example.sql`.
 - Le pagine fuori dal palco (telefono, area docente) hanno gli stili in `src/pagine.css`, in px veri. La pagina della classe è l'unica con nomi e cognomi.
 
 ## Deploy
 
-Passi per il database online in `README.md` ("Mettere online il database"): li fa il docente dal suo account; la chiave pubblica nuova si chiama *publishable* e va nella variabile `VITE_SUPABASE_ANON_KEY`. Dopo ogni cambio di database o di variabili: `npm run verifica`.
+Tutto su **Railway** (scelta del docente, dicembre 2026: niente Supabase). Due servizi: il sito (`railway.json`: build `npm run build`, avvio `npm start` = `tsx server/index.ts`) e PostgreSQL in EU West. Variabili del servizio del sito: `DATABASE_URL=${{Postgres.DATABASE_URL}}` e, solo per creare o reimpostare l'account docente, `CODICE_DOCENTE` (da togliere subito dopo). Mai `VITE_` davanti a queste variabili: finirebbero nel codice del browser.
 
-Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json` definisce build (`npm run build`) e avvio (`npm start`). Le variabili `VITE_*` vanno impostate su Railway prima della build. Mai fare deploy manuali né modifiche al database di produzione senza chiedere.
+- Il server applica le migrazioni di `db/migrazioni/` all'avvio: un push con una migrazione nuova cambia il database di produzione. **Chiedere prima** di pushare una migrazione quando il database online esiste.
+- Passi per il docente in `README.md` ("Mettere online (Railway)"). Dopo ogni cambio di database o di variabili: `npm run verifica -- URL-del-sito`.
+- Mai fare deploy manuali né modifiche al database di produzione senza chiedere.
+- Login docente: tabella `auth.users` (bcrypt con pgcrypto), sessioni in `interno.sessioni` (solo l'impronta del token, 30 giorni), token nel `localStorage` (`citta-in-affari/docente`) e inviato come `Authorization: Bearer`. `auth.uid()` legge `request.jwt.claim.sub`, impostato dal server per ogni transazione: per questo le regole RLS delle tappe c-e sono rimaste identiche.
 
 ## Interfaccia (tappa b)
 
@@ -189,4 +196,4 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] f6) carte illustrate: 22 disegni nuovi (caselle speciali, banca, asta, 11 eventi, 6 investimenti) su lavagna e telefono
 - [x] f5) personaggi: le pedine hanno una faccia con tre espressioni, legate al patrimonio
 - [x] f7) città 3D nel pannello del lancio: i negozi spuntano quando vengono comprati
-- [ ] g) deploy completo (Railway è già predisposto dalla tappa a)
+- [ ] g) deploy completo: server e database su Railway al posto di Supabase (fatto in codice e provato in locale); manca il database online, da creare con il docente

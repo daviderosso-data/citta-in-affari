@@ -5,7 +5,7 @@
 
 import type { Mode } from '../game';
 import { cancella, carica, salva } from '../lib/salvataggio';
-import { db } from './supabase';
+import { db } from './client';
 import type { Identita, StatoPartita } from './tipi';
 
 /** I motivi per cui il database può rifiutare un ingresso, detti in modo comprensibile. */

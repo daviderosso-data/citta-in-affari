@@ -1,21 +1,27 @@
 # Database
 
-Database Postgres su Supabase, progetto in **regione europea**. Lo schema è scritto nelle migrazioni SQL della cartella `supabase/migrations/` (una per tappa): questo documento le riassume.
+Database PostgreSQL su **Railway**, in **regione europea** (EU West, Amsterdam). Lo schema è scritto nelle migrazioni SQL della cartella `db/migrazioni/` (una per tappa), che il server applica da solo all'avvio, in ordine, una volta sola (`meta.migrazioni`): questo documento le riassume.
 
-> **Stato:** tutte le tabelle (tappe c, d, e) sono fatte e provate su un Supabase locale.
+Fino alla tappa f il database era su Supabase; con la tappa g il docente ha scelto di tenere tutto su Railway. Le tabelle, le regole e le funzioni sono rimaste le stesse: al posto dei servizi di Supabase ora c'è il nostro server (`server/`), che fa tre cose:
+
+- **fa da porta al database** (`/api/tabella`, `/api/rpc/<funzione>`): per ogni richiesta apre una transazione, si presenta come `anon` (chi non ha fatto l'accesso) o `authenticated` con l'identificativo del docente, e lascia decidere alle regole RLS del database. Le tabelle e le colonne si scrivono solo da un elenco fisso e i valori passano sempre come parametri (`server/tabella.ts`, con i suoi test);
+- **fa entrare il docente** (`/api/accesso`, `/api/esci`, `/api/registrazione`): password cifrate con bcrypt nel database (`auth.users`), sessione con un token casuale di cui il database conserva solo l'impronta (`interno.sessioni`, 30 giorni), al massimo 10 tentativi in 10 minuti per indirizzo;
+- **suona il campanello** (`/api/eventi`): vedi "Aggiornamenti in tempo reale".
+
+> **Stato:** tutte le tabelle (tappe c, d, e) sono fatte e provate su un PostgreSQL 16 locale (`npm run db -- avvia`).
 
 ## Chi accede
 
 | Ruolo | Come entra | Cosa può fare |
 |---|---|---|
-| Docente (admin) | Email e password (Supabase Auth). L'account si crea dal pannello di Supabase: dall'app **non ci si può registrare** | Tutto, ma solo sui propri dati |
+| Docente (admin) | Email e password. L'account si crea dall'area docente **solo** se sul server c'è la variabile `CODICE_DOCENTE` e si conosce quel codice; senza la variabile nessuno può registrarsi | Tutto, ma solo sui propri dati |
 | Giocatore | Nessun account: link, QR o codice della partita | Non legge e non scrive nessuna tabella: usa solo le funzioni elencate sotto |
 
 ## Tabelle
 
 | Tabella | Contenuto | Chi la legge |
 |---|---|---|
-| `admins` | Una riga per ogni utente di Supabase Auth (creata da sola) | il docente, la propria |
+| `admins` | Una riga per ogni account docente di `auth.users` (creata da sola) | il docente, la propria |
 | `classes` | Classi create dal docente | il docente |
 | `students` | Nickname, nome, cognome, classe | **solo il docente** |
 | `rule_presets` | Regole salvate con un nome ("Partita corta") | il docente |
@@ -68,7 +74,8 @@ Tutte le tabelle hanno la Row Level Security attiva.
 5. **A partita individuale in corso** `game_public` la scrive lo schermo del docente (l'host), che ci mette lo stato di gioco *senza* quello che permetterebbe di barare: le risposte giuste e le spiegazioni delle domande ancora aperte, le offerte in busta chiusa prima dell'apertura, il generatore dei dadi e l'ordine dei mazzi (`src/game/public.ts`, con i suoi test). Lo stato vero sta in `game_state`, che i giocatori non possono leggere.
 6. **I risultati li scrive solo il docente**, con la funzione `salva_risultati(partita, pedine, risposte)`: in un colpo solo riscrive risultati e risposte e segna la partita come finita. Si può richiamare (l'ultima chiamata vince) e scarta le pedine che non sono di quella partita. Gira con i permessi di chi la chiama: per un altro docente la partita "non esiste".
 7. **Classifiche:** `classifica_classe(classe, modalità)` e `argomenti_classe(classe, partita)` sono solo per il docente e restituiscono **nickname e numeri**, mai nome e cognome.
-8. La registrazione libera è spenta (`enable_signup = false` in locale; online va spenta dal pannello: vedi README).
+8. Nessuno può registrarsi da solo: il modulo "Crea l'account o cambia password" funziona solo con il codice della variabile `CODICE_DOCENTE` (almeno 8 caratteri), da togliere dopo aver creato l'account. Con un'email già presente la password cambia e le sessioni aperte si chiudono.
+9. Le tabelle del server (`auth.users`, `interno.sessioni`, `meta.migrazioni`) non sono raggiungibili da `/api/tabella`, che conosce solo le 13 tabelle dell'app.
 
 Limiti noti, accettati per semplicità:
 
@@ -79,8 +86,8 @@ Limiti noti, accettati per semplicità:
 ## Aggiornamenti in tempo reale
 
 - I telefoni e la lavagna rileggono `vista_pubblica` ogni 3 secondi; se non è cambiato niente la risposta è di pochi byte.
-- In più c'è un "campanello" (canale Realtime `partita:<id>`, evento `rileggi`) che dice a tutti di rileggere subito. Il campanello non porta dati: il contenuto arriva sempre e solo dal database.
-- Lo schermo del docente ascolta i cambiamenti di `game_public` (ne ha il permesso) e suona il campanello.
+- In più c'è un "campanello" che dice a tutti di rileggere subito. Quando cambia `game_public` o arriva una mossa in `game_actions`, un trigger del database manda un avviso (`pg_notify`, canale `citta_eventi`, testo `partita:<id>` o `mosse:<id>`); il server lo gira a chi sta ascoltando quel canale con `/api/eventi` (Server-Sent Events). Il campanello non porta dati: il contenuto arriva sempre e solo dalle funzioni del database.
+- Se il campanello si interrompe (rete, riavvio del server) il gioco va avanti lo stesso con le riletture ogni 3 secondi (ogni secondo per l'host).
 
 ### Partita individuale: chi fa che cosa
 
@@ -105,14 +112,14 @@ telefono <── vista_pubblica <── game_public <── pubblica la vista se
 
 ## Database locale per lo sviluppo
 
-Serve Docker Desktop acceso. Le porte sono spostate a 55321-55329 (vedi `supabase/config.toml`, scritto per lo strumento Supabase dalla versione 3: `npx supabase` scarica da solo l'ultima).
+Serve Docker Desktop acceso. Il database è un PostgreSQL 16 in un contenitore (`citta-in-affari-db`, porta 55432, solo su questo computer).
 
 | Comando | Cosa fa |
 |---|---|
-| `npx supabase start` | Accende il database locale e applica le migrazioni |
-| `npx supabase db reset` | Lo svuota, riapplica le migrazioni e carica `supabase/seed.sql` |
-| `npx supabase stop` | Lo spegne |
-| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo in locale) |
+| `npm run db -- avvia` | Accende il database locale (la prima volta lo crea e scrive `DATABASE_URL` in `.env.local`), applica le migrazioni e, se non ci sono docenti, carica `db/seed.sql` |
+| `npm run db -- azzera` | Cancella tutto, riapplica le migrazioni e ricarica `db/seed.sql` |
+| `npm run db -- ferma` | Lo spegne (i dati restano) |
+| `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo in locale, con `npm run dev` acceso) |
 | `npm run finti -- CODICE 8 gioca` | Come sopra, e poi i finti giocano da soli la partita individuale |
 
-`supabase/seed.sql` (ignorato da git, parti da `seed.example.sql`) crea due docenti di prova e una classe di fantasia. `src/net/database.test.ts` verifica le regole di sicurezza su questo database; se è spento i test si saltano.
+`db/seed.sql` (ignorato da git; la prima volta lo crea lo script da `seed.example.sql`, con password casuali) crea due docenti di prova e una classe di fantasia. `src/net/database.test.ts` avvia il server su una porta libera e verifica le regole di sicurezza su questo database; se è spento i test si saltano. Lo script rifiuta qualsiasi `DATABASE_URL` che non sia sul computer stesso.

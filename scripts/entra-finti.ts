@@ -1,5 +1,5 @@
 // Fa entrare dei giocatori finti in una sala d'attesa, per provare senza tanti telefoni.
-// Funziona SOLO sul database locale (npx supabase start): si rifiuta di toccare quello online.
+// Funziona SOLO sul database locale (npm run db -- avvia, con npm run dev acceso): si rifiuta di toccare quello online.
 //
 //   npm run finti -- CODICE 12          entrano e restano fermi
 //   npm run finti -- CODICE 8 gioca     entrano e poi giocano da soli (partita individuale):
@@ -9,7 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { createClient } from '@supabase/supabase-js';
+import { ClientDb } from '../src/net/client';
 
 function variabili(): Record<string, string> {
   try {
@@ -20,11 +20,12 @@ function variabili(): Record<string, string> {
   }
 }
 
+// I giocatori finti parlano al server di "npm run dev", come farebbero i telefoni.
 const env = variabili();
-const url = env.VITE_SUPABASE_URL ?? '';
-const chiave = env.VITE_SUPABASE_ANON_KEY ?? '';
-if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url) || !chiave) {
-  console.error('Questo script funziona solo con il database locale: controlla .env.local e "npx supabase start".');
+/** Se Vite parte su un'altra porta (5173 occupata): SITO=http://127.0.0.1:5174 npm run finti -- … */
+const SITO = (process.env.SITO ?? 'http://127.0.0.1:5173').replace(/\/+$/, '');
+if (!/^postgres(ql)?:\/\/[^@]+@(127\.0\.0\.1|localhost):/.test(env.DATABASE_URL ?? '')) {
+  console.error('Questo script funziona solo con il database locale: "npm run db -- avvia" e poi "npm run dev".');
   process.exit(1);
 }
 
@@ -38,7 +39,11 @@ if (!codice || !Number.isInteger(quanti) || quanti < 1 || quanti > 40) {
 const NOMI = ['Ambra', 'Bruno', 'Carla', 'Dario', 'Elisa', 'Fabio', 'Greta', 'Ivan', 'Jasmine', 'Karim', 'Lia', 'Marco',
   'Noemi', 'Oscar', 'Perla', 'Rocco', 'Sofia', 'Tito', 'Viola', 'Zeno'];
 
-const db = createClient(url, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
+const db = new ClientDb(SITO, null);
+if ((await db.rpc('trova_partita', { p_codice: 'ZZZZZZ' })).error) {
+  console.error(`Il server non risponde su ${SITO}: avvia "npm run dev" in un altro terminale.`);
+  process.exit(1);
+}
 const liberi = ((await db.rpc('elenco_nickname', { p_codice: codice })).data as string[] | null) ?? [];
 
 interface Finto {

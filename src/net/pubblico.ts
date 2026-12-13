@@ -5,11 +5,12 @@
 //   1. si rilegge ogni pochi secondi, così un messaggio perso (rete della scuola, telefono
 //      in standby) non lascia nessuno fermo. Ogni pubblicazione ha un numero di versione:
 //      se non è cambiato niente la risposta è di pochi byte;
-//   2. un "campanello" in tempo reale dice a tutti di rileggere subito. Il campanello non
-//      porta dati: anche se qualcuno lo suonasse a vuoto, il contenuto arriva solo dal database.
+//   2. un "campanello" in tempo reale dice a tutti di rileggere subito: lo suona il database
+//      ogni volta che la vista cambia (server/eventi.ts). Il campanello non porta dati: il
+//      contenuto arriva solo dalla funzione vista_pubblica.
 
 import { useEffect, useState } from 'react';
-import { db } from './supabase';
+import { db } from './client';
 
 const RILETTURA_MS = 3000;
 
@@ -41,10 +42,8 @@ export function nomeCanale(gameId: string): string {
 /**
  * La vista pubblica della partita, sempre aggiornata.
  * "undefined" = non ancora letta; "null" = la partita non esiste più.
- * Con "host" (la sala d'attesa sullo schermo del docente) si ascoltano anche i cambiamenti
- * del database e si suona il campanello per i telefoni.
  */
-export function useVista<T>(gameId: string | null, host = false): Vista<T> | null | undefined {
+export function useVista<T>(gameId: string | null): Vista<T> | null | undefined {
   const [letta, setLetta] = useState<{ id: string; vista: Vista<T> | null } | null>(null);
 
   useEffect(() => {
@@ -83,15 +82,7 @@ export function useVista<T>(gameId: string | null, host = false): Vista<T> | nul
     void rileggi();
     const timer = setInterval(() => void rileggi(), RILETTURA_MS);
 
-    const canale = db().channel(nomeCanale(gameId));
-    canale.on('broadcast', { event: 'rileggi' }, () => void rileggi());
-    if (host) {
-      canale.on('postgres_changes', { event: '*', schema: 'public', table: 'game_public', filter: `game_id=eq.${gameId}` }, () => {
-        void rileggi();
-        void canale.send({ type: 'broadcast', event: 'rileggi', payload: {} });
-      });
-    }
-    canale.subscribe();
+    const smetti = db().ascolta(nomeCanale(gameId), () => void rileggi());
 
     // Quando il telefono torna dallo standby si rilegge subito.
     const visibile = () => document.visibilityState === 'visible' && void rileggi();
@@ -101,15 +92,15 @@ export function useVista<T>(gameId: string | null, host = false): Vista<T> | nul
       vivo = false;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', visibile);
-      void db().removeChannel(canale);
+      smetti();
     };
-  }, [gameId, host]);
+  }, [gameId]);
 
   return letta && letta.id === gameId ? letta.vista : undefined;
 }
 
 /** Come useVista, ma restituisce solo il contenuto. */
-export function usePubblico<T>(gameId: string | null, host = false): T | null | undefined {
-  const vista = useVista<T>(gameId, host);
+export function usePubblico<T>(gameId: string | null): T | null | undefined {
+  const vista = useVista<T>(gameId);
   return vista ? vista.stato : vista;
 }

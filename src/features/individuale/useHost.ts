@@ -10,7 +10,7 @@ import { attesaProssima, attesi, createGame, elapsedAt, muovi, nuovaRegia, publi
 import type { Content, Mossa, Pronto, Regia } from '../../game';
 import { chiConduce, leggiAzioni, leggiSalvataggio, pedineDellaPartita, prendiConduzione, pubblica, pulisciAzioni, salvaStato } from '../../net/host';
 import { salvaRisultati } from '../../net/risultati';
-import { db } from '../../net/supabase';
+import { db } from '../../net/client';
 import type { PartitaDb, PubblicoGioco } from '../../net/tipi';
 
 /** Ogni quanto si controlla se sono arrivate mosse (oltre all'avviso in tempo reale). */
@@ -166,8 +166,7 @@ export function useHost(partita: PartitaDb): Conduzione {
           r.salvata = { regia: corrente, ultimaAzione: ultima };
         }
         if (daPubblicare) {
-          // Il campanello per i telefoni lo suona la pagina che ospita questo schermo: ascolta i
-          // cambiamenti della vista pubblica (useVista con "host"), come in sala d'attesa.
+          // Il campanello per i telefoni lo suona il database appena la vista cambia.
           await pubblica(partita.id, vistaPubblica(corrente));
           r.pubblicata = corrente;
         }
@@ -234,15 +233,13 @@ export function useHost(partita: PartitaDb): Conduzione {
         })
         .catch(() => undefined);
     }, CONTROLLO_CONDUZIONE_MS);
-    // Un canale tutto suo: quello del campanello ("partita:…") è già aperto dalla pagina.
-    const c = db().channel(`mosse:${partita.id}`);
-    c.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_actions', filter: `game_id=eq.${partita.id}` }, () => void leggi());
-    c.subscribe();
+    // Il database suona il campanello "mosse:…" appena un giocatore manda una mossa.
+    const smetti = db().ascolta(`mosse:${partita.id}`, () => void leggi());
     return () => {
       vivo = false;
       clearInterval(timer);
       clearInterval(guardia);
-      void db().removeChannel(c);
+      smetti();
     };
   }, [stato, partita.id, applica, sincronizza]);
 

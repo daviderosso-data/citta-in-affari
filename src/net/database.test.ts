@@ -1,47 +1,62 @@
-// Verifica della sicurezza del database, su un Supabase LOCALE (npx supabase start).
-// Se il database locale non è acceso, o l'indirizzo configurato non è locale, i test si
-// saltano: non toccano mai il database online.
+// Verifica della sicurezza del database, sul database LOCALE (npm run db -- avvia).
+// I test accendono il server dell'app (server/api.ts) su una porta libera e gli parlano come
+// fanno i telefoni e lo schermo del docente. Se il database locale è spento, o l'indirizzo in
+// .env.local non è su questo computer, i test si saltano: non toccano mai il database online.
 
 import { readFileSync } from 'node:fs';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { creaApi, type Api } from '../../server/api';
 import { regoleDefault } from '../content';
+import { ClientDb } from './client';
 
-const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '';
-const chiave = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '';
-const locale = /^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(url);
-
-/** Le password dei due docenti di prova stanno solo in supabase/seed.sql (ignorato da git). */
-function passwordDiProva(email: string): string | null {
+function leggi(file: string): string {
   try {
-    const seed = readFileSync(new URL('../../supabase/seed.sql', import.meta.url), 'utf8');
-    return new RegExp(`--\\s+${email.replace('.', '\\.')} / (\\S+)`).exec(seed)?.[1] ?? null;
+    return readFileSync(new URL(file, import.meta.url), 'utf8');
   } catch {
-    return null;
+    return '';
   }
+}
+
+const url = /^DATABASE_URL=(.*)$/m.exec(leggi('../../.env.local'))?.[1]?.trim() ?? '';
+const locale = /^postgres(ql)?:\/\/[^@]+@(127\.0\.0\.1|localhost):/.test(url);
+
+/** Le password dei due docenti di prova stanno solo in db/seed.sql (ignorato da git). */
+function passwordDiProva(email: string): string | null {
+  return new RegExp(`--\\s+${email.replace('.', '\\.')} / (\\S+)`).exec(leggi('../../db/seed.sql'))?.[1] ?? null;
 }
 
 const pw1 = passwordDiProva('docente@citta.test');
 const pw2 = passwordDiProva('altro@citta.test');
+/** Il codice per creare l'account docente, solo per questi test. */
+const CODICE = `prova-${Date.now()}-codice`;
 
 async function acceso(): Promise<boolean> {
-  if (!locale || !chiave || !pw1 || !pw2) return false;
+  if (!locale || !pw1 || !pw2) return false;
+  const c = new pg.Client({ connectionString: url, connectionTimeoutMillis: 1500 });
   try {
-    const r = await fetch(`${url}/auth/v1/health`, { headers: { apikey: chiave }, signal: AbortSignal.timeout(1500) });
-    return r.ok;
+    await c.connect();
+    return true;
   } catch {
     return false;
+  } finally {
+    await c.end().catch(() => undefined);
   }
 }
 
 const pronto = await acceso();
-const nuovo = () => createClient(url, chiave, { auth: { persistSession: false, autoRefreshToken: false } });
+let base = '';
+const nuovo = () => new ClientDb(base, null);
 const token = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)', () => {
-  let anon: SupabaseClient;
-  let docente: SupabaseClient;
-  let altro: SupabaseClient;
+describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (database locale)', () => {
+  let api: Api;
+  let server: Server;
+  let anon: ClientDb;
+  let docente: ClientDb;
+  let altro: ClientDb;
   let classe: string;
 
   async function partita(mode: 'squadre' | 'individuale', seatsMax: number, squadre: string[] = []) {
@@ -62,11 +77,15 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
     anon.rpc('entra_in_partita', { p_codice: codice, p_nickname: nickname, p_nome: '', p_cognome: '', p_token: t, ...extra });
 
   beforeAll(async () => {
+    api = await creaApi({ databaseUrl: url, codiceDocente: CODICE, log: () => undefined });
+    server = createServer((req, res) => void api.gestisci(req, res).then((fatto) => fatto || res.writeHead(404).end()));
+    await new Promise<void>((fatto) => server.listen(0, '127.0.0.1', fatto));
+    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     anon = nuovo();
     docente = nuovo();
     altro = nuovo();
-    expect((await docente.auth.signInWithPassword({ email: 'docente@citta.test', password: pw1! })).error).toBeNull();
-    expect((await altro.auth.signInWithPassword({ email: 'altro@citta.test', password: pw2! })).error).toBeNull();
+    expect((await docente.accedi('docente@citta.test', pw1!)).error).toBeNull();
+    expect((await altro.accedi('altro@citta.test', pw2!)).error).toBeNull();
     // Una classe nuova a ogni esecuzione: i test non dipendono da quelli precedenti.
     const nome = `Test ${Date.now()}`;
     const c = await docente.from('classes').insert({ name: nome }).select('id').single();
@@ -81,7 +100,10 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
   });
 
   it('chi non ha fatto l\'accesso non legge e non scrive nessuna tabella', async () => {
-    for (const tabella of ['admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members', 'game_public', 'blocked_words']) {
+    for (const tabella of [
+      'admins', 'classes', 'students', 'rule_presets', 'games', 'game_seats', 'game_members',
+      'game_public', 'blocked_words', 'game_state', 'game_actions', 'seat_results', 'answers',
+    ]) {
       const { data, error } = await anon.from(tabella).select('*').limit(5);
       expect(error !== null || (data ?? []).length === 0, `lettura di ${tabella}`).toBe(true);
     }
@@ -92,10 +114,54 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
     expect((await docente.from('students').select('id').eq('class_id', classe)).data).toHaveLength(3);
   });
 
-  it('non ci si può registrare da soli come docente', async () => {
-    const { data, error } = await nuovo().auth.signUp({ email: `intruso${Date.now()}@citta.test`, password: token() });
-    expect(error !== null || data.session === null).toBe(true);
-    expect(error).not.toBeNull();
+  it('non ci si può registrare da soli come docente: serve il codice del server', async () => {
+    const email = `intruso${Date.now()}@citta.test`;
+    const senza = await nuovo().chiama('/registrazione', { codice: 'indovino', email, password: token() });
+    expect(senza.error?.message).toBe('codice_errato');
+    expect((await nuovo().accedi(email, 'qualsiasi-cosa')).error?.message).toBe('credenziali_errate');
+    // Con il codice giusto l'account nasce, e con lo stesso codice si può cambiare la password.
+    const io = nuovo();
+    expect((await io.chiama('/registrazione', { codice: CODICE, email, password: 'corta' })).error?.message).toBe('password_corta');
+    expect((await io.chiama('/registrazione', { codice: CODICE, email, password: 'una-password-lunga' })).data).toEqual({ ok: true, nuovo: true });
+    expect((await io.accedi(email, 'una-password-lunga')).error).toBeNull();
+    expect((await io.from('classes').select('id')).data).toEqual([]);
+    expect((await io.chiama('/registrazione', { codice: CODICE, email, password: 'unaltra-password' })).data).toEqual({ ok: true, nuovo: false });
+    // La vecchia sessione si chiude; la vecchia password non vale più.
+    expect((await io.from('classes').select('id')).error?.message).toBe('sessione_scaduta');
+    expect(io.sessioneAttuale).toBeNull();
+    expect((await nuovo().accedi(email, 'una-password-lunga')).error?.message).toBe('credenziali_errate');
+    expect((await nuovo().accedi(email.toUpperCase(), 'unaltra-password')).error).toBeNull();
+  });
+
+  it('password sbagliata, gettone inventato, tabelle interne: niente da fare', async () => {
+    expect((await nuovo().accedi('docente@citta.test', 'sbagliata')).error?.message).toBe('credenziali_errate');
+    const falso = new ClientDb(base, { leggi: () => JSON.stringify({ token: token(), user: { id: 'x', email: 'x' } }), scrivi: () => undefined });
+    expect((await falso.from('classes').select('id')).error?.message).toBe('sessione_scaduta');
+    for (const tabella of ['users', 'auth.users', 'sessioni', 'interno.sessioni', 'migrazioni']) {
+      expect((await docente.from(tabella).select('*')).error?.message, tabella).toBe('tabella non valida');
+    }
+    // Le funzioni interne non si chiamano, quelle del docente non le chiama un giocatore.
+    expect((await anon.rpc('nuovo_admin')).error).not.toBeNull();
+    expect((await anon.rpc('classifica_classe', { p_class: classe, p_modo: 'squadre' })).error?.message).toContain('permission denied');
+    expect((await docente.rpc('pg_sleep', { seconds: 1 })).error).not.toBeNull();
+  });
+
+  it('il campanello si apre solo su canali di partita', async () => {
+    const g = await partita('squadre', 2, ['Rossi', 'Blu']);
+    const ac = new AbortController();
+    const r = await fetch(`${base}/api/eventi?canale=partita:${g.id}`, { signal: ac.signal });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toContain('text/event-stream');
+    // Cambia la vista pubblica (si rinomina una squadra): il campanello suona.
+    const lettore = r.body!.getReader();
+    const primo = await lettore.read(); // "retry: 3000"
+    expect(new TextDecoder().decode(primo.value)).toContain('retry');
+    const sedia = (await docente.from('game_seats').select('id').eq('game_id', g.id).limit(1)).data![0].id;
+    await docente.from('game_seats').update({ name: 'Verdi' }).eq('id', sedia).select('id');
+    const suono = await lettore.read();
+    expect(new TextDecoder().decode(suono.value)).toContain('data: rileggi');
+    ac.abort();
+    expect((await fetch(`${base}/api/eventi?canale=tutto`)).status).toBe(400);
   });
 
   it('un docente non vede e non tocca i dati di un altro docente', async () => {
@@ -389,7 +455,7 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
   const risposta = (seat: string, topic: string, correct: boolean) => ({
     seat_id: seat, round: 1, source: 'imprevisto', question_id: 'q1', topic, answered: true, correct, ms: 4200,
   });
-  const salva = (chi: SupabaseClient, game: string, pedine: unknown, risposte: unknown = []) =>
+  const salva = (chi: ClientDb, game: string, pedine: unknown, risposte: unknown = []) =>
     chi.rpc('salva_risultati', { p_game: game, p_pedine: pedine, p_risposte: risposte });
 
   it('i risultati li salva solo il docente della partita, e la partita diventa finita', async () => {
@@ -458,8 +524,8 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
     // Seconda partita, a squadre: Leo e Mati insieme, Sara da sola.
     const g2 = await partita('squadre', 2, ['Rossi', 'Blu']);
     const sedie = (await docente.from('game_seats').select('id, name').eq('game_id', g2.id)).data!;
-    const rossi = sedie.find((x) => x.name === 'Rossi')!.id;
-    const blu = sedie.find((x) => x.name === 'Blu')!.id;
+    const rossi = sedie.find((x: { name: string }) => x.name === 'Rossi')!.id;
+    const blu = sedie.find((x: { name: string }) => x.name === 'Blu')!.id;
     await entra(g2.code, 'Leo', token(), { p_pedina: rossi });
     await entra(g2.code, 'Mati', token(), { p_pedina: rossi });
     await entra(g2.code, 'Sara', token(), { p_pedina: blu });
@@ -505,8 +571,8 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
     expect((await docente.from('students').delete().eq('id', nuovo.data!.id).select('id')).data).toHaveLength(1);
 
     const rimasti = (await docente.from('seat_results').select('seat_id').eq('game_id', g.id)).data!;
-    expect(rimasti.map((r) => r.seat_id)).toEqual([leo.seat_id]);
-    expect((await docente.from('answers').select('seat_id').eq('game_id', g.id)).data!.map((r) => r.seat_id)).toEqual([leo.seat_id]);
+    expect(rimasti.map((r: { seat_id: string }) => r.seat_id)).toEqual([leo.seat_id]);
+    expect((await docente.from('answers').select('seat_id').eq('game_id', g.id)).data!.map((r: { seat_id: string }) => r.seat_id)).toEqual([leo.seat_id]);
     expect((await docente.from('game_state').select('game_id').eq('game_id', g.id)).data).toHaveLength(0);
     expect((await anon.rpc('stato_pubblico', { p_game: g.id })).data).toEqual({ fase: 'finita', modo: 'individuale' });
     expect((await anon.rpc('mio_risultato', { p_codice: g.code, p_token: tZeno })).data).toBeNull();
@@ -517,7 +583,7 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
   it('cancellare la classe cancella per sempre studenti, partite e sala d\'attesa', async () => {
     const g = await partita('squadre', 2, ['Rossi', 'Blu']);
     await entra(g.code, 'Leo', token());
-    const partite = (await docente.from('games').select('id').eq('class_id', classe)).data!.map((x) => x.id as string);
+    const partite = (await docente.from('games').select('id').eq('class_id', classe)).data!.map((x: { id: string }) => x.id);
     // Tra le partite della classe ce ne sono con stato salvato e mosse (dai test qui sopra).
     expect((await docente.from('game_state').select('game_id').in('game_id', partite)).data!.length).toBeGreaterThan(0);
     expect((await docente.from('game_actions').select('id').in('game_id', partite)).data!.length).toBeGreaterThan(0);
@@ -531,5 +597,10 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (Supabase locale)
     expect((await docente.from('answers').select('id').in('game_id', partite)).data).toHaveLength(0);
     expect((await anon.rpc('stato_pubblico', { p_game: g.id })).data).toBeNull();
     expect((await anon.rpc('trova_partita', { p_codice: g.code })).data).toBeNull();
+  });
+
+  afterAll(async () => {
+    await new Promise((fatto) => server.close(fatto));
+    await api.chiudi();
   });
 });
