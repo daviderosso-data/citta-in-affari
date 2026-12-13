@@ -143,12 +143,16 @@ Per ripartire da zero: `npx supabase db reset`. Per spegnere: `npx supabase stop
 
 ## Mettere online il database (Supabase)
 
-Questi passaggi li fai tu una volta sola, perché riguardano il tuo account:
+Questi passaggi li fai tu una volta sola, perché riguardano il tuo account. Il piano gratuito basta per una classe.
 
-1. Su [supabase.com](https://supabase.com) crea un progetto in una **regione europea** (per esempio Francoforte).
+1. Su [supabase.com](https://supabase.com) crea un progetto in una **regione europea** (per esempio Francoforte). La password del database che ti chiede serve al passo 4: conservala.
 2. In **Authentication → Sign In / Providers** spegni "Allow new users to sign up": gli account dei docenti si creano solo dal pannello.
 3. In **Authentication → Users → Add user** crea il tuo account docente (email e password; spunta "Auto Confirm User").
-4. Applica lo schema: collega la cartella al progetto e invia le migrazioni.
+4. Applica lo schema dal terminale, nella cartella del progetto. Il primo comando apre il browser per farti riconoscere, il secondo ti fa scegliere il progetto, il terzo crea tabelle e regole di sicurezza (chiede la password del database).
+
+```bash
+npx supabase login
+```
 
 ```bash
 npx supabase link
@@ -158,9 +162,22 @@ npx supabase link
 npx supabase db push
 ```
 
-5. In **Project Settings → API** copia l'URL del progetto e la chiave `anon` (pubblica). Su Railway, in **Variables**, aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` e rilancia il deploy.
+5. In **Settings → API Keys** copia l'indirizzo del progetto e la chiave pubblica: si chiama **publishable** (`sb_publishable_…`); nei progetti più vecchi è la chiave `anon`, che Supabase toglierà nel 2027. Su Railway, in **Variables**, aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (il nome della seconda resta questo anche con la chiave publishable) e rilancia il deploy.
+6. Controlla che sia tutto a posto. Il comando usa solo la chiave pubblica e non scrive niente:
 
-La chiave `service_role` non serve all'app e non va mai messa nel codice, nei file del repository o su Railway. Il file `supabase/seed.sql` è solo per il database locale: `db push` non lo carica.
+```bash
+npm run verifica -- https://xxxx.supabase.co CHIAVE_PUBBLICA https://indirizzo-del-sito
+```
+
+Deve finire con "0 da correggere". Controlla che il database risponda, che le migrazioni ci siano, che nessuna tabella si legga senza accesso, che nessuno possa registrarsi da solo, che il tempo reale funzioni e che il sito usi proprio quel database. Le tabelle appena create sono vuote, quindi questo controllo non sostituisce i test di sicurezza veri, che girano sul database locale con `npm test`.
+
+La chiave **secret** (o `service_role`) non serve all'app e non va mai messa nel codice, nei file del repository o su Railway. Il file `supabase/seed.sql` è solo per il database locale: `db push` non lo carica.
+
+### Prima di ogni lezione
+
+- **Il piano gratuito mette in pausa il progetto dopo una settimana senza uso.** Il giorno prima apri il sito ed entra nell'area docente: se non si apre, vai nel pannello di Supabase e riattiva il progetto (ci vuole qualche minuto). In alternativa lancia `npm run verifica` come sopra.
+- Limiti del piano gratuito che contano in classe: 200 dispositivi collegati insieme al tempo reale e 100 messaggi al secondo. Una classe di 30 telefoni ne usa una piccola parte.
+- La scheda del docente che fa da host deve restare in primo piano per tutta la partita.
 
 Schema, regole di sicurezza e limiti noti: [docs/DATABASE.md](docs/DATABASE.md).
 

@@ -15,6 +15,7 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 | `npm start` | Serve `dist/` (è il comando usato da Railway) |
 | `npx supabase start` / `stop` | Accende o spegne il database locale (serve Docker; porte 55321-55329) |
 | `npx supabase db reset` | Svuota il database locale, riapplica le migrazioni e carica `supabase/seed.sql` |
+| `npm run verifica -- URL CHIAVE [SITO]` | Controlla da fuori un database Supabase (anche quello online): usa solo la chiave pubblica e non scrive niente. Senza argomenti controlla quello di `.env.local` |
 | `npm run finti -- CODICE 12` | Fa entrare 12 giocatori finti in una sala d'attesa (solo database locale); con `gioca` in fondo giocano da soli una partita individuale |
 
 ## Struttura
@@ -41,7 +42,7 @@ src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi sul
                Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
 public/illustrazioni/  disegni di attività, caselle speciali, eventi (ev-…), investimenti (inv-…), banca e asta (<id>.webp);
                l'elenco di quelli presenti è in src/content/illustrazioni.ts
-scripts/       simula.ts, entra-finti.ts, ritaglia-icone.py (foglio di disegni di Gemini → file .webp; `--griglia 3x2 --nomi a,b,…` per fogli diversi dal 4 × 4 delle attività)
+scripts/       simula.ts, entra-finti.ts, verifica-online.ts (controllo in sola lettura del database online), ritaglia-icone.py (foglio di disegni di Gemini → file .webp; `--griglia 3x2 --nomi a,b,…` per fogli diversi dal 4 × 4 delle attività)
 supabase/migrations/  SQL versionato, una migrazione per tappa; config.toml per il database locale
 docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
 bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte dell'app né della build)
@@ -117,6 +118,8 @@ Fatto con la tappa d (Individuale):
 - Le pagine fuori dal palco (telefono, area docente) hanno gli stili in `src/pagine.css`, in px veri. La pagina della classe è l'unica con nomi e cognomi.
 
 ## Deploy
+
+Passi per il database online in `README.md` ("Mettere online il database"): li fa il docente dal suo account; la chiave pubblica nuova si chiama *publishable* e va nella variabile `VITE_SUPABASE_ANON_KEY`. Dopo ogni cambio di database o di variabili: `npm run verifica`.
 
 Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json` definisce build (`npm run build`) e avvio (`npm start`). Le variabili `VITE_*` vanno impostate su Railway prima della build. Mai fare deploy manuali né modifiche al database di produzione senza chiedere.
 
