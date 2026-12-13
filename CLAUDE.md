@@ -36,7 +36,8 @@ src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestion
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico;
                Dadi.tsx e Podio.tsx scelgono fra 2D e 3D, Ripiego.tsx torna al 2D se il 3D si rompe, Illustrazione.tsx,
                Effetti.tsx (contanti che scorrono, coriandoli, timbro; stili in src/effetti.css, in em)
-src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi della città), disegni.ts (texture disegnate al volo).
+src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi sullo sfondo), Citta3D (la città della partita),
+               pedina.tsx (la pedina solida con la faccia, usata da podio e città), disegni.ts (texture disegnate al volo).
                Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
 public/illustrazioni/  disegni di attività, caselle speciali, eventi (ev-…), investimenti (inv-…), banca e asta (<id>.webp);
                l'elenco di quelli presenti è in src/content/illustrazioni.ts
@@ -137,11 +138,12 @@ Frontend su **Railway** (scelta dell'utente, al posto di Vercel): `railway.json`
 
 ## Grafica (tappa f)
 
-- **Il 3D è solo sulla lavagna e solo un abbellimento:** dadi della modalità Squadre (`Dadi`) e podio della schermata finale (`Podio`, usato da entrambe le modalità). Telefono e dado piccolo della lavagna individuale restano 2D. Il numero del dado lo decide sempre il motore: la scena lo mostra soltanto.
+- **Il 3D è solo sulla lavagna e solo un abbellimento:** dadi della modalità Squadre (`Dadi`), città nel pannello del lancio in Squadre (`Citta`) e podio della schermata finale (`Podio`, usato da entrambe le modalità). Telefono e dado piccolo della lavagna individuale restano 2D. Il numero del dado lo decide sempre il motore: la scena lo mostra soltanto.
 - **Scelta 2D/3D:** `useGrafica3D()` in `src/lib/grafica.ts` = scelta del docente (`localStorage`, chiave `citta-in-affari/grafica`; pulsante nel menu del docente e spunta in pagina iniziale) **e** WebGL presente. Senza scelta salvata: 3D, tranne con "riduci animazioni" del sistema. Mentre il 3D si scarica, o se si rompe (`Ripiego`), si vede il 2D.
 - **Camera ortografica** in tutte le scene: così i cartellini HTML con nome e punti si allineano ai gradini (`PASSO × zoom` px; le misure sono ripetute in `src/ui/Podio.tsx` per non importare la scena). Nessun testo da leggere dentro la scena, a parte la posizione sul gradino.
 - Finito l'ingresso delle pedine il podio passa a `frameloop="demand"`: la schermata finale resta aperta a lungo e non deve scaldare il PC.
 - **Effetti animati** (tappa f4, `src/ui/Effetti.tsx`): `Contanti` fa scorrere il numero e mostra per un attimo la variazione con una moneta (colonna laterale della lavagna, intestazione del telefono); `Coriandoli` dopo una risposta giusta (riepilogo della lavagna, verdetto sul telefono); `Timbro` "Venduto" nella riga del riepilogo di un'asta vinta; saltello di pedine e caselle comprate in CSS. Sono solo decorazione: non spostano nessun tempo di gioco (durate in `TEMPI_UI`: `contatore`, `variazione`, `coriandoli`), non portano informazioni che non siano anche scritte, e si spengono con `useEffetti()` = niente grafica semplificata **e** niente "riduci animazioni".
+- **Città 3D** (tappa f7, `src/ui/Citta.tsx` → `src/three/Citta3D.tsx`): nel pannello "Tira i dadi" della modalità Squadre, sopra il pulsante. Due file da 8 lotti, uno per attività nell'ordine del tabellone: lotto libero = prato con il disegno spento; comprata = negozio con il disegno in vetrina, tenda a righe del colore del proprietario e il suo personaggio sul tetto. Chi è stato comprato dall'ultima volta spunta con un rimbalzo (meno di un secondo, poi `frameloop="demand"`). Non aggiunge informazioni (il proprietario si legge sulle caselle) e senza 3D non compare: il pannello torna quello di prima. Con la città il pulsante dei dadi è alto 108 px invece di 124.
 - **Personaggi** (tappa f5): tre espressioni (`Umore`: sereno, felice, triste) disegnate in SVG, senza immagini. `useUmori` (in `Effetti.tsx`) le decide dal **patrimonio**: sale = felice, scende = triste per `TEMPI_UI.umore`, poi sereno; con gli effetti spenti sono sempre sereni. Fissi: felice chi è in testa all'asta, chi è appena entrato in sala d'attesa e il primo sul podio (anche in 3D: `Faccia` in `Podio3D.tsx`, stesse misure di `misureFaccia`). Nessuno è mai triste sul podio. Tutti i personaggi si vedono in `bozzetti/personaggi.html`.
 - **Illustrazioni:** `Illustrazione` non mostra niente se l'id non è in `ILLUSTRAZIONI` (un test controlla che il file esista e che ogni evento e ogni investimento abbia il suo). Sono decorative (`alt=""`): il nome è sempre scritto accanto.
 - **Carte illustrate** (tappa f6): oltre alle 16 attività hanno un disegno le caselle speciali (id = tipo di casella: `imprevisto`, `fornitore`, `via`), gli eventi di mercato (id dell'evento), gli investimenti (`inv-` + id), `banca` e `asta`. Si vedono su caselle, intestazione del pannello, evento nella colonna laterale, carte della Gestione, dialogo Banca e, sul telefono, sopra il titolo di domanda, asta e gestione. Chi aggiunge un evento o un investimento deve aggiungere anche il disegno (stesso stile: chiedere a Gemini un foglio e ritagliarlo con lo script), altrimenti il test fallisce.
@@ -183,5 +185,5 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] f4) effetti animati: contanti che scorrono con la variazione, coriandoli sulla risposta giusta, timbro "Venduto", saltello di pedine e caselle
 - [x] f6) carte illustrate: 22 disegni nuovi (caselle speciali, banca, asta, 11 eventi, 6 investimenti) su lavagna e telefono
 - [x] f5) personaggi: le pedine hanno una faccia con tre espressioni, legate al patrimonio
-- [ ] f7) nuova grafica, ultima parte: città 3D (piano in `docs/ROADMAP.md`)
+- [x] f7) città 3D nel pannello del lancio: i negozi spuntano quando vengono comprati
 - [ ] g) deploy completo (Railway è già predisposto dalla tappa a)

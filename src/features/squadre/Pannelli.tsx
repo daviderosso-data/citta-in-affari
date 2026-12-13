@@ -9,6 +9,7 @@ import { Avanza } from '../../ui/Avanza';
 import { Dadi } from '../../ui/Dadi';
 import { Coriandoli, Timbro } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
+import { Citta } from '../../ui/Citta';
 import { Forma, Personaggio } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Passo } from '../../ui/Passo';
@@ -50,7 +51,8 @@ export function PannelloLancio({
 }) {
   const dadi = state.rules.diceCount;
   return (
-    <div className="pannello-corpo centrato">
+    <div className="pannello-corpo centrato lancio">
+      <Citta state={state} content={content} />
       <p className="testo-grande">Siete su: {content.board[seat.position].name}</p>
       <button type="button" className="pulsante primario enorme" onClick={onTira}>
         {dadi === 1 ? 'Tira il dado' : 'Tira i dadi'}
