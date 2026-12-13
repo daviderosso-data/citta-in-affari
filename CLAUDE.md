@@ -205,4 +205,5 @@ Livelli 2-4, trattative tra giocatori gestite dal software, più admin, editor g
 - [x] f6) carte illustrate: 22 disegni nuovi (caselle speciali, banca, asta, 11 eventi, 6 investimenti) su lavagna e telefono
 - [x] f5) personaggi: le pedine hanno una faccia con tre espressioni, legate al patrimonio
 - [x] f7) città 3D nel pannello del lancio: i negozi spuntano quando vengono comprati
-- [ ] g) deploy completo: server e database su Railway al posto di Supabase (fatto in codice e provato in locale); manca il database online, da creare con il docente
+- [x] g) deploy completo: server e database su Railway al posto di Supabase, online con account docente e controllo senza avvisi
+- [x] archivio domande del docente (dicembre 2026): pagina Domande, caricamento JSON, livello Normale/Difficile con domande miste
