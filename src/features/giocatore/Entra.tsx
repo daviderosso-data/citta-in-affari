@@ -372,7 +372,7 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
           {pubblico!.fase === 'finita' ? (
             <p>La classifica è sulla lavagna.</p>
           ) : pubblico!.modo === 'squadre' ? (
-            <p>Si gioca sulla lavagna: metti via il telefono e segui la tua squadra.</p>
+            <p>Si gioca sulla lavagna: segui la tua squadra.</p>
           ) : (
             <p>Tieni aperta questa pagina: tra un attimo si comincia.</p>
           )}

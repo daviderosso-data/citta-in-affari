@@ -1,5 +1,5 @@
 // Creazione di una partita dall'area docente: classe, modalità, squadre, regole.
-// Schermata da LIM (palco 16:9), come le impostazioni della partita veloce.
+// Schermata da LIM (palco 16:9).
 
 import { useEffect, useState } from 'react';
 import { MAX_PEDINE, regoleDefault } from '../../content';
@@ -14,7 +14,7 @@ import { RegoleEditor } from '../squadre/Regole';
 const MAX_NOME = 18;
 const MODI: Array<{ id: Mode; nome: string; nota: string }> = [
   { id: 'squadre', nome: 'Squadre', nota: 'Uno schermo solo: si gioca tutti sulla lavagna.' },
-  { id: 'individuale', nome: 'Individuale', nota: 'Ognuno gioca dal suo telefono, la lavagna mostra la città.' },
+  { id: 'individuale', nome: 'Individuale', nota: 'Ognuno gioca dal suo PC o telefono, la lavagna mostra la città.' },
 ];
 
 /** Le regole salvate possono essere più vecchie di quelle di oggi: i campi mancanti prendono il default. */
@@ -176,13 +176,13 @@ export function NuovaPartita() {
                   </li>
                 ))}
               </ul>
-              <p className="nuova-nota">Gli studenti scelgono la squadra dal telefono, oppure li aggiungi tu in sala d'attesa.</p>
+              <p className="nuova-nota">Gli studenti scelgono la squadra dal PC o dal telefono, oppure li aggiungi tu in sala d'attesa.</p>
             </>
           ) : (
             <>
               <h2>Giocatori</h2>
               <p className="testo-medio">
-                Fino a {MAX_PEDINE.individuale} pedine. Ogni studente entra dal telefono e riceve la sua; quando le pedine sono
+                Fino a {MAX_PEDINE.individuale} pedine. Ogni studente entra dal PC o dal telefono e riceve la sua; quando le pedine sono
                 finite, chi arriva gioca in coppia con un compagno.
               </p>
             </>

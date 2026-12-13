@@ -1,5 +1,4 @@
-// Le regole che il docente può cambiare prima di una partita. Lo stesso pannello serve alla
-// partita veloce senza database e alla creazione di una partita dall'area docente.
+// Le regole che il docente può cambiare prima di una partita (area docente, "Nuova partita").
 
 import type { Dispatch, SetStateAction } from 'react';
 import type { Rules } from '../../game';

@@ -35,7 +35,7 @@ function orologio(ms: number): string {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-/** Tutto quello che serve a una schermata del telefono. */
+/** Tutto quello che serve a una schermata del giocatore (PC o telefono). */
 export interface Tavolo {
   stato: GameState;
   content: Content;
@@ -129,59 +129,65 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
 
   return (
     <div className="pagina gioco">
-      <header className="cruscotto">
-        <div className="cruscotto-chi">
-          <Personaggio indice={seat.color} size={40} umore={umori[seat.id]} />
-          <strong>{seat.name}</strong>
-          {!finita && (
-            <span className="cruscotto-tempo">
-              <span className="etichetta">Round {stato.round}</span>
-              {tempoRimasto > 0 ? orologio(tempoRimasto) : 'Ultimo round'}
-            </span>
-          )}
-        </div>
-        <dl className="cruscotto-soldi">
-          <div>
-            <dt>Contanti</dt>
-            <dd>
-              <Contanti valore={seat.cash} />
-            </dd>
-          </div>
-          <div>
-            <dt>Patrimonio</dt>
-            <dd>{euro(netWorth(seat, content))}</dd>
-          </div>
-          {seat.debt > 0 && (
-            <div>
-              <dt>Prestiti</dt>
-              <dd>{euro(seat.debt)}</dd>
+      {/* Sul telefono: cruscotto in alto, decisione, pulsanti in fondo. Su un PC largo: cruscotto e
+          pulsanti in una colonna a sinistra, la decisione a destra (vedi .gioco-griglia in pagine.css). */}
+      <div className="gioco-griglia">
+        <aside className="gioco-lato">
+          <header className="cruscotto">
+            <div className="cruscotto-chi">
+              <Personaggio indice={seat.color} size={40} umore={umori[seat.id]} />
+              <strong>{seat.name}</strong>
+              {!finita && (
+                <span className="cruscotto-tempo">
+                  <span className="etichetta">Round {stato.round}</span>
+                  {tempoRimasto > 0 ? orologio(tempoRimasto) : 'Ultimo round'}
+                </span>
+              )}
             </div>
+            <dl className="cruscotto-soldi">
+              <div>
+                <dt>Contanti</dt>
+                <dd>
+                  <Contanti valore={seat.cash} />
+                </dd>
+              </div>
+              <div>
+                <dt>Patrimonio</dt>
+                <dd>{euro(netWorth(seat, content))}</dd>
+              </div>
+              {seat.debt > 0 && (
+                <div>
+                  <dt>Prestiti</dt>
+                  <dd>{euro(seat.debt)}</dd>
+                </div>
+              )}
+            </dl>
+          </header>
+          {!inPrimoPiano && (bancaAperta || attivitaAperte) && (
+            <nav className="strumenti" aria-label="Banca e attività">
+              {bancaAperta && (
+                <button type="button" className="pulsante largo" onClick={() => setSopra('banca')}>
+                  Banca
+                </button>
+              )}
+              {attivitaAperte && (
+                <button type="button" className="pulsante largo" onClick={() => setSopra('attivita')}>
+                  Le mie attività
+                </button>
+              )}
+            </nav>
           )}
-        </dl>
-      </header>
+        </aside>
 
-      <main className="colonna">
-        {errore && (
-          <p className="avviso" role="alert">
-            {errore}
-          </p>
-        )}
-        {corpo}
-        {!inPrimoPiano && (bancaAperta || attivitaAperte) && (
-          <nav className="strumenti" aria-label="Banca e attività">
-            {bancaAperta && (
-              <button type="button" className="pulsante largo" onClick={() => setSopra('banca')}>
-                Banca
-              </button>
-            )}
-            {attivitaAperte && (
-              <button type="button" className="pulsante largo" onClick={() => setSopra('attivita')}>
-                Le mie attività
-              </button>
-            )}
-          </nav>
-        )}
-      </main>
+        <main className="colonna">
+          {errore && (
+            <p className="avviso" role="alert">
+              {errore}
+            </p>
+          )}
+          {corpo}
+        </main>
+      </div>
     </div>
   );
 }

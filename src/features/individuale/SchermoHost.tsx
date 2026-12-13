@@ -95,7 +95,7 @@ function statoPedina(regia: Regia, content: Content, seat: SeatState, presente: 
 }
 
 const TITOLO: Record<GameState['phase'], string> = {
-  lancio: 'Tirate il dado dal telefono',
+  lancio: 'Tirate il dado dal vostro schermo',
   movimento: 'Le pedine si muovono',
   decisione: 'Tempo di decidere',
   asta: 'Asta in busta chiusa',
@@ -370,7 +370,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
           <div className="velo">
             <div className="dialogo centrato">
               <h2>Partita in pausa</h2>
-              <p className="testo-medio">Il tempo è fermo, anche sui telefoni.</p>
+              <p className="testo-medio">Il tempo è fermo per tutti.</p>
               <button type="button" className="pulsante primario grande" onClick={() => dispatch({ type: 'RESUME' })}>
                 Riprendi
               </button>

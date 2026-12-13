@@ -31,7 +31,7 @@ src/net/       rete: config (c'è il database?), client (ClientDb: tabelle, funz
                risultati (salvataggio, lettura, classifiche).
                database.test.ts avvia il server e prova la sicurezza sul database locale (si salta se è spento)
 src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestione, menu docente, finale),
-               home/, giocatore/ (telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
+               home/, giocatore/ (PC o telefono: ingresso, sala d'attesa, Gioco.tsx e Gestione.tsx per la partita individuale),
                docente/ (accesso, classi, nuova partita, sala d'attesa sulla LIM, Risultati.tsx = risultati e classifica),
                individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico;
@@ -81,7 +81,7 @@ bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte 
 
 Host autorevole: il dispositivo dell'admin applica le azioni con il motore. Il database fa da bacheca: i giocatori scrivono in `game_actions` tramite funzione controllata; l'host riceve (campanello + controllo ogni secondo), applica, salva `game_state` (completo, solo admin) e pubblica `game_public` (solo nickname e numeri; risposta corretta visibile solo a domanda chiusa). Riconnessione: token casuale nel browser, nel database solo la sua impronta. La modalità Squadre gira tutta sul PC dell'admin.
 
-Fatto con la tappa c: i giocatori non leggono nessuna tabella, nemmeno `game_public`: usano la funzione `stato_pubblico(id)`, riletta ogni 3 secondi (`src/net/pubblico.ts`), più un "campanello" (`partita:<id>`) che non porta dati: trigger → `pg_notify('citta_eventi')` → server → `/api/eventi` (Server-Sent Events) → `db().ascolta(canale, cb)`. In sala d'attesa `game_public` la scrive il database con dei trigger. Le pagine si scelgono dall'indirizzo (`src/lib/percorso.ts`): `/`, `/squadre`, `/g/CODICE`, `/docente/...`. Il server scrive in `index.html` `<meta name="citta-database" content="1|0">` (`src/net/config.ts` lo legge): senza `DATABASE_URL` l'app è solo la partita veloce a squadre. Una partita a squadre creata dall'area docente gira sul motore locale con gli id delle pedine del database come `seatId` e `gameId` nel salvataggio.
+Fatto con la tappa c: i giocatori non leggono nessuna tabella, nemmeno `game_public`: usano la funzione `stato_pubblico(id)`, riletta ogni 3 secondi (`src/net/pubblico.ts`), più un "campanello" (`partita:<id>`) che non porta dati: trigger → `pg_notify('citta_eventi')` → server → `/api/eventi` (Server-Sent Events) → `db().ascolta(canale, cb)`. In sala d'attesa `game_public` la scrive il database con dei trigger. Le pagine si scelgono dall'indirizzo (`src/lib/percorso.ts`): `/`, `/squadre`, `/g/CODICE`, `/docente/...`. Il server scrive in `index.html` `<meta name="citta-database" content="1|0">` (`src/net/config.ts` lo legge): senza `DATABASE_URL` il sito mostra solo un avviso (non c'è più la partita veloce: ogni partita nasce dall'area docente e `/squadre` senza una partita con `gameId` torna a `/docente`). La partita a squadre gira sul motore locale con gli id delle pedine del database come `seatId` e `gameId` nel salvataggio.
 
 Fatto con la tappa d (Individuale):
 
@@ -95,7 +95,7 @@ Fatto con la tappa d (Individuale):
 ## Risultati (tappa e)
 
 - `risultatiCommentati(state, content, voce)` in `src/feedback/` è pura: classifica, numeri di contorno e commento ("tu" per chi gioca da solo, "voi" per squadre e coppie). La usano la lavagna (Finale, "Commenti delle squadre") e `salvaRisultati` in `src/net/risultati.ts`.
-- Chi salva: in Individuale `useHost` appena la partita finisce (al posto del vecchio cambio di stato: `salva_risultati` segna anche la partita come finita); in Squadre `Finale.tsx`, solo se la partita ha un `gameId` (codice del database caricato con `import()` dinamico, così la partita veloce non lo scarica).
+- Chi salva: in Individuale `useHost` appena la partita finisce (al posto del vecchio cambio di stato: `salva_risultati` segna anche la partita come finita); in Squadre `Finale.tsx`, solo se la partita ha un `gameId` (codice del database caricato con `import()` dinamico).
 - Chi legge: telefono con `mioRisultato` (`src/features/giocatore/Risultato.tsx`), docente in `/docente/risultati/:id` e `/docente/classe/:id/classifica`. Una partita finita riaperta da `/docente/partita/:id` porta ai risultati.
 - Nome e cognome compaiono solo nella pagina della classe e nei due file CSV. Risultati e commenti non contengono nomi.
 - Eliminare uno studente toglie anche i risultati delle pedine rimaste senza nessuno e il suo nickname dalle partite finite (trigger `interno.membro_tolto`).
@@ -108,7 +108,7 @@ Fatto con la tappa d (Individuale):
 
 - **Tempo:** partita di 45-50 minuti reali, mai più di 60. Animazioni di 2-3 secondi al massimo e sempre saltabili; riepiloghi che avanzano da soli. `src/game/simulate.test.ts` verifica la durata stimata: se cambi regole o tempi, deve restare verde.
 - **Schermo LIM:** 16:9 a tutto schermo, nessuno scroll, leggibile dal fondo dell'aula, pulsanti di almeno 64 px, solo tocco (niente hover).
-- **Telefono giocatore:** verticale, una decisione per schermata, contanti e patrimonio sempre visibili.
+- **Schermo del giocatore (Individuale, fino a 9):** soprattutto PC, anche telefono. Una decisione per schermata, contanti e patrimonio sempre visibili. Telefono: tutto in colonna; PC (≥ 960 px): cruscotto e pulsanti Banca/Attività a sinistra, decisione a destra (`.gioco-griglia` in `src/pagine.css`).
 - **Leggibilità (studenti con DSA):** testi brevi, numeri separati dal testo, colore mai come unico indicatore, importi in formato italiano (`1.000 €`, vedi `src/lib/formato.ts`).
 - **3D:** ultima tappa; il gioco deve essere completo in 2D. Opzione "grafica semplificata" e fallback automatico senza WebGL.
 
@@ -139,7 +139,7 @@ Tutto su **Railway** (scelta del docente, dicembre 2026: niente Supabase). Due s
 - **Caselle:** comprata = bordo del colore del proprietario e la sua forma nell'angolo; le pedine stanno su un "vassoio" bianco (in alto a destra sulle attività, in basso sulle caselle speciali) per vedersi anche sui fondi colorati.
 - **Identità delle pedine:** sempre colore + forma (`src/ui/identita.tsx`), mai solo colore. `Personaggio` è la stessa forma con una faccia (tappa f5) e si usa dove la pedina "è il giocatore" (tabellone, colonna laterale, intestazioni, telefono, sala d'attesa, podio); `Forma` senza faccia resta per i segni piccoli: proprietario di una casella, legende dei grafici, righe dell'asta.
 - **Tempi delle animazioni:** `TEMPI_UI` in `src/content/regole.ts`. Ogni animazione si salta con un tocco; i riepiloghi avanzano da soli (`src/ui/Avanza.tsx`).
-- **Modalità Squadre senza database:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v6`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
+- **Modalità Squadre sulla lavagna:** stato e cronologia in `localStorage` (`citta-in-affari/squadre/v6`), salvati a ogni mossa; al ricaricamento la partita riparte in pausa.
 - **Conto del Via** (`ContoVia.tsx`): copre il tabellone ma lascia visibile la colonna laterale; nessun timer, nessun avanzamento automatico.
 - **Grafici:** due serie al massimo, nome scritto a fine linea, colori verificati per i daltonici (`src/ui/GraficoPareggio.tsx`). Niente hover: i valori si leggono toccando il grafico.
 - **Salvataggio:** quando cambia la forma delle regole dentro lo stato, cambiare la versione della chiave in `usePartitaLocale.ts` (oggi `v6`; va cambiata anche quando cambia l'ordine delle caselle).

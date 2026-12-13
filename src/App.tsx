@@ -1,13 +1,13 @@
 // Le pagine dell'app (vedi src/lib/percorso.ts):
 //   /            pagina iniziale: codice per gli studenti, ingresso per il docente
-//   /squadre     partita a squadre su un solo schermo (funziona anche senza database)
-//   /g/CODICE    telefono dello studente: ingresso e sala d'attesa
+//   /squadre     partita a squadre sulla lavagna, creata dall'area docente
+//   /g/CODICE    PC o telefono dello studente: ingresso e sala d'attesa
 //   /docente     area del docente: classi, nuova partita, sala d'attesa sulla lavagna
-// Senza database configurato l'app è solo la partita a squadre, come prima della tappa c.
+// Ogni partita nasce dall'area docente (niente più "partita veloce"): senza database il sito
+// mostra solo un avviso.
 
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Home } from './features/home/Home';
-import { Impostazioni } from './features/squadre/Impostazioni';
 import { Schermo } from './features/squadre/Schermo';
 import { usePartitaLocale, type PartitaLocale } from './features/squadre/usePartitaLocale';
 import { usePercorso, vai } from './lib/percorso';
@@ -21,9 +21,26 @@ const AreaDocente = lazy(() => import('./features/docente/AreaDocente').then((m)
 export function App() {
   const parti = usePercorso();
   const { partita, nuova } = usePartitaLocale();
+  // Si gioca solo una partita a squadre creata dall'area docente (con il suo gameId).
+  const squadre = partita?.gameId ? partita : null;
+  const versoDocente = parti[0] === 'squadre' && !squadre && databaseAttivo;
+  useEffect(() => {
+    if (!versoDocente) return;
+    // Un attimo di attesa: subito dopo "Avvia" l'indirizzo cambia prima che la partita sia pronta.
+    const t = setTimeout(() => vai('/docente', true), 300);
+    return () => clearTimeout(t);
+  }, [versoDocente]);
 
-  if (parti[0] === 'squadre' || !databaseAttivo)
-    return <Palco>{partita ? <Schermo partita={conRitorno(partita)} /> : <Impostazioni onAvvia={nuova} />}</Palco>;
+  if (!databaseAttivo) return <Home partitaInCorso={false} />;
+
+  if (parti[0] === 'squadre')
+    return squadre ? (
+      <Palco>
+        <Schermo partita={conRitorno(squadre)} />
+      </Palco>
+    ) : (
+      <Carico />
+    );
 
   if (parti[0] === 'g')
     return (
@@ -45,7 +62,7 @@ export function App() {
       </Suspense>
     );
 
-  return <Home partitaInCorso={partita !== null} />;
+  return <Home partitaInCorso={squadre !== null} />;
 }
 
 /**

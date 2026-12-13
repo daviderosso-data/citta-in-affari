@@ -152,10 +152,10 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
         </header>
 
         <aside className="sala-ingresso">
-          <p className="sala-passo">Inquadra il codice con il telefono</p>
+          <p className="sala-passo">Dal telefono inquadra il codice</p>
           <CodiceQR testo={indirizzo} lato={330} etichetta={`Codice QR per entrare nella partita ${partita.code}`} />
           <p className="sala-passo">
-            oppure apri <strong>{sito}</strong> e scrivi
+            dal PC apri <strong>{sito}</strong> e scrivi
           </p>
           <p className="sala-codice" aria-label={`Codice ${partita.code.split('').join(' ')}`}>
             {partita.code}
@@ -247,7 +247,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
           <div className="velo">
             <div className="dialogo">
               <h2>Aggiungi a {nomeDi(dialogo.pedina)}</h2>
-              <p className="testo-medio">Per chi non usa il telefono. Tocca un nickname della classe.</p>
+              <p className="testo-medio">Per chi non ha un PC o un telefono. Tocca un nickname della classe.</p>
               <div className="sala-scelte">
                 {fuori.map((s) => (
                   <button

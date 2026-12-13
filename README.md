@@ -13,12 +13,12 @@ Regolamento completo: [docs/REGOLE.md](docs/REGOLE.md).
 Il lavoro procede per tappe: vedi l'elenco in fondo a [CLAUDE.md](CLAUDE.md). Oggi sono pronti:
 
 - il **motore di gioco** (regole, calcoli, simulazione) con i suoi test;
-- la **modalità Squadre** su un solo schermo, giocabile anche senza database ("partita veloce");
+- la **modalità Squadre** sulla lavagna, avviata dal docente dall'area docente;
 - il **database**: accesso del docente, classi e studenti, creazione della partita, ingresso degli studenti da link, QR o codice, sala d'attesa;
-- la **modalità Individuale**: ognuno gioca dal proprio telefono, la lavagna mostra tabellone e classifica;
+- la **modalità Individuale** fino a 9 giocatori: ognuno entra con il codice dal proprio PC (o telefono), la lavagna mostra tabellone e classifica;
 - i **risultati**: classifica e commento finale salvati per ogni partita, risposte per argomento, classifica cumulativa della classe.
 
-Tutto gira su **Railway**: un server Node (il sito e le funzioni per telefoni e docente) e un database PostgreSQL. Senza database il sito mostra solo la partita veloce a squadre.
+Tutto gira su **Railway**: un server Node (il sito e le funzioni per telefoni e docente) e un database PostgreSQL. Ogni partita nasce dall'area docente: senza database il sito mostra solo un avviso.
 
 ## Avvio in locale
 
@@ -122,11 +122,9 @@ In classe la pagina della lavagna deve restare **aperta e in primo piano** per t
 4. Dall'area docente, **Classifica** accanto alla classe: punti totali o media, tutte le partite o una sola modalità. Mostra solo i nickname, quindi si può proiettare.
 5. Una partita **a squadre** creata dall'area docente salva i risultati quando finisce: sulla schermata finale compare "Risultati salvati" e il pulsante "Commenti delle squadre". Chi era entrato dal telefono vede lì il risultato della sua squadra.
 
-La "partita veloce a squadre" continua a non salvare niente: mostra solo classifica e commenti sulla lavagna.
-
 ### Provare la grafica 3D
 
-1. "Partita veloce a squadre" → "Avvia la partita" → "Tira i dadi": i dadi rotolano in 3D e si fermano sul numero uscito.
+1. Area docente → "Nuova partita" → "Squadre" → "Apri la sala d'attesa" → "Inizia la partita" → "Tira i dadi": i dadi rotolano in 3D e si fermano sul numero uscito.
 2. "Menu del docente" → "Termina ora": nella classifica finale il podio è in 3D, con le pedine che ci cadono sopra.
 3. Per tornare al 2D: "Menu del docente" → "Grafica semplificata", oppure la spunta in fondo alla pagina iniziale. Se il computer non ha WebGL succede da solo.
 
@@ -186,4 +184,4 @@ npm run build
 npm start
 ```
 
-Poi apri http://localhost:3000. Così parte senza database (solo partita veloce); per provarlo con il database locale: `npx tsx --env-file=.env.local server/index.ts`.
+Poi apri http://localhost:3000. Così parte senza database (si vede solo un avviso); per provarlo con il database locale: `npx tsx --env-file=.env.local server/index.ts`.

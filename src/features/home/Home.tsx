@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { scegliGraficaSemplice, useGraficaSemplice } from '../../lib/grafica';
 import { vai } from '../../lib/percorso';
+import { databaseAttivo } from '../../net/config';
 
 const LUNGHEZZA_CODICE = 6;
 
@@ -60,6 +61,13 @@ export function Home({ partitaInCorso }: { partitaInCorso: boolean }) {
           <p>Apri un'attività, fai i conti, fai crescere la tua città.</p>
         </header>
 
+        {!databaseAttivo && (
+          <section className="foglio">
+            <h2>Sito non collegato al database</h2>
+            <p>Per giocare serve il database: chi gestisce il sito deve impostare DATABASE_URL (vedi la guida).</p>
+          </section>
+        )}
+
         <section className="foglio">
           <h2>Sei uno studente?</h2>
           <CampoCodice />
@@ -73,13 +81,10 @@ export function Home({ partitaInCorso }: { partitaInCorso: boolean }) {
                 Riprendi la partita a squadre
               </button>
             )}
-            <button type="button" className="pulsante largo" onClick={() => vai('/docente')}>
+            <button type="button" className={partitaInCorso ? 'pulsante largo' : 'pulsante primario largo'} onClick={() => vai('/docente')}>
               Area docente
             </button>
-            <button type="button" className="pulsante largo" onClick={() => vai('/squadre')}>
-              Partita veloce a squadre
-            </button>
-            <p className="nota">La partita veloce si gioca su un solo schermo e non salva i risultati.</p>
+            <p className="nota">Dall'area docente crei la partita: a squadre sulla lavagna, oppure individuale con il codice.</p>
             <label className="spunta">
               <input type="checkbox" checked={semplice} onChange={(e) => scegliGraficaSemplice(e.target.checked)} />
               <span>

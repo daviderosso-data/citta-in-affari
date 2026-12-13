@@ -536,6 +536,85 @@ input[type='text'].codice-grande::placeholder {
   padding: 0 10px;
 }
 
+/*
+  La schermata di gioco ha tre parti: cruscotto, decisione del momento, pulsanti Banca/Attività.
+  Telefono: una sotto l'altra (cruscotto fermo in alto, pulsanti in fondo).
+  PC largo: cruscotto e pulsanti in una colonna a sinistra, la decisione a destra.
+*/
+.gioco-griglia {
+  display: flex;
+  flex-direction: column;
+}
+
+.gioco-lato {
+  display: contents;
+}
+
+.gioco-griglia > .colonna {
+  order: 1;
+  width: 100%;
+}
+
+.gioco-griglia .strumenti {
+  order: 2;
+  width: 100%;
+  max-width: 520px;
+  margin: -12px auto 0;
+  padding: 0 16px 48px;
+}
+
+@media (min-width: 960px) {
+  .pagina.gioco {
+    font-size: 22px;
+  }
+
+  .gioco-griglia {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 720px);
+    justify-content: center;
+    align-items: start;
+    gap: 32px;
+    padding: 32px 24px 0;
+  }
+
+  .gioco-lato {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 32px;
+  }
+
+  .gioco-lato .cruscotto {
+    position: static;
+    padding: 16px;
+    border-radius: 16px;
+    box-shadow: var(--rilievo);
+  }
+
+  .gioco-lato .cruscotto-soldi {
+    flex-direction: column;
+    margin-top: 14px;
+  }
+
+  .gioco-lato .cruscotto-soldi dd {
+    font-size: 28px;
+  }
+
+  .gioco-griglia .strumenti {
+    flex-direction: column;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pagina.gioco .gioco-griglia > .colonna {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 48px;
+  }
+}
+
 /* Conto alla rovescia: numero, parola e barra. Negli ultimi secondi cambia anche il motivo della barra. */
 .conto {
   display: grid;

@@ -271,12 +271,8 @@ function Cruscotto({ email }: { email: string }) {
           <button type="button" className="pulsante primario" disabled={!classi || classi.length === 0} onClick={() => vai('/docente/nuova')}>
             Nuova partita
           </button>
-          <button type="button" className="pulsante" onClick={() => vai('/squadre')}>
-            Partita veloce a squadre
-          </button>
         </div>
         {classi && classi.length === 0 && <p className="nota">Per creare una partita serve una classe: creala qui sotto.</p>}
-        <p className="nota">La partita veloce non usa il database e non salva i risultati.</p>
       </section>
 
       <section className="foglio">

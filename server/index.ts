@@ -2,7 +2,7 @@
 //
 // Variabili:
 //   PORT            la porta (la sceglie Railway)
-//   DATABASE_URL    l'indirizzo del database Postgres; senza, il sito è solo la partita veloce
+//   DATABASE_URL    l'indirizzo del database Postgres; senza, il sito mostra solo un avviso
 //   CODICE_DOCENTE  facoltativa: permette di creare o reimpostare l'account docente
 
 import { createServer } from 'node:http';
@@ -25,7 +25,7 @@ if (databaseUrl) {
     process.exit(1);
   }
 } else {
-  console.log('[server] DATABASE_URL non impostata: solo la partita veloce a squadre');
+  console.log('[server] DATABASE_URL non impostata: il sito mostra solo un avviso, non si può giocare');
 }
 
 const servi = creaSito(cartella, api !== null);

@@ -244,7 +244,7 @@ export class ClientDb {
   }
 }
 
-/** Il client dell'app. null quando il sito gira senza database (solo partita veloce). */
+/** Il client dell'app. null quando il sito gira senza database (si vede solo un avviso). */
 export const clientDb: ClientDb | null = databaseAttivo ? new ClientDb() : null;
 
 /** Il client, per il codice che gira solo quando il database c'è. */

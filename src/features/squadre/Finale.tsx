@@ -161,7 +161,7 @@ function useSalvataggio(partita: PartitaLocale, individuale: boolean): { esito: 
     if (!daSalvare || gameId === null) return;
     let vivo = true;
     setEsito('salvo');
-    // Il codice del database si scarica solo qui: la partita veloce non ne ha bisogno.
+    // Il codice del database si scarica solo qui: la lavagna a squadre non ne ha bisogno prima.
     import('../../net/risultati')
       .then((m) => m.salvaRisultati(gameId, state, content))
       .then(
