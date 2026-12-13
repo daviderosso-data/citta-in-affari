@@ -228,6 +228,45 @@ const RAFFICA_DIFFICILI: Question[] = [
   dif(10, 'ricavi-costi-utile', "Incasso 800 €, utile 200 €. Che percentuale dell'incasso è utile?", ['20%', '25%', '40%', '75%'], 1, '200 ÷ 800 = 0,25, cioè il 25%.'),
   dif(11, 'ricavi-costi-utile', '3 caffè a 1,40 € e 2 brioche a 1,20 €: quanto in tutto?', ['2,60 €', '5,20 €', '6,60 €', '7 €'], 2, '3 × 1,40 = 4,20 €. 2 × 1,20 = 2,40 €. 4,20 + 2,40 = 6,60 €.'),
   dif(12, 'proporzioni', 'Con 1 litro di shampoo fai 40 lavaggi. Quanti ml a lavaggio?', ['4 ml', '25 ml', '40 ml', '250 ml'], 1, '1 litro = 1.000 ml. 1.000 ÷ 40 = 25 ml.'),
+  dif(13, "percentuali", "Quanto è il 35% di 60 €?", ["18 €", "21 €", "24 €", "35 €"], 1, "Il 30% di 60 € è 18 €, il 5% è 3 €: 18 + 3 = 21 €."),
+  dif(14, "sconti", "Con lo sconto del 20% paghi 40 €. Quanto costava prima?", ["32 €", "48 €", "50 €", "60 €"], 2, "Prova: 50 € - 20% = 50 - 10 = 40 €. Il prezzo pieno era 50 €."),
+  dif(15, "percentuali", "I clienti passano da 200 a 250. Di che percentuale aumentano?", ["20%", "25%", "50%", "125%"], 1, "Aumento: 50. 50 ÷ 200 = 0,25, cioè il 25%."),
+  dif(16, "ricavi-costi-utile", "Prezzo 15 €, costo 9 €. Che percentuale del prezzo guadagni?", ["6%", "40%", "60%", "66%"], 1, "Guadagno: 15 - 9 = 6 €. 6 ÷ 15 = 0,40, cioè il 40%."),
+  dif(17, "prestiti", "Prestito di 3.000 € al 5% l'anno, per 2 anni: quanti interessi?", ["150 €", "300 €", "600 €", "3.300 €"], 1, "Ogni anno il 5% di 3.000 € è 150 €. In 2 anni: 150 × 2 = 300 €."),
+  dif(18, "proporzioni", "4 operai fanno un lavoro in 6 giorni. In quanti giorni lo fanno in 8?", ["3", "4", "10", "12"], 0, "Il doppio degli operai, la metà del tempo: 6 ÷ 2 = 3 giorni."),
+  dif(19, "tasse", "Utile di 1.200 €, tasse al 15%: quanto ti resta?", ["180 €", "1.020 €", "1.050 €", "1.185 €"], 1, "Il 10% di 1.200 € è 120 €, il 5% è 60 €: tasse 180 €. 1.200 - 180 = 1.020 €."),
+  dif(20, "sconti", "Sconto del 10% e poi di un altro 10% su 200 €: quanto paghi?", ["160 €", "162 €", "170 €", "180 €"], 1, "200 - 10% = 180 €. Il 10% di 180 € è 18 €: 180 - 18 = 162 €."),
+  dif(21, "ricavi-costi-utile", "Costi fissi 300 €, ogni cliente lascia 15 €. Clienti per pareggiare?", ["15", "20", "25", "45"], 1, "300 ÷ 15 = 20 clienti per coprire i costi fissi."),
+  dif(22, "percentuali", "Su 30 clienti, il 40% paga con la carta. Quanti pagano in contanti?", ["12", "18", "20", "26"], 1, "Con la carta: 40% di 30 = 12. In contanti: 30 - 12 = 18."),
+  dif(23, "proporzioni", "500 g di caffè costano 6 €. Quanto costano 750 g?", ["7,50 €", "8 €", "9 €", "12 €"], 2, "250 g costano 3 €. 750 g sono 3 volte 250 g: 3 × 3 = 9 €."),
+  dif(24, "ricavi-costi-utile", "Vendi 40 pezzi a 2,50 € e hai 60 € di costi. Quanto è l'utile?", ["40 €", "60 €", "100 €", "160 €"], 0, "Incasso: 40 × 2,50 = 100 €. Utile: 100 - 60 = 40 €."),
+  dif(25, "percentuali", "Un prezzo aumenta del 20% e diventa 60 €. Quanto era prima?", ["40 €", "48 €", "50 €", "72 €"], 2, "Prova: 50 € + 20% = 50 + 10 = 60 €. Prima era 50 €."),
+  dif(26, "prestiti", "Per un prestito di 1.000 € restituisci 1.040 €. Che tasso è?", ["0,4%", "4%", "10,4%", "40%"], 1, "Interessi: 1.040 - 1.000 = 40 €. 40 ÷ 1.000 = 0,04, cioè il 4%."),
 ];
 
-export const DOMANDE_RAFFICA: Question[] = [...lista, ...BONUS_VELOCI, ...RAFFICA_DIFFICILI];
+/** Seconda serie (dicembre 2026): facili ("raf-fac-") e normali ("raf-nor-"). */
+function serie(prefisso: string) {
+  return (n: number, topic: Topic, text: string, options: string[], correct: number, explanation: string): Question => ({
+    id: `${prefisso}${String(n).padStart(2, '0')}`,
+    topic,
+    text,
+    options,
+    correct,
+    explanation,
+  });
+}
+const fac = serie('raf-fac-');
+const nor = serie('raf-nor-');
+
+const RAFFICA_SECONDA_SERIE: Question[] = [
+  fac(1, "percentuali", "Quanto è il 10% di 90 €?", ["0,90 €", "9 €", "10 €", "19 €"], 1, "Il 10% si trova dividendo per 10: 90 ÷ 10 = 9 €."),
+  fac(2, "sconti", "Sconto del 50% su 36 €: quanto paghi?", ["6 €", "18 €", "26 €", "30 €"], 1, "Il 50% è la metà: 36 ÷ 2 = 18 €."),
+  fac(3, "ricavi-costi-utile", "5 clienti pagano 7 € l'uno. Quanto incassi?", ["12 €", "30 €", "35 €", "57 €"], 2, "5 × 7 = 35 €."),
+  fac(4, "ricavi-costi-utile", "Incasso 80 €, costi 50 €. Quanto è l'utile?", ["30 €", "50 €", "80 €", "130 €"], 0, "Utile = incasso - costi: 80 - 50 = 30 €."),
+  nor(1, "percentuali", "Quanto è il 20% di 45 €?", ["4,50 €", "9 €", "20 €", "25 €"], 1, "Il 10% di 45 € è 4,50 €. Il 20% è il doppio: 9 €."),
+  nor(2, "sconti", "Sconto del 25% su 60 €: quanto paghi?", ["15 €", "35 €", "45 €", "50 €"], 2, "Il 25% è un quarto: 60 ÷ 4 = 15 €. 60 - 15 = 45 €."),
+  nor(3, "proporzioni", "3 cornetti costano 3,60 €. Quanto costano 5 cornetti?", ["5 €", "6 €", "6,60 €", "7,20 €"], 1, "3,60 ÷ 3 = 1,20 € l'uno. 5 × 1,20 = 6 €."),
+  nor(4, "tasse", "Utile di 400 €, tasse al 20%: quanto paghi di tasse?", ["20 €", "40 €", "80 €", "320 €"], 2, "Il 10% di 400 € è 40 €. Il 20% è il doppio: 80 €."),
+];
+
+export const DOMANDE_RAFFICA: Question[] = [...lista, ...BONUS_VELOCI, ...RAFFICA_DIFFICILI, ...RAFFICA_SECONDA_SERIE];

@@ -86,9 +86,13 @@ export interface DomandePartita {
 // ───────────────────────── Domande già pronte ─────────────────────────
 
 /** Imprevisti che si risolvono in due passaggi semplici: "normali". Gli altri (tre passaggi o un tranello) "difficili". */
-const IMPREVISTI_NORMALI = new Set(['imp-01', 'imp-03', 'imp-05', 'imp-06', 'imp-08', 'imp-10', 'imp-12', 'imp-16', 'imp-18']);
+const IMPREVISTI_NORMALI = new Set([
+  ...['imp-01', 'imp-03', 'imp-05', 'imp-06', 'imp-08', 'imp-10', 'imp-12', 'imp-16', 'imp-18'],
+  ...['imp-37', 'imp-38', 'imp-39', 'imp-40', 'imp-41', 'imp-42', 'imp-43', 'imp-44'],
+]);
+const IMPREVISTI_FACILI = new Set(['imp-27', 'imp-28', 'imp-29', 'imp-30', 'imp-31', 'imp-32', 'imp-33', 'imp-34', 'imp-35', 'imp-36']);
 /** Raffica: le tabelle dei conti più immediati sono "facili", il resto "normale". */
-const RAFFICA_FACILI = ['raf-pct-', 'raf-meta-', 'raf-doppio-', 'raf-quarto-', 'raf-pezzo-'];
+const RAFFICA_FACILI = ['raf-pct-', 'raf-meta-', 'raf-doppio-', 'raf-quarto-', 'raf-pezzo-', 'raf-fac-'];
 
 function daQuestion(tipo: TipoDomanda, q: Question, difficolta: Difficolta): DomandaArchivio {
   return {
@@ -105,7 +109,7 @@ function daQuestion(tipo: TipoDomanda, q: Question, difficolta: Difficolta): Dom
 
 /** Le domande che il gioco ha già, con la loro difficoltà: il docente può copiarle nel suo archivio. */
 export const DOMANDE_DI_PARTENZA: DomandaArchivio[] = [
-  ...DOMANDE_IMPREVISTO.map((q) => daQuestion('imprevisto', q, IMPREVISTI_NORMALI.has(q.id) ? 'normale' : 'difficile')),
+  ...DOMANDE_IMPREVISTO.map((q) => daQuestion('imprevisto', q, IMPREVISTI_FACILI.has(q.id) ? 'facile' : IMPREVISTI_NORMALI.has(q.id) ? 'normale' : 'difficile')),
   ...DOMANDE_FORNITORE.map((q) =>
     daQuestion('fornitore', q, (Object.keys(SCONTO_FORNITORE) as Difficolta[]).find((d) => SCONTO_FORNITORE[d] === q.discountPct) ?? 'normale'),
   ),

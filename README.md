@@ -124,7 +124,7 @@ In classe la pagina della lavagna deve restare **aperta e in primo piano** per t
 
 ### Provare le domande del docente
 
-1. Area docente → **Domande**. La prima volta l'archivio è vuoto: **Copia le domande già pronte** (sono 207). Se le avevi già copiate, un riquadro propone di aggiungere quelle nuove.
+1. Area docente → **Domande**. La prima volta l'archivio è vuoto: **Copia le domande già pronte** (sono 267). Se le avevi già copiate, un riquadro propone di aggiungere quelle nuove.
 2. Scegli il tipo (Imprevisto, Fornitore, Raffica): le domande sono divise in Facile, Normale, Difficile. I filtri **Argomento** e **Difficoltà** (con il numero di domande accanto) e la ricerca nel testo restringono l'elenco. Prova **Modifica**, **Elimina** e **Nuova domanda**.
 3. Più domande insieme: **Copia le istruzioni per l'LLM**, incollale in ChatGPT/Claude/Gemini cambiando la prima riga ("20 domande di tipo raffica, difficoltà facile…"), incolla la risposta nel riquadro, **Controlla** e poi **Aggiungi**. Le domande con errori vengono elencate e non entrano; quelle già presenti si saltano. Un esempio di file è in `docs/domande-esempio.json`.
 4. In **Nuova partita** scegli il livello delle domande: **Normale** (soprattutto normali, qualche facile, poche difficili) o **Difficile** (soprattutto difficili, qualche normale, pochissime facili). Escono le domande del tuo archivio.
