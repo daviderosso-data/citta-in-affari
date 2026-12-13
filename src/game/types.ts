@@ -139,6 +139,9 @@ export type Topic =
   | 'proporzioni'
   | 'investimento';
 
+/** Difficoltà di una domanda: si mostra con un bordo colorato e una scritta. */
+export type Difficulty = 'facile' | 'normale' | 'difficile';
+
 export interface Question {
   id: string;
   topic: Topic;
@@ -147,6 +150,8 @@ export interface Question {
   /** Indice della risposta corretta dentro "options". */
   correct: number;
   explanation: string;
+  /** Assente nelle domande generate dai numeri (acquisto, investimenti). */
+  difficulty?: Difficulty;
 }
 
 /** Quesito del fornitore: più è difficile, più è alto lo sconto sulle forniture. */
@@ -280,6 +285,7 @@ export interface AskedQuestion {
   options: string[];
   correct: number;
   explanation: string;
+  difficulty?: Difficulty;
 }
 
 export interface Answer {

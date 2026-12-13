@@ -1,4 +1,4 @@
-import type { Content } from '../game/types';
+import type { Content, Question } from '../game/types';
 import { ATTIVITA, TABELLONE } from './tabellone';
 import { EVENTI } from './eventi';
 import { DOMANDE_IMPREVISTO } from './domandeImprevisto';
@@ -6,17 +6,23 @@ import { DOMANDE_FORNITORE } from './domandeFornitore';
 import { domandeAcquisto } from './domandeAcquisto';
 import { DOMANDE_RAFFICA } from './domandeRaffica';
 import { INVESTIMENTI, domandeInvestimento } from './investimenti';
-import type { DomandePartita } from './domande';
+import { DOMANDE_DI_PARTENZA, type DomandePartita } from './domande';
+
+/** Le domande già pronte con la loro difficoltà (per il bordo colorato in partita). */
+const DIFFICOLTA_PRONTE = new Map(DOMANDE_DI_PARTENZA.map((d) => [d.id, d.difficolta]));
+function conDifficolta<Q extends Question>(lista: Q[]): Q[] {
+  return lista.map((q) => (DIFFICOLTA_PRONTE.has(q.id) ? { ...q, difficulty: DIFFICOLTA_PRONTE.get(q.id) } : q));
+}
 
 /** Mazzo generico dell'MVP. I mazzi "bar" e "salone" si aggiungeranno qui. */
 export const MAZZO_GENERICO: Content = {
   deckId: 'generico',
   board: TABELLONE,
   businesses: ATTIVITA,
-  chanceQuestions: DOMANDE_IMPREVISTO,
-  supplierQuestions: DOMANDE_FORNITORE,
+  chanceQuestions: conDifficolta(DOMANDE_IMPREVISTO),
+  supplierQuestions: conDifficolta(DOMANDE_FORNITORE),
   events: EVENTI,
-  rapidQuestions: DOMANDE_RAFFICA,
+  rapidQuestions: conDifficolta(DOMANDE_RAFFICA),
   purchaseQuestions: domandeAcquisto,
   investments: INVESTIMENTI,
   investmentQuestions: domandeInvestimento,

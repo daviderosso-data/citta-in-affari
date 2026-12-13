@@ -13,6 +13,7 @@ import { Citta } from '../../ui/Citta';
 import { Forma, Personaggio } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
 import { Passo } from '../../ui/Passo';
+import { EtichettaDifficolta, cornice } from '../../ui/Difficolta';
 import { ContoVia } from './ContoVia';
 import { rigaEsito, righeAsta } from './testi';
 import type { Azione } from './usePartitaLocale';
@@ -287,8 +288,13 @@ export function PannelloDecisione({
   }
 
   return (
-    <div className="pannello-corpo domanda">
+    <div className={`pannello-corpo domanda${cornice(domanda.difficulty)}`}>
       <ul className="domanda-posta">
+        {domanda.difficulty && (
+          <li>
+            <EtichettaDifficolta d={domanda.difficulty} />
+          </li>
+        )}
         <li className="posta-giusta">
           <span className="posta-segno" aria-hidden="true">✓</span>
           <span>Giusta</span>
@@ -450,7 +456,7 @@ export function PannelloRaffica({
   const variazione = quiz.pct === 0 ? 'come l\'offerta' : `${quiz.pct > 0 ? '+' : ''}${quiz.pct}%`;
 
   return (
-    <div className="pannello-corpo raffica">
+    <div className={`pannello-corpo raffica${cornice(quiz.question?.difficulty)}`}>
       <div className="raffica-stato">
         <div>
           <span className="etichetta">Offerta per {b.name}</span>
@@ -501,6 +507,7 @@ function DomandaVeloce({
   return (
     <>
       <p className="raffica-ultima">
+        <EtichettaDifficolta d={domanda.difficulty} />{' '}
         {ultima === null
           ? `Risposta giusta: prezzo -${passo}%. Risposta sbagliata: prezzo +${passo}%.`
           : ultima

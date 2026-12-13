@@ -16,6 +16,7 @@ import type { Identita, PubblicoGioco } from '../../net/tipi';
 import { Dado } from '../../ui/Dado';
 import { Personaggio } from '../../ui/identita';
 import { Passo } from '../../ui/Passo';
+import { EtichettaDifficolta, cornice } from '../../ui/Difficolta';
 import { righeAsta, rigaEsito, type RigaEsito } from '../squadre/testi';
 import { useAdesso } from '../squadre/usePartitaLocale';
 import { Attivita, Banca, DomandaInvestimento } from './Gestione';
@@ -218,7 +219,8 @@ export function Domanda({ q, bloccata, onScelta }: { q: AskedQuestion; bloccata:
     return () => clearTimeout(t);
   }, [q.id]);
   return (
-    <>
+    <div className={`domanda-blocco${cornice(q.difficulty)}`}>
+      <EtichettaDifficolta d={q.difficulty} />
       <p className="domanda-testo">{q.text}</p>
       <div className="risposte">
         {q.options.map((opzione, i) => (
@@ -234,7 +236,7 @@ export function Domanda({ q, bloccata, onScelta }: { q: AskedQuestion; bloccata:
           </button>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 

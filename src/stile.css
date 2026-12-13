@@ -24,6 +24,10 @@
   --servizi: #12b5c9;
   --imprevisto: #7c3aed;
   --fornitore: #15803d;
+  /* difficoltà delle domande: bordo ed etichetta (con i pallini, mai solo colore) */
+  --facile: #1d9a55;
+  --normale: #f5b800;
+  --difficile: #d4302b;
   /* Il "rilievo" di pulsanti e riquadri principali: un'ombra piena, come un adesivo spesso */
   --rilievo: 0 5px 0 var(--inchiostro);
 }
@@ -776,6 +780,39 @@ ul {
 
 .domanda-testo.domanda-corta {
   font-size: 42px;
+}
+
+/* Difficoltà della domanda: un bordo colorato dentro il pannello e un'etichetta con i pallini */
+.difficolta-facile {
+  --diff: var(--facile);
+  --diff-testo: #ffffff;
+}
+
+.difficolta-normale {
+  --diff: var(--normale);
+  --diff-testo: var(--inchiostro);
+}
+
+.difficolta-difficile {
+  --diff: var(--difficile);
+  --diff-testo: #ffffff;
+}
+
+.pannello-corpo.cornice-difficolta {
+  box-shadow: inset 0 0 0 10px var(--diff);
+  border-radius: 0 0 15px 15px;
+}
+
+.etichetta-difficolta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--diff);
+  color: var(--diff-testo);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* La posta in gioco: due etichette, una per la risposta giusta e una per quella sbagliata */

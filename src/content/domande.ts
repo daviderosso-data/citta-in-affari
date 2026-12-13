@@ -1,4 +1,4 @@
-import type { Question, SupplierQuestion, Topic } from '../game/types';
+import type { Difficulty, Question, SupplierQuestion, Topic } from '../game/types';
 import { ARGOMENTI } from './commenti';
 import { DOMANDE_FORNITORE } from './domandeFornitore';
 import { DOMANDE_IMPREVISTO } from './domandeImprevisto';
@@ -12,7 +12,7 @@ import { DOMANDE_RAFFICA } from './domandeRaffica';
 // modificano.
 
 export type TipoDomanda = 'imprevisto' | 'fornitore' | 'raffica';
-export type Difficolta = 'facile' | 'normale' | 'difficile';
+export type Difficolta = Difficulty;
 
 export const TIPI_DOMANDA: TipoDomanda[] = ['imprevisto', 'fornitore', 'raffica'];
 export const DIFFICOLTA: Difficolta[] = ['facile', 'normale', 'difficile'];
@@ -225,7 +225,7 @@ export function impronta(d: DomandaNuova): string {
 
 // ───────────────────────── Domande di una partita ─────────────────────────
 
-function verso(d: DomandaArchivio): Question {
+export function verso(d: DomandaArchivio): Question {
   return {
     id: d.id,
     topic: d.argomento,
@@ -233,6 +233,7 @@ function verso(d: DomandaArchivio): Question {
     options: [...d.opzioni],
     correct: d.corretta,
     explanation: d.spiegazione || `Risposta giusta: ${d.opzioni[d.corretta]}.`,
+    difficulty: d.difficolta,
   };
 }
 

@@ -357,6 +357,7 @@ function askQuestion(s: GameState, q: Question): AskedQuestion {
     options: order.map((i) => q.options[i]),
     correct: order.indexOf(q.correct),
     explanation: q.explanation,
+    ...(q.difficulty ? { difficulty: q.difficulty } : {}),
   };
 }
 
