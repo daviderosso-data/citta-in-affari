@@ -90,7 +90,7 @@ ul {
 
 .etichetta {
   display: block;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 400;
   color: var(--tenue);
   line-height: 1.2;
@@ -337,7 +337,7 @@ ul {
 
 .casella-nome {
   padding: 0 6px 8px;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.12;
 }
@@ -596,7 +596,7 @@ ul {
 }
 
 .timer-testo {
-  font-size: 17px;
+  font-size: 18px;
   color: var(--tenue);
 }
 
@@ -955,7 +955,7 @@ ul {
 }
 
 .asta-offerta .etichetta {
-  font-size: 16px;
+  font-size: 19px;
   color: var(--inchiostro);
 }
 
@@ -1019,7 +1019,7 @@ ul {
 }
 
 .asta-numeri dt {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--tenue);
 }
 
@@ -1062,7 +1062,7 @@ ul {
 }
 
 .asta-fuori {
-  font-size: 14px;
+  font-size: 18px;
   color: var(--tenue);
 }
 
@@ -1403,7 +1403,7 @@ ul {
 
 .conto-tabella th {
   padding: 4px 6px 8px;
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--tenue);
   border-bottom: 3px solid var(--inchiostro);
@@ -1419,7 +1419,7 @@ ul {
 }
 
 .conto-tabella td .etichetta {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 400;
   /* Di norma sta su una riga; va a capo solo se la tabella non ci starebbe. */
   white-space: normal;
@@ -1431,7 +1431,13 @@ ul {
   padding-left: 0;
 }
 
-.conto-nome .etichetta {
+/* Il nome dell'attività apre il grafico del pareggio: deve sembrare un pulsante */
+.conto-nome-azione {
+  display: block;
+  margin-top: 2px;
+  font-size: 17px;
+  color: #1d5fd1;
+  text-decoration: underline;
   white-space: nowrap;
 }
 
@@ -1449,9 +1455,10 @@ ul {
   color: var(--inchiostro);
   text-align: left;
   white-space: normal;
-  background: var(--piazza);
-  border: 2px solid var(--linea);
+  background: var(--carta);
+  border: 3px solid var(--inchiostro);
   border-radius: 10px;
+  box-shadow: 0 3px 0 var(--inchiostro);
   cursor: pointer;
 }
 
@@ -1473,7 +1480,7 @@ ul {
 }
 
 .conto-fitto td .etichetta {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .conto-fitto .conto-nome {
@@ -1579,11 +1586,12 @@ ul {
 
 .scontrino-voce {
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .scontrino-calcolo {
   grid-column: 1 / -1;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.2;
   color: var(--tenue);
 }
@@ -1595,7 +1603,7 @@ ul {
 
 .scontrino-nota {
   padding: 0 0 8px;
-  font-size: 16px;
+  font-size: 18px;
   color: var(--tenue);
 }
 
@@ -1647,7 +1655,7 @@ ul {
 
 .pareggio-asse {
   font-family: inherit;
-  font-size: 14px;
+  font-size: 17px;
   fill: var(--tenue);
   font-variant-numeric: tabular-nums;
 }
@@ -1660,7 +1668,7 @@ ul {
 
 .pareggio-nome {
   font-family: inherit;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
   fill: var(--inchiostro);
   /* Alone bianco: il testo resta leggibile anche sopra una linea. */
@@ -1886,7 +1894,7 @@ ul {
   border-radius: 999px;
   background: var(--inchiostro);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -1903,7 +1911,7 @@ ul {
   grid-template-columns: 1fr 1fr;
   gap: 2px 14px;
   padding: 0 16px 10px 76px;
-  font-size: 16px;
+  font-size: 20px;
 }
 
 .squadra-dettaglio > div {
@@ -2257,7 +2265,7 @@ input[type='text']:focus {
 }
 
 .grafico-asse {
-  font-size: 15px;
+  font-size: 17px;
   fill: var(--tenue);
   font-family: inherit;
 }
@@ -2300,7 +2308,7 @@ td {
 }
 
 th {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 400;
   color: var(--tenue);
 }
@@ -2316,7 +2324,7 @@ td.totale {
 
 .finale-formula {
   margin-top: 8px;
-  font-size: 17px;
+  font-size: 19px;
   color: var(--tenue);
 }
 
@@ -2468,7 +2476,7 @@ td.totale {
 }
 
 .gestione-in-uso {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
 
@@ -2481,7 +2489,7 @@ td.totale {
 
 .gestione-confronto th {
   padding: 2px 0 4px;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   color: var(--tenue);
   text-align: right;
@@ -2952,10 +2960,17 @@ td.totale {
   text-overflow: ellipsis;
 }
 
-.regia-lotti li > span:last-child {
+.regia-lotti .etichetta {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.regia-lotto-cifra {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .regia-lotti .etichetta {
@@ -3063,7 +3078,7 @@ td.totale {
 /* Colonna laterale: l'evento in poche righe e la classifica in diretta. */
 .evento-breve {
   min-height: 0;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .evento-breve strong {
@@ -3128,11 +3143,11 @@ td.totale {
 }
 
 .viva-cifra .etichetta {
-  font-size: 14px;
+  font-size: 17px;
 }
 
 .viva-cifra small {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 400;
 }
 

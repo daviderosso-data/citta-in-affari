@@ -59,10 +59,8 @@ export function PannelloLancio({
         {dadi === 1 ? 'Tira il dado' : 'Tira i dadi'}
       </button>
       <p className="suggerimento">
-        {gestione
-          ? 'Prima di tirare potete passare dalla banca o dalla gestione: prezzi e investimenti.'
-          : 'Prima di tirare potete passare dalla banca.'}
-        {state.turnDeadlineMs !== null && ' Allo scadere del tempo i dadi partono da soli.'}
+        {gestione ? 'Prima di tirare: banca e gestione.' : 'Prima di tirare potete passare dalla banca.'}
+        {state.turnDeadlineMs !== null && ' Allo scadere, i dadi partono da soli.'}
       </p>
     </div>
   );
@@ -414,7 +412,6 @@ export function PannelloAsta({
               <div className="asta-squadra-nome">
                 <Forma indice={s.color} size={24} />
                 <strong>{s.name}</strong>
-                {suaOfferta && <span className="squadra-turno">in testa</span>}
                 {!suaOfferta && limite < minimo && <span className="asta-fuori">non può offrire</span>}
               </div>
               <button
@@ -424,7 +421,7 @@ export function PannelloAsta({
                 aria-label={`${s.name} offre ${euro(minimo)}`}
                 onClick={() => dispatch({ type: 'BID', seatId: s.id, businessId: lot.businessId, amount: minimo })}
               >
-                {euro(minimo)}
+                {suaOfferta ? 'Siete in testa' : minimo > limite ? euro(minimo) : `Offri ${euro(minimo)}`}
               </button>
             </li>
           );

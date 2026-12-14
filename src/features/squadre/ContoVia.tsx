@@ -154,7 +154,7 @@ export function ContoVia({
                           }}
                         >
                           {businessById(content, l.businessId).name}
-                          <span className="etichetta">Punto di pareggio</span>
+                          <span className="conto-nome-azione">Punto di pareggio ›</span>
                         </button>
                       </td>
                       <td>

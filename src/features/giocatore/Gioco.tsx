@@ -7,18 +7,19 @@ import { Contanti, Coriandoli, useUmori } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { useEffect, useMemo, useState } from 'react';
 import { mazzo, TEMPI_UI } from '../../content';
-import { bidLimit, businessById, elapsedAt, NASCOSTA, netWorth, ranking, rapidPrice } from '../../game';
-import type { Answer, AskedQuestion, Content, GameState, SeatState, TurnInfo, ViaBreakdown } from '../../game';
+import { bidLimit, businessById, businessFigures, elapsedAt, NASCOSTA, netWorth, ranking, rapidPrice } from '../../game';
+import type { Answer, AskedQuestion, Business, Content, GameState, SeatState, TurnInfo, ViaBreakdown } from '../../game';
 import { euro, euroConSegno, euroPreciso, numero } from '../../lib/formato';
 import { inviaAzione, messaggioErrore, type MossaGiocatore } from '../../net/giocatore';
 import type { Vista } from '../../net/pubblico';
 import type { Identita, PubblicoGioco } from '../../net/tipi';
 import { Dado } from '../../ui/Dado';
-import { Personaggio } from '../../ui/identita';
+import { Forma, Personaggio } from '../../ui/identita';
 import { Passo } from '../../ui/Passo';
 import { EtichettaDifficolta, cornice } from '../../ui/Difficolta';
 import { righeAsta, rigaEsito, type RigaEsito } from '../squadre/testi';
 import { useAdesso } from '../squadre/usePartitaLocale';
+import { vai } from '../../lib/percorso';
 import { Attivita, Banca, DomandaInvestimento } from './Gestione';
 import { Commento, useMioRisultato } from './Risultato';
 
@@ -287,6 +288,77 @@ function Aspetta({ testo = 'Aspetta gli altri.' }: { testo?: string }) {
   return <p className="attesa-testo">{testo}</p>;
 }
 
+/** I quattro numeri di un'attività, come sulla lavagna: servono per decidere quanto offrire. */
+function NumeriAttivita({ tavolo, b }: { tavolo: Tavolo; b: Business }) {
+  const f = businessFigures(tavolo.stato, tavolo.content, b);
+  return (
+    <dl className="numeri-attivita">
+      <div>
+        <dd>{numero(f.customers)}</dd>
+        <dt>clienti per giro</dt>
+      </div>
+      <div>
+        <dd>{euroPreciso(f.servicePrice)}</dd>
+        <dt>paga ogni cliente</dt>
+      </div>
+      <div>
+        <dd>{euro(f.variableCost)}</dd>
+        <dt>costa ogni cliente</dt>
+      </div>
+      <div>
+        <dd>{euro(f.fixedCosts)}</dd>
+        <dt>costi fissi per giro</dt>
+      </div>
+    </dl>
+  );
+}
+
+/**
+ * Mentre si aspetta gli altri: la classifica (solo nickname) e le proprie attività.
+ * Così l'attesa non è uno schermo vuoto.
+ */
+function Intanto({ tavolo }: { tavolo: Tavolo }) {
+  const { stato, content, seat } = tavolo;
+  const classifica = ranking(stato, content);
+  return (
+    <section className="foglio intanto">
+      <h2>Intanto</h2>
+      <ol className="intanto-classifica">
+        {classifica.map((r) => {
+          const s = stato.seats.find((x) => x.id === r.seatId);
+          return (
+            <li key={r.seatId} className={r.seatId === seat.id ? 'io' : undefined}>
+              <span className="intanto-posto">{r.position}°</span>
+              {s && <Forma indice={s.color} size={20} />}
+              <span className="intanto-nome">{r.seatId === seat.id ? `${r.name} (tu)` : r.name}</span>
+              <span className="intanto-punti">{numero(r.total)} punti</span>
+            </li>
+          );
+        })}
+      </ol>
+      {seat.businesses.length > 0 && (
+        <>
+          <h3>Le tue attività</h3>
+          <ul className="intanto-attivita">
+            {seat.businesses.map((id) => {
+              const b = businessById(content, id);
+              const f = businessFigures(stato, content, b);
+              return (
+                <li key={id}>
+                  <span>{b.name}</span>
+                  <span className={f.profit < 0 ? 'importo meno' : 'importo piu'}>
+                    {euroConSegno(f.profit)} <small>a giro</small>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 // ───────────────────────── Le fasi del round ─────────────────────────
 
 function Fase({ tavolo, pronti, attesi }: { tavolo: Tavolo; pronti: string[]; attesi: string[] }) {
@@ -315,13 +387,16 @@ function Lancio({ tavolo, pronto, quanti, su }: { tavolo: Tavolo; pronto: boolea
   const { stato, trascorso, occupato, manda } = tavolo;
   if (pronto)
     return (
-      <section className="foglio centrato">
-        <h2>Dado pronto!</h2>
-        <p className="attesa-testo">
-          Si parte quando tutti hanno tirato: <strong>{quanti}</strong> su <strong>{su}</strong>.
-        </p>
-        <Tempo scadenza={stato.turnDeadlineMs} totale={stato.rules.turnSeconds} trascorso={trascorso} />
-      </section>
+      <>
+        <section className="foglio centrato">
+          <h2>Dado pronto!</h2>
+          <p className="attesa-testo">
+            Si parte quando tutti hanno tirato: <strong>{quanti}</strong> su <strong>{su}</strong>.
+          </p>
+          <Tempo scadenza={stato.turnDeadlineMs} totale={stato.rules.turnSeconds} trascorso={trascorso} />
+        </section>
+        <Intanto tavolo={tavolo} />
+      </>
     );
   return (
     <section className="foglio centrato">
@@ -495,6 +570,7 @@ function Decisione({ tavolo, turn }: { tavolo: Tavolo; turn: TurnInfo | undefine
   // Niente da decidere (o già deciso): che cosa è successo finora, e si aspetta.
   const allAsta = turn?.outcomes.some((o) => o.type === 'asta') ?? false;
   return (
+    <>
     <section className="foglio">
       <h2>{turn ? `Sei su: ${nomeCasella(content, turn.to)}` : 'Decisioni in corso'}</h2>
       {p?.answer && p.question && p.question.correct !== NASCOSTA ? (
@@ -507,6 +583,8 @@ function Decisione({ tavolo, turn }: { tavolo: Tavolo; turn: TurnInfo | undefine
       <Aspetta testo="Gli altri stanno decidendo." />
       {tempo}
     </section>
+    <Intanto tavolo={tavolo} />
+    </>
   );
 }
 
@@ -523,16 +601,19 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
 
   if (asta.done.includes(seat.id))
     return (
-      <section className="foglio centrato">
-        <h2>{consegnata === 'passo' ? 'Non partecipi' : 'Busta consegnata'}</h2>
-        {consegnata && consegnata !== 'passo' && (
-          <p className="arrivo">
-            {consegnata.nome}: <strong>{euro(consegnata.importo)}</strong>
-          </p>
-        )}
-        <Aspetta testo="Le buste si aprono quando tutti hanno deciso." />
-        {tempo}
-      </section>
+      <>
+        <section className="foglio centrato">
+          <h2>{consegnata === 'passo' ? 'Non partecipi' : 'Busta consegnata'}</h2>
+          {consegnata && consegnata !== 'passo' && (
+            <p className="arrivo">
+              {consegnata.nome}: <strong>{euro(consegnata.importo)}</strong>
+            </p>
+          )}
+          <Aspetta testo="Le buste si aprono quando tutti hanno deciso." />
+          {tempo}
+        </section>
+        <Intanto tavolo={tavolo} />
+      </>
     );
 
   const scelto = asta.lots.find((l) => l.businessId === lotto);
@@ -542,11 +623,20 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
     // L'offerta più alta possibile: a scalini interi sopra la base, entro il mio limite.
     const massimo = scelto.base + Math.floor((limite - scelto.base) / passo) * passo;
     const prestito = Math.max(0, importo - seat.cash);
+    // Scorciatoie: sempre su uno scalino valido, mai oltre il massimo.
+    const scalino = (n: number) => Math.min(massimo, Math.max(scelto.base, scelto.base + Math.floor((n - scelto.base) / passo) * passo));
+    const rapidi = [
+      { testo: 'Base', valore: scelto.base },
+      { testo: '+500 €', valore: scalino(importo + 500) },
+      { testo: '+1.000 €', valore: scalino(importo + 1000) },
+      { testo: 'Listino', valore: scalino(b.price) },
+    ];
     return (
       <section className="foglio">
         <Illustrazione id={b.id} size={76} className="illustrazione-testa" />
         <h2>La tua offerta per {b.name}</h2>
         {tempo}
+        <NumeriAttivita tavolo={tavolo} b={b} />
         <Passo
           valore={importo}
           min={scelto.base}
@@ -556,26 +646,42 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
           etichetta="Importo dell'offerta"
           mostra={(n) => euro(n)}
         />
+        <div className="rapidi" role="group" aria-label="Offerte rapide">
+          {rapidi.map((r) => (
+            <button
+              key={r.testo}
+              type="button"
+              className={r.valore === importo ? 'pulsante rapido scelto' : 'pulsante rapido'}
+              disabled={r.valore === importo && r.testo !== 'Base'}
+              aria-pressed={r.valore === importo}
+              onClick={() => setImporto(r.valore)}
+            >
+              {r.testo}
+            </button>
+          ))}
+        </div>
         <p className="nota">
           Base {euro(scelto.base)}, listino {euro(b.price)}. Puoi offrire fino a {euro(massimo)}.
         </p>
         {prestito > 0 && (
           <p className="avviso neutro">Se vinci, la banca ti presta quello che manca: su quel prestito paghi gli interessi.</p>
         )}
-        <button
-          type="button"
-          className="pulsante primario largo"
-          disabled={occupato}
-          onClick={() => {
-            setConsegnata({ nome: b.name, importo });
-            manda({ type: 'BID', businessId: scelto.businessId, amount: importo });
-          }}
-        >
-          Consegna la busta
-        </button>
-        <button type="button" className="pulsante largo" onClick={() => setLotto(null)}>
-          Indietro
-        </button>
+        <div className="azioni-fisse">
+          <button
+            type="button"
+            className="pulsante primario largo"
+            disabled={occupato}
+            onClick={() => {
+              setConsegnata({ nome: b.name, importo });
+              manda({ type: 'BID', businessId: scelto.businessId, amount: importo });
+            }}
+          >
+            Consegna la busta: {euro(importo)}
+          </button>
+          <button type="button" className="pulsante largo" onClick={() => setLotto(null)}>
+            Scegli un'altra attività
+          </button>
+        </div>
       </section>
     );
   }
@@ -586,12 +692,13 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
         <Illustrazione id="asta" size={48} />
         <h2>Asta in busta chiusa</h2>
       </div>
-      <p className="nota">Una sola offerta segreta, su una sola attività. Vince la più alta.</p>
+      <p className="nota">Una sola offerta segreta, su una sola attività. Vince la più alta; a parità, chi l'ha consegnata prima.</p>
       {tempo}
       <ul className="elenco-nomi">
         {asta.lots.map((l) => {
           const b = businessById(content, l.businessId);
           const posso = limite >= l.base;
+          const f = businessFigures(stato, content, b);
           return (
             <li key={l.businessId}>
               <button
@@ -607,23 +714,28 @@ function Asta({ tavolo }: { tavolo: Tavolo }) {
                 <span className="lotto-testo">
                   <strong>{b.name}</strong>
                   <span>{posso ? `Base ${euro(l.base)}` : `Base ${euro(l.base)}: troppo per te`}</span>
+                  <span>
+                    {numero(f.customers)} clienti × {euroPreciso(f.servicePrice)}
+                  </span>
                 </span>
               </button>
             </li>
           );
         })}
       </ul>
-      <button
-        type="button"
-        className="pulsante largo"
-        disabled={occupato}
-        onClick={() => {
-          setConsegnata('passo');
-          manda({ type: 'AUCTION_PASS' });
-        }}
-      >
-        Non partecipo
-      </button>
+      <div className="azioni-fisse">
+        <button
+          type="button"
+          className="pulsante largo"
+          disabled={occupato}
+          onClick={() => {
+            setConsegnata('passo');
+            manda({ type: 'AUCTION_PASS' });
+          }}
+        >
+          Non partecipo
+        </button>
+      </div>
     </section>
   );
 }
@@ -634,11 +746,15 @@ function Raffica({ tavolo }: { tavolo: Tavolo }) {
   const mio = asta?.lots.find((l) => l.quiz?.seatId === seat.id);
   if (!asta || !mio?.quiz)
     return (
-      <section className="foglio centrato">
-        <h2>Quiz a raffica</h2>
-        <Aspetta testo="Chi ha vinto l'asta sta rispondendo per abbassare il prezzo." />
-        {asta && <Tempo scadenza={asta.deadlineMs} totale={stato.rules.rapidSeconds} trascorso={trascorso} />}
-      </section>
+      <>
+        <section className="foglio">
+          <h2>Buste aperte</h2>
+          {asta && <EsitoBuste tavolo={tavolo} />}
+          <Aspetta testo="Chi ha vinto risponde al quiz a raffica per abbassare il prezzo." />
+          {asta && <Tempo scadenza={asta.deadlineMs} totale={stato.rules.rapidSeconds} trascorso={trascorso} />}
+        </section>
+        <Intanto tavolo={tavolo} />
+      </>
     );
   const quiz = mio.quiz;
   const b = businessById(content, mio.businessId);
@@ -672,6 +788,38 @@ function Raffica({ tavolo }: { tavolo: Tavolo }) {
   );
 }
 
+/** Subito dopo l'apertura delle buste: chi ha vinto ogni lotto, e la mia offerta se ne ho fatta una. */
+function EsitoBuste({ tavolo }: { tavolo: Tavolo }) {
+  const { stato, content, seat } = tavolo;
+  const lotti = stato.auction?.lots ?? [];
+  return (
+    <ul className="movimenti">
+      {lotti.map((l) => {
+        const b = businessById(content, l.businessId);
+        const vincitore = l.leader ? stato.seats.find((x) => x.id === l.leader) : undefined;
+        const mia = l.bids.find((x) => x.seatId === seat.id);
+        const pari = mia && vincitore && vincitore.id !== seat.id && mia.amount === l.amount;
+        return (
+          <li key={l.businessId}>
+            <div>
+              <strong>{b.name}</strong>
+              <span className="nota">
+                {vincitore
+                  ? vincitore.id === seat.id
+                    ? `Hai vinto tu, con ${euro(l.amount)}.`
+                    : `Vince ${vincitore.name} con ${euro(l.amount)}.`
+                  : 'Nessuna offerta: resta libera.'}
+                {mia && vincitore?.id !== seat.id && ` La tua offerta: ${euro(mia.amount)}.`}
+                {pari && ' Stessa cifra: vince chi ha consegnato prima.'}
+              </span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function Riepilogo({ tavolo, turn, pronto }: { tavolo: Tavolo; turn: TurnInfo | undefined; pronto: boolean }) {
   const { stato, content, seat, occupato, manda } = tavolo;
   const p = turn?.pending;
@@ -691,6 +839,7 @@ function Riepilogo({ tavolo, turn, pronto }: { tavolo: Tavolo; turn: TurnInfo | 
     righe.push(...righeAsta(solo, content).map((r) => ({ ...r, testo: r.testo.replace(`${seat.name} compra`, 'Hai comprato') })));
   }
   return (
+    <>
     <section className="foglio">
       <h2>Il tuo round</h2>
       {p?.answer && p.question && <Verdetto q={p.question} a={p.answer} />}
@@ -704,6 +853,8 @@ function Riepilogo({ tavolo, turn, pronto }: { tavolo: Tavolo; turn: TurnInfo | 
         </button>
       )}
     </section>
+    {pronto && <Intanto tavolo={tavolo} />}
+    </>
   );
 }
 
@@ -719,10 +870,10 @@ function Fine({ tavolo, codice }: { tavolo: Tavolo; codice: string }) {
         {mia && (
           <>
             <p className="posto-finale">
-              {mia.position}° <small>su {classifica.length}</small>
+              {numero(mia.total)} <small>punti</small>
             </p>
             <p className="arrivo">
-              <strong>{numero(mia.total)}</strong> punti
+              {mia.position}° posto su {classifica.length}
             </p>
           </>
         )}
@@ -754,6 +905,9 @@ function Fine({ tavolo, codice }: { tavolo: Tavolo; codice: string }) {
         </section>
       )}
       {risultato && <Commento risultato={risultato} />}
+      <button type="button" className="pulsante largo" onClick={() => vai('/')}>
+        Torna all'inizio
+      </button>
     </>
   );
 }

@@ -235,19 +235,16 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
             <div className="pannello-corpo regia">
               {(state.phase === 'asta' || state.phase === 'raffica') && lotti.length > 0 && (
                 <ul className="regia-lotti">
-                  {lotti.map((l) => (
-                    <li key={l.businessId}>
-                      <span className="etichetta">All'asta</span>
-                      <strong>{businessById(content, l.businessId).name}</strong>
-                      <span>
-                        {state.phase === 'raffica' && l.leader
-                          ? `Offerta più alta: ${euro(l.amount)}`
-                          : state.phase === 'raffica'
-                            ? 'Nessuna offerta'
-                            : `Base ${euro(l.base)}`}
-                      </span>
-                    </li>
-                  ))}
+                  {lotti.map((l) => {
+                    const quiz = state.phase === 'raffica';
+                    return (
+                      <li key={l.businessId}>
+                        <span className="etichetta">{quiz ? (l.leader ? 'Offerta più alta' : 'Nessuna offerta') : "All'asta, base"}</span>
+                        <strong>{businessById(content, l.businessId).name}</strong>
+                        <span className="regia-lotto-cifra">{quiz ? (l.leader ? euro(l.amount) : '—') : euro(l.base)}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               {state.phase === 'riepilogo' && lotti.some((l) => l.result) && (
@@ -256,9 +253,9 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
                     const vincitore = l.result?.winner ? state.seats.find((x) => x.id === l.result!.winner) : undefined;
                     return (
                       <li key={l.businessId}>
-                        <span className="etichetta">{vincitore ? 'Venduta' : 'Resta libera'}</span>
+                        <span className="etichetta">{vincitore ? `Venduta a ${vincitore.name}` : 'Resta libera'}</span>
                         <strong>{businessById(content, l.businessId).name}</strong>
-                        <span>{vincitore && l.result ? `${vincitore.name}: ${euro(l.result.price)}` : 'Nessuna offerta'}</span>
+                        <span className="regia-lotto-cifra">{vincitore && l.result ? euro(l.result.price) : '—'}</span>
                       </li>
                     );
                   })}

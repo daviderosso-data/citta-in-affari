@@ -18,6 +18,8 @@ export function Citta({ state, content }: { state: GameState; content: Content }
   const lotti = content.board
     .filter((t) => t.kind === 'attivita' && t.businessId)
     .map((t) => ({ id: t.businessId as string, indice: ownerOf(state, t.businessId as string)?.color ?? null }));
+  // Finché nessuno ha comprato è solo una fila di prati vuoti: meglio lasciare il pannello pulito.
+  if (lotti.every((l) => l.indice === null)) return null;
   return (
     <Ripiego alternativa={null}>
       <div className="citta" aria-hidden="true">

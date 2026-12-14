@@ -76,9 +76,12 @@ function ConCodice({ codice }: { codice: string }) {
   const [passo, setPasso] = useState<Passo>({ tipo: 'carico' });
   const [errore, setErrore] = useState('');
   const [occupato, setOccupato] = useState(false);
+  // Il nickname toccato nell'elenco: si entra solo dopo "Sì, sono io".
+  const [quasi, setQuasi] = useState<string | null>(null);
 
   const scegliNome = useCallback(async () => {
     setErrore('');
+    setQuasi(null);
     try {
       setPasso({ tipo: 'nome', nickname: await elencoNickname(codice) });
     } catch (e) {
@@ -161,38 +164,60 @@ function ConCodice({ codice }: { codice: string }) {
     return (
       <Cornice codice={codice}>
         <section className="foglio">
-          <h2>Chi sei?</h2>
-          {passo.nickname.length > 0 ? (
+          {quasi ? (
             <>
-              <p>Tocca il tuo nickname. Se non c'è, tocca "Sono nuovo".</p>
-              <ul className="elenco-nomi">
-                {passo.nickname.map((n) => (
-                  <li key={n}>
-                    <button type="button" className="pulsante largo" disabled={occupato} onClick={() => conNome({ nickname: n })}>
-                      {n}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <h2>Sei {quasi}?</h2>
+              <p>Entra solo con il tuo nickname: i punti finiscono a chi lo usa.</p>
+              {errore && (
+                <p className="avviso" role="alert">
+                  {errore}
+                </p>
+              )}
+              <button type="button" className="pulsante primario largo" disabled={occupato} onClick={() => conNome({ nickname: quasi })}>
+                Sì, sono io
+              </button>
+              <button type="button" className="pulsante largo" disabled={occupato} onClick={() => setQuasi(null)}>
+                No, torna all'elenco
+              </button>
             </>
           ) : (
-            <p>Nessun nickname da scegliere: creane uno nuovo.</p>
+            <>
+              <h2>Chi sei?</h2>
+              <button
+                type="button"
+                className={passo.nickname.length > 0 ? 'pulsante largo pulsante-nuovo' : 'pulsante primario largo'}
+                onClick={() => {
+                  setErrore('');
+                  setPasso({ tipo: 'nuovo' });
+                }}
+              >
+                + Sono nuovo: creo il mio nickname
+              </button>
+              {passo.nickname.length > 0 ? (
+                <>
+                  <p>Oppure tocca il tuo nickname:</p>
+                  <ul className="elenco-nomi elenco-nomi-griglia">
+                    {[...passo.nickname]
+                      .sort((a, b) => a.localeCompare(b, 'it', { sensitivity: 'base' }))
+                      .map((n) => (
+                        <li key={n}>
+                          <button type="button" className="pulsante largo" disabled={occupato} onClick={() => setQuasi(n)}>
+                            {n}
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              ) : (
+                <p>Nessun nickname da scegliere: creane uno nuovo.</p>
+              )}
+              {errore && (
+                <p className="avviso" role="alert">
+                  {errore}
+                </p>
+              )}
+            </>
           )}
-          {errore && (
-            <p className="avviso" role="alert">
-              {errore}
-            </p>
-          )}
-          <button
-            type="button"
-            className={passo.nickname.length > 0 ? 'pulsante largo' : 'pulsante primario largo'}
-            onClick={() => {
-              setErrore('');
-              setPasso({ tipo: 'nuovo' });
-            }}
-          >
-            Sono nuovo
-          </button>
         </section>
       </Cornice>
     );

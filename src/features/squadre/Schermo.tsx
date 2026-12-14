@@ -197,13 +197,24 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
       <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={posizioni[seat.id]} umori={umori}>
         <section className="pannello" aria-live="polite">
           <header className="pannello-testa">
-            <div className="di-turno">
-              <Personaggio indice={inTesta.color} size={44} umore={umori[inTesta.id]} />
-              <div>
-                <span className="etichetta">{chiRisponde ? 'Quiz a raffica di' : 'Tocca a'}</span>
-                <strong className="di-turno-nome">{inTesta.name}</strong>
+            {state.phase === 'asta' && lotto ? (
+              // All'asta partecipano tutte le squadre: in alto non c'è "Tocca a".
+              <div className="di-turno">
+                <Illustrazione id="asta" size={44} />
+                <div>
+                  <span className="etichetta">Asta aperta</span>
+                  <strong className="di-turno-nome">Tutte le squadre</strong>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="di-turno">
+                <Personaggio indice={inTesta.color} size={44} umore={umori[inTesta.id]} />
+                <div>
+                  <span className="etichetta">{chiRisponde ? 'Quiz a raffica di' : 'Tocca a'}</span>
+                  <strong className="di-turno-nome">{inTesta.name}</strong>
+                </div>
+              </div>
+            )}
             {state.phase !== 'lancio' && state.phase !== 'movimento' && (
               <div className="pannello-luogo">
                 {!(state.phase === 'asta' && lotto) && content.board[seat.position].kind !== 'attivita' && (

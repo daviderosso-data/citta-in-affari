@@ -1017,7 +1017,7 @@ input[type='text'].codice-grande::placeholder {
 }
 
 .posto-finale small {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 400;
   color: var(--tenue);
 }
@@ -1096,7 +1096,7 @@ input[type='text'].codice-grande::placeholder {
 }
 
 .raffica-conto dt {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--tenue);
 }
 
@@ -1420,4 +1420,144 @@ input[type='text'].codice-grande::placeholder {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* ───────── Tappa U2: asta in busta, attese, fine partita ───────── */
+
+/* I quattro numeri di un'attività, due per riga */
+.numeri-attivita {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.numeri-attivita div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--piazza);
+}
+
+.numeri-attivita dt {
+  font-size: 15px;
+  color: var(--tenue);
+}
+
+.numeri-attivita dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Offerte rapide sotto il − / + */
+.rapidi {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pulsante.rapido {
+  min-height: 52px;
+  padding: 0 6px;
+  font-size: 17px;
+}
+
+.pulsante.rapido.scelto {
+  background: var(--inchiostro);
+  color: var(--carta);
+  opacity: 1;
+}
+
+/* Le azioni dell'asta restano in fondo allo schermo anche con tanti lotti */
+.azioni-fisse {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -20px -20px;
+  padding: 12px 20px 16px;
+  background: var(--carta);
+  border-top: 2px solid var(--linea);
+  border-radius: 0 0 13px 13px;
+}
+
+/* Mentre si aspetta: classifica e attività */
+.intanto h2 {
+  font-size: 20px;
+}
+
+.intanto h3 {
+  font-size: 18px;
+  margin-top: 4px;
+}
+
+.intanto-classifica,
+.intanto-attivita {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.intanto-classifica li,
+.intanto-attivita li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.intanto-classifica li.io {
+  background: var(--segnale);
+  font-weight: 700;
+}
+
+.intanto-posto {
+  width: 1.8em;
+  font-weight: 700;
+}
+
+.intanto-nome {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.intanto-punti {
+  white-space: nowrap;
+}
+
+.intanto-attivita li {
+  justify-content: space-between;
+  background: var(--piazza);
+}
+
+.intanto-attivita small {
+  font-size: 0.75em;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
+/* "Chi sei?": nickname su due colonne, "Sono nuovo" diverso dagli altri */
+.elenco-nomi-griglia {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.elenco-nomi-griglia .pulsante {
+  padding: 0 10px;
+  overflow-wrap: break-word;
+}
+
+.pulsante.pulsante-nuovo {
+  border-style: dashed;
+  background: var(--piazza);
 }
