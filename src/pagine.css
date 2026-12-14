@@ -1561,3 +1561,21 @@ input[type='text'].codice-grande::placeholder {
   border-style: dashed;
   background: var(--piazza);
 }
+
+/* Banca sul telefono */
+.banca-scelta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pulsante.banca-opzione {
+  min-height: 60px;
+  padding: 0 8px;
+  font-size: 18px;
+}
+
+.pulsante.banca-opzione.scelta {
+  background: var(--inchiostro);
+  color: var(--carta);
+}

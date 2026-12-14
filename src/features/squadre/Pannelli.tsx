@@ -10,9 +10,9 @@ import { Dadi } from '../../ui/Dadi';
 import { Coriandoli, Timbro } from '../../ui/Effetti';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { Citta } from '../../ui/Citta';
+import { importoBanca, SceltaBanca, testoConferma, useSportello } from '../../ui/Sportello';
 import { Forma, Personaggio } from '../../ui/identita';
 import { GraficoPareggio } from '../../ui/GraficoPareggio';
-import { Passo } from '../../ui/Passo';
 import { EtichettaDifficolta, cornice } from '../../ui/Difficolta';
 import { ContoVia } from './ContoVia';
 import { rigaEsito, righeAsta } from './testi';
@@ -541,53 +541,38 @@ export function DialogoBanca({
   dispatch: (a: Azione) => void;
   onChiudi: () => void;
 }) {
-  const [importo, setImporto] = useState(0);
+  const [operazione, setOperazione, quanto, setQuanto] = useSportello();
   const pronto = useAttesaTocco(400);
   const taglio = state.rules.loanStep;
-  const maxPrestito = borrowable(state.rules, seat);
-  const maxRimborso = Math.floor(Math.min(seat.debt, seat.cash) / taglio) * taglio;
-  const tasso = effectiveLoanPct(state, content);
-  const interessi = Math.round((Math.abs(importo) * tasso) / 100);
-
-  let titolo = 'Nessuna operazione';
-  let nota = `Prestiti a tagli da ${euro(taglio)}, fino a ${euro(state.rules.loanMax)} di debito. Interessi: ${tasso}% a ogni giro.`;
-  if (importo > 0) {
-    titolo = `Prestito di ${euro(importo)}`;
-    nota = `Interessi: ${tasso}% di ${euro(importo)} = ${euro(interessi)} in più a ogni giro.`;
-  } else if (importo < 0) {
-    titolo = `Rimborso di ${euro(-importo)}`;
-    nota = `Risparmiate ${euro(interessi)} di interessi a ogni giro.`;
-  }
+  const importo = importoBanca(operazione, quanto);
 
   return (
     <div className="velo">
       <div className="dialogo banca">
         <Illustrazione id="banca" size={84} />
         <h2>Banca</h2>
-      <div className="banca-stato">
-        <div>
-          <span className="etichetta">Contanti</span>
-          <strong>{euro(seat.cash)}</strong>
+        <div className="banca-stato">
+          <div>
+            <span className="etichetta">Contanti</span>
+            <strong>{euro(seat.cash)}</strong>
+          </div>
+          <div>
+            <span className="etichetta">Prestiti da restituire</span>
+            <strong>{euro(seat.debt)}</strong>
+          </div>
         </div>
-        <div>
-          <span className="etichetta">Prestiti da restituire</span>
-          <strong>{euro(seat.debt)}</strong>
-        </div>
-      </div>
-      <Passo
-        valore={importo}
-        min={-maxRimborso}
-        max={maxPrestito}
-        passo={taglio}
-        onCambia={setImporto}
-        etichetta="Importo dell'operazione in banca"
-        mostra={() => titolo}
-      />
-      <p className="testo-medio banca-nota">{nota}</p>
-      <div className="banca-guida">
-        <span>− per rimborsare</span>
-        <span>+ per chiedere un prestito</span>
-      </div>
+        <SceltaBanca
+          taglio={taglio}
+          massimoPrestito={borrowable(state.rules, seat)}
+          massimoRimborso={Math.floor(Math.min(seat.debt, seat.cash) / taglio) * taglio}
+          tetto={state.rules.loanMax}
+          tassoPct={effectiveLoanPct(state, content)}
+          operazione={operazione}
+          onOperazione={setOperazione}
+          quanto={quanto}
+          onQuanto={setQuanto}
+          notaClasse="testo-medio banca-nota"
+        />
       <div className="banca-azioni">
         <button type="button" className="pulsante secondario grande" onClick={onChiudi}>
           Esci dalla banca
@@ -601,7 +586,7 @@ export function DialogoBanca({
             onChiudi();
           }}
         >
-          Conferma
+          {testoConferma(operazione, quanto)}
         </button>
       </div>
       </div>

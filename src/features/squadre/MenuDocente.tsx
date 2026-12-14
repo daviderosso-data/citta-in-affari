@@ -108,9 +108,11 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
     );
   }
 
+  // In Individuale il motore non ha turni da saltare né mosse da annullare: quelle voci non si mostrano.
+  const squadre = state.rules.mode === 'squadre';
   return (
     <div className="velo">
-      <div className="dialogo">
+      <div className="dialogo menu-docente">
         <h2>Menu del docente</h2>
         <p className="testo-medio">La partita è in pausa: il tempo è fermo.</p>
         <div className="menu-griglia">
@@ -118,51 +120,73 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
             Riprendi la partita
           </button>
           <button type="button" className="pulsante secondario" onClick={onChiudi}>
-            Resta in pausa
-          </button>
-          <button
-            type="button"
-            className="pulsante secondario"
-            onClick={() => {
-              dispatch({ type: 'RESUME' });
-              dispatch({ type: 'SKIP_TURN' });
-              onChiudi();
-            }}
-          >
-            Salta il turno
-          </button>
-          <button
-            type="button"
-            className="pulsante secondario"
-            disabled={!partita.puoAnnullare}
-            onClick={() => {
-              partita.annulla();
-              onChiudi();
-            }}
-          >
-            Annulla l'ultima mossa
-          </button>
-          <button type="button" className="pulsante secondario" onClick={() => setVista('contanti')}>
-            Correggi i contanti
-          </button>
-          <button type="button" className="pulsante secondario" onClick={schermoIntero}>
-            Schermo intero
-          </button>
-          <button type="button" className="pulsante secondario" onClick={() => setVista('termina')}>
-            Termina ora
-          </button>
-          <button type="button" className="pulsante secondario" onClick={() => setVista('abbandona')}>
-            Abbandona la partita
-          </button>
-          <button
-            type="button"
-            className="pulsante secondario menu-largo"
-            aria-pressed={semplice}
-            onClick={() => scegliGraficaSemplice(!semplice)}
-          >
-            {semplice ? 'Grafica semplificata: sì (tocca per 3D ed effetti)' : 'Grafica semplificata: no (tocca per togliere 3D ed effetti)'}
+            Chiudi, resta in pausa
           </button>
         </div>
+
+        <section className="menu-gruppo" aria-label="Correzioni">
+          <h3>Correzioni</h3>
+          <div className="menu-griglia">
+            {squadre && (
+              <button
+                type="button"
+                className="pulsante secondario"
+                onClick={() => {
+                  dispatch({ type: 'RESUME' });
+                  dispatch({ type: 'SKIP_TURN' });
+                  onChiudi();
+                }}
+              >
+                Salta il turno
+              </button>
+            )}
+            {squadre && (
+              <button
+                type="button"
+                className="pulsante secondario"
+                disabled={!partita.puoAnnullare}
+                onClick={() => {
+                  partita.annulla();
+                  onChiudi();
+                }}
+              >
+                Annulla l'ultima mossa
+              </button>
+            )}
+            <button type="button" className="pulsante secondario" onClick={() => setVista('contanti')}>
+              Correggi i contanti
+            </button>
+          </div>
+        </section>
+
+        <section className="menu-gruppo" aria-label="Schermo">
+          <h3>Schermo</h3>
+          <div className="menu-griglia">
+            <button type="button" className="pulsante secondario" onClick={schermoIntero}>
+              Schermo intero
+            </button>
+            <button
+              type="button"
+              className="pulsante secondario"
+              aria-pressed={semplice}
+              onClick={() => scegliGraficaSemplice(!semplice)}
+            >
+              {semplice ? 'Grafica semplificata: sì' : 'Grafica semplificata: no'}
+            </button>
+          </div>
+        </section>
+
+        <section className="menu-gruppo menu-fine" aria-label="Chiudere la partita">
+          <h3>Chiudere la partita</h3>
+          <div className="menu-griglia">
+            <button type="button" className="pulsante pericolo-tenue" onClick={() => setVista('termina')}>
+              Termina ora, con classifica
+            </button>
+            <button type="button" className="pulsante pericolo-tenue" onClick={() => setVista('abbandona')}>
+              Abbandona, senza classifica
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   );

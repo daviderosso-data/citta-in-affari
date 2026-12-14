@@ -9,56 +9,45 @@ import { Passo } from '../../ui/Passo';
 import { effettiInvestimento, etichettaPrezzo } from '../squadre/testi';
 import { Domanda, Tempo, Verdetto, type Tavolo } from './Gioco';
 import { Illustrazione } from '../../ui/Illustrazione';
+import { importoBanca, SceltaBanca, testoConferma, useSportello } from '../../ui/Sportello';
 
 // ───────────────────────── Banca ─────────────────────────
 
 export function Banca({ tavolo, onChiudi }: { tavolo: Tavolo; onChiudi: () => void }) {
   const { stato, content, seat, occupato, manda } = tavolo;
-  const [importo, setImporto] = useState(0);
+  const [operazione, setOperazione, quanto, setQuanto] = useSportello();
   const taglio = stato.rules.loanStep;
-  const maxPrestito = borrowable(stato.rules, seat);
-  const maxRimborso = Math.floor(Math.min(seat.debt, seat.cash) / taglio) * taglio;
-  const tasso = effectiveLoanPct(stato, content);
-  const interessi = Math.round((Math.abs(importo) * tasso) / 100);
-
-  let titolo = 'Nessuna operazione';
-  let nota = `Prestiti a tagli da ${euro(taglio)}, fino a ${euro(stato.rules.loanMax)} di debito. Interessi: ${tasso}% a ogni giro.`;
-  if (importo > 0) {
-    titolo = `Prestito di ${euro(importo)}`;
-    nota = `Interessi: ${tasso}% di ${euro(importo)} = ${euro(interessi)} in più a ogni giro.`;
-  } else if (importo < 0) {
-    titolo = `Rimborso di ${euro(-importo)}`;
-    nota = `Risparmi ${euro(interessi)} di interessi a ogni giro.`;
-  }
+  const importo = importoBanca(operazione, quanto);
 
   return (
     <section className="foglio">
-      <h2>Banca</h2>
+      <div className="titolo-carta">
+        <Illustrazione id="banca" size={48} />
+        <h2>Banca</h2>
+      </div>
       <p className="nota">Prestiti da restituire: {euro(seat.debt)}</p>
-      <Passo
-        valore={importo}
-        min={-maxRimborso}
-        max={maxPrestito}
-        passo={taglio}
-        onCambia={setImporto}
-        etichetta="Importo dell'operazione in banca"
-        mostra={() => titolo}
+      <SceltaBanca
+        taglio={taglio}
+        massimoPrestito={borrowable(stato.rules, seat)}
+        massimoRimborso={Math.floor(Math.min(seat.debt, seat.cash) / taglio) * taglio}
+        tetto={stato.rules.loanMax}
+        tassoPct={effectiveLoanPct(stato, content)}
+        operazione={operazione}
+        onOperazione={setOperazione}
+        quanto={quanto}
+        onQuanto={setQuanto}
       />
-      <p className="guida-passo">
-        <span>− per rimborsare</span>
-        <span>+ per un prestito</span>
-      </p>
-      <p className="nota">{nota}</p>
       <button
         type="button"
         className="pulsante primario largo"
         disabled={occupato || importo === 0}
         onClick={() => {
           manda({ type: 'BANK', amount: importo });
-          setImporto(0);
+          setOperazione(null);
+          setQuanto(0);
         }}
       >
-        Conferma
+        {testoConferma(operazione, quanto)}
       </button>
       <button type="button" className="pulsante largo" onClick={onChiudi}>
         Esci dalla banca
@@ -209,7 +198,6 @@ function Investimenti({ tavolo, b }: { tavolo: Tavolo; b: Business }) {
         <h2>{scelto.name}</h2>
         <p>{scelto.text}</p>
         <p className="effetti">
-          <span aria-hidden="true">{scelto.family === 'qualita' ? '★ ' : '▲ '}</span>
           {effettiInvestimento(scelto).join(', ')}
         </p>
         <p className="prezzo-grande">{euro(costo(scelto))}</p>
@@ -250,7 +238,7 @@ function Investimenti({ tavolo, b }: { tavolo: Tavolo; b: Business }) {
         </>
       )}
       <p className="nota">
-        {giaInvestito ? 'Hai già investito in questo round: il prossimo al round dopo.' : 'Uno per round. ★ qualità, ▲ quantità.'}
+        {giaInvestito ? 'Hai già investito in questo round: il prossimo al round dopo.' : 'Uno per round. Poi una domanda: risposta giusta, effetto pieno; sbagliata, metà.'}
       </p>
       <ul className="elenco-nomi">
         {content.investments.map((inv) => {
@@ -266,7 +254,6 @@ function Investimenti({ tavolo, b }: { tavolo: Tavolo; b: Business }) {
                 <Illustrazione id={`inv-${inv.id}`} size={56} />
                 <span className="lotto-testo">
                   <strong>
-                    <span aria-hidden="true">{inv.family === 'qualita' ? '★ ' : '▲ '}</span>
                     {inv.name}
                   </strong>
                   <span>{fatto ? (fatto.full ? 'Già fatto: effetto pieno' : 'Già fatto: effetto ridotto') : euro(costo(inv))}</span>

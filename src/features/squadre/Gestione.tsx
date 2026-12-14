@@ -42,6 +42,8 @@ export function DialogoGestione({
   // L'esito dell'investimento si mostra una volta sola, subito dopo la risposta.
   const [esitoVisto, setEsitoVisto] = useState(() => inCorso !== undefined && inCorso.answer !== null);
   const [indice, setIndice] = useState(0);
+  // Una cosa alla volta: prima il prezzo, poi (se si vuole) gli investimenti.
+  const [scheda, setScheda] = useState<'prezzo' | 'investimenti'>('prezzo');
 
   if (inCorso && inCorso.answer === null) {
     return <Domanda state={state} content={content} seat={seat} inCorso={inCorso} secondi={secondi} dispatch={dispatch} />;
@@ -50,6 +52,8 @@ export function DialogoGestione({
     return <Esito state={state} content={content} inCorso={inCorso} onContinua={() => setEsitoVisto(true)} />;
   }
 
+  const { ownerPricing, investments } = state.rules.features;
+  const vista = !ownerPricing ? 'investimenti' : !investments ? 'prezzo' : scheda;
   const attivita = seat.businesses.map((id) => businessById(content, id));
   const b = attivita[Math.min(indice, attivita.length - 1)];
   if (!b) return null;
@@ -100,11 +104,34 @@ export function DialogoGestione({
           )}
         </header>
 
+        {ownerPricing && investments && (
+          <div className="gestione-schede" role="tablist" aria-label="Che cosa cambiare">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vista === 'prezzo'}
+              className={vista === 'prezzo' ? 'pulsante gestione-scheda scelta' : 'pulsante gestione-scheda'}
+              onClick={() => setScheda('prezzo')}
+            >
+              Prezzo
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vista === 'investimenti'}
+              className={vista === 'investimenti' ? 'pulsante gestione-scheda scelta' : 'pulsante gestione-scheda'}
+              onClick={() => setScheda('investimenti')}
+            >
+              Investimenti
+            </button>
+          </div>
+        )}
+
         <div className="gestione-corpo">
-          {state.rules.features.ownerPricing && (
+          {vista === 'prezzo' && (
             <Prezzo key={b.id} state={state} content={content} seat={seat} businessId={b.id} dispatch={dispatch} />
           )}
-          {state.rules.features.investments && (
+          {vista === 'investimenti' && (
             <Investimenti key={`inv/${b.id}`} state={state} content={content} seat={seat} businessId={b.id} dispatch={dispatch} />
           )}
         </div>
@@ -158,7 +185,6 @@ function Prezzo({
 
   return (
     <section className="gestione-prezzo">
-      <h3>Prezzo</h3>
       <div className="gestione-livelli" role="group" aria-label="Scegli il prezzo">
         {livelli.map((l) => (
           <button
@@ -233,15 +259,13 @@ function Investimenti({
 
   let nota: string;
   if (giaInvestito) nota = 'Avete già investito in questo turno: il prossimo investimento al turno dopo.';
-  else if (!scelto) nota = 'Toccate un investimento per leggere che cosa fa. Poi arriva una domanda: risposta giusta, effetto pieno; sbagliata, metà.';
+  else if (!scelto) nota = 'Toccate un investimento per leggere che cosa fa.';
   else if (mancano > 0) nota = `${scelto.text} Mancano ${euro(mancano)}: prima passate dalla banca.`;
   else nota = scelto.text;
 
   return (
     <section className="gestione-investimenti">
-      <h3>
-        Investimenti <span className="etichetta">uno per turno. ★ qualità, ▲ quantità</span>
-      </h3>
+      <p className="gestione-regola">Un investimento per turno. Poi arriva una domanda: risposta giusta, effetto pieno; sbagliata, metà.</p>
       <div className="gestione-carte">
         {content.investments.map((inv) => {
           const fatto = fatti.find((x) => x.id === inv.id);
@@ -257,10 +281,7 @@ function Investimenti({
               <Illustrazione id={`inv-${inv.id}`} size={52} />
               <span className="gestione-carta-testo">
                 <span className="gestione-carta-nome">{inv.name}</span>
-                <span className="gestione-carta-effetti">
-                  <span aria-hidden="true">{inv.family === 'qualita' ? '★ ' : '▲ '}</span>
-                  {effettiInvestimento(inv).join(', ')}
-                </span>
+                <span className="gestione-carta-effetti">{effettiInvestimento(inv).join(', ')}</span>
               </span>
               <span className="gestione-carta-costo">
                 {fatto ? (fatto.full ? 'Fatto ✓' : 'Fatto a metà') : euro(costo(inv))}

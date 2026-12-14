@@ -1182,13 +1182,6 @@ ul {
   min-height: 2.6em;
 }
 
-.banca-guida {
-  display: flex;
-  gap: 48px;
-  font-size: 18px;
-  color: var(--tenue);
-}
-
 .banca-azioni {
   display: grid;
   grid-template-columns: 1fr 1.3fr;
@@ -2423,6 +2416,8 @@ td.totale {
   display: flex;
   gap: 28px;
   align-items: stretch;
+  /* stessa altezza nelle due schede: il dialogo non salta */
+  min-height: 440px;
 }
 
 .gestione-prezzo,
@@ -2434,8 +2429,21 @@ td.totale {
   gap: 12px;
 }
 
-.gestione-prezzo {
-  flex: 0 0 600px;
+/* Con le schede si vede una parte alla volta, larga quanto il dialogo */
+.gestione-schede {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pulsante.gestione-scheda {
+  min-height: 64px;
+  font-size: 26px;
+}
+
+.pulsante.gestione-scheda.scelta {
+  background: var(--inchiostro);
+  color: var(--carta);
 }
 
 .gestione-corpo > section:only-child {
@@ -2544,7 +2552,7 @@ td.totale {
 
 .gestione-carte {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -3277,4 +3285,51 @@ td.totale {
   /* Il disegno sporge sopra e sotto la riga del nome senza allungarla: la scheda è alta giusta
      per le sue cinque righe di numeri, e non deve perderne una. */
   margin: -16px -6px -17px 0;
+}
+
+/* Banca: prima si sceglie che cosa fare, poi quanto (src/ui/Sportello.tsx) */
+.dialogo.banca .banca-scelta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+}
+
+.dialogo.banca .pulsante.banca-opzione {
+  min-height: 72px;
+  font-size: 26px;
+}
+
+.dialogo.banca .pulsante.banca-opzione.scelta {
+  background: var(--inchiostro);
+  color: var(--carta);
+}
+
+/* Menu del docente: tre gruppi, le azioni che chiudono la partita in fondo e in rosso */
+.dialogo.menu-docente {
+  gap: 14px;
+}
+
+.menu-gruppo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px solid var(--linea);
+}
+
+.menu-gruppo h3 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--tenue);
+}
+
+.menu-fine {
+  margin-top: 8px;
+}
+
+.pulsante.pericolo-tenue {
+  background: var(--carta);
+  color: var(--negativo);
+  border-color: var(--negativo);
 }
