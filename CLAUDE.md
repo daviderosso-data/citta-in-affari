@@ -49,7 +49,7 @@ server/       server Node per Railway: index.ts (avvio), api.ts (porta al databa
                eventi.ts (campanello: LISTEN di Postgres → Server-Sent Events), statico.ts (dist/ compresso), migrazioni.ts.
                In locale gira dentro Vite (plugin in vite.config.ts)
 db/migrazioni/  SQL versionato, una migrazione per tappa, applicato dal server all'avvio; db/seed.example.sql (db/seed.sql è ignorato)
-docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA
+docs/          REGOLE, ROADMAP, DATABASE, SCHEDA-SQUADRA, REVISIONE-UX (problemi di grafica e utilizzo trovati a dicembre 2026 e piano U1-U5)
 bozzetti/      pagine di prova della nuova grafica (dati finti, non fanno parte dell'app né della build)
 ```
 
