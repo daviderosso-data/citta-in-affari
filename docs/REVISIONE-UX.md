@@ -83,3 +83,22 @@ Vincoli da rispettare in ogni tappa: `src/game/simulate.test.ts` verde (durata),
 2. **Numeri dell'attività all'asta (3):** mostrare anche l'utile a giro aiuta a decidere, ma toglie agli studenti il calcolo.
 3. **Dominio corto (16):** ha un costo annuale e va comprato dal docente.
 4. **Elenco studenti incollato (18):** stessi dati di oggi (nickname, nome, cognome), solo inseriti più in fretta.
+
+## Com'è andata (14 dicembre 2026)
+
+Tutte e cinque le tappe sono fatte e online (commit `1c4cd6f` U1-U2, `0ddcb3e` U3, `af1d8ef` U4, `92b2001` U5). Nessuna migrazione del database.
+
+Sulle scelte aperte si è presa la strada più prudente, che si può cambiare in seguito:
+
+1. **Tempo nella Gestione:** continua a scorrere; la schermata è più leggera (schede Prezzo / Investimenti).
+2. **Numeri all'asta:** si vedono i quattro numeri (clienti, prezzo, costi variabili, costi fissi), non l'utile: il calcolo resta agli studenti.
+3. **Dominio corto:** non comprato; il codice e il QR restano il modo per entrare.
+4. **Elenco studenti:** nella pagina della classe, "Aggiungi tanti studenti insieme" (righe `nickname; nome; cognome`, anche copiate da Excel). Stessi dati di prima.
+
+Altre decisioni prese durante il lavoro:
+
+- Il tempo dell'asta (30 secondi) non è cambiato: `simulate.test.ts` resta verde.
+- Il menu del docente ha tre gruppi (Correzioni, Schermo, Chiudere la partita); la grafica semplificata si sceglie solo da lì (non più dalla pagina iniziale).
+- In Individuale la schermata finale ha i commenti e porta ai risultati, come in Squadre. "Torna alla partita" si chiama ora "Annulla la fine e torna a giocare".
+- Podio: gradini oro, argento e bronzo uniti, altezze diverse, città solo come sagome chiare sullo sfondo (2D e 3D).
+- Pareggio nell'asta in busta: vince chi ha consegnato prima, ed è scritto sul telefono.
