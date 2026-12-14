@@ -2,6 +2,7 @@
 // che cosa sta facendo ognuno (senza mai mostrare le risposte) e la classifica in diretta.
 // Le decisioni si prendono sui telefoni: qui il docente ha solo il suo menu.
 
+import { useTitolo } from '../../lib/finestre';
 import { useState } from 'react';
 import { TEMPI_REGIA } from '../../content';
 import { activeEvent, attesi, businessById, elapsedAt, netWorth, ranking } from '../../game';
@@ -106,6 +107,7 @@ const TITOLO: Record<GameState['phase'], string> = {
 
 export function SchermoHost({ partita }: { partita: PartitaDb }) {
   const host = useHost(partita);
+  useTitolo('Partita individuale');
   const adesso = useAdesso(100);
   const [menu, setMenu] = useState(false);
   // I personaggi sorridono quando il patrimonio sale e si rattristano quando scende.

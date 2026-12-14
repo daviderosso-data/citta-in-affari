@@ -1,5 +1,6 @@
 // La pagina iniziale: funziona sia sul telefono degli studenti sia sul PC del docente.
 
+import { useTitolo } from '../../lib/finestre';
 import { useState } from 'react';
 import { vai } from '../../lib/percorso';
 import { databaseAttivo } from '../../net/config';
@@ -57,6 +58,7 @@ export function CampoCodice({ errore, iniziale = '' }: { errore?: string; inizia
 }
 
 export function Home({ partitaInCorso, sconosciuto = false }: { partitaInCorso: boolean; sconosciuto?: boolean }) {
+  useTitolo(null);
   return (
     <div className="pagina">
       <main className="colonna home">

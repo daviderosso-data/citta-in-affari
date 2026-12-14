@@ -25,7 +25,7 @@
   --imprevisto: #7c3aed;
   --fornitore: #15803d;
   /* difficoltà delle domande: bordo ed etichetta (con i pallini, mai solo colore) */
-  --facile: #1d9a55;
+  --facile: #157a43; /* scuro abbastanza per il testo bianco (5,4:1) */
   --normale: #f5b800;
   --difficile: #d4302b;
   /* Il "rilievo" di pulsanti e riquadri principali: un'ombra piena, come un adesivo spesso */

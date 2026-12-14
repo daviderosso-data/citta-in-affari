@@ -6,6 +6,9 @@ import '@fontsource/atkinson-hyperlegible/700.css';
 import './stile.css';
 import './pagine.css';
 import './effetti.css';
+import { sorvegliaFinestre } from './lib/finestre';
+
+sorvegliaFinestre();
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>

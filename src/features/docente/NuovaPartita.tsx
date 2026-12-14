@@ -1,6 +1,7 @@
 // Creazione di una partita dall'area docente: classe, modalità, squadre, livello delle domande, regole.
 // Schermata da LIM (palco 16:9).
 
+import { useTitolo } from '../../lib/finestre';
 import { useEffect, useState } from 'react';
 import { LIVELLI_PARTITA, MAX_PEDINE, NOME_DIFFICOLTA, domandePartita, regoleDefault, type LivelloPartita } from '../../content';
 import type { Mode, Rules } from '../../game';
@@ -24,6 +25,7 @@ function conDefault(mode: Mode, salvate: Rules): Rules {
 }
 
 export function NuovaPartita() {
+  useTitolo('Nuova partita');
   const [classi, setClassi] = useState<Classe[] | null>(null);
   const [classe, setClasse] = useState('');
   const [modo, setModo] = useState<Mode>('squadre');

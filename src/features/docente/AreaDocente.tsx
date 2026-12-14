@@ -1,5 +1,6 @@
 // L'area del docente: accesso, classi, partite. Si apre da /docente.
 
+import { useTitolo } from '../../lib/finestre';
 import { useCallback, useEffect, useState } from 'react';
 import type { DomandePartita } from '../../content';
 import type { Rules } from '../../game';
@@ -50,6 +51,7 @@ export function Pagina({
   azioni?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  useTitolo(titolo);
   return (
     <div className="pagina">
       <main className="colonna larga">

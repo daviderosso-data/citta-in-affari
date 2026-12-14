@@ -1,6 +1,7 @@
 // Il telefono dello studente: entra con il codice, sceglie il nome, aspetta l'inizio.
 // Una decisione per schermata. Si vedono solo i nickname.
 
+import { useTitolo } from '../../lib/finestre';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { vai } from '../../lib/percorso';
 import {
@@ -72,6 +73,7 @@ function SenzaCodice({ errore, codice }: { errore?: string; codice?: string }) {
 }
 
 function ConCodice({ codice }: { codice: string }) {
+  useTitolo(`Partita ${codice}`);
   const [partita, setPartita] = useState<PartitaTrovata | null>(null);
   const [passo, setPasso] = useState<Passo>({ tipo: 'carico' });
   const [errore, setErrore] = useState('');

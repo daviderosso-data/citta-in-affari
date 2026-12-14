@@ -1,5 +1,6 @@
 // Lo schermo principale della modalità Squadre (quello proiettato sulla LIM).
 
+import { useTitolo } from '../../lib/finestre';
 import { useEffect, useState } from 'react';
 import { activeEvent, businessById, elapsedAt, netWorth, seatById } from '../../game';
 import type { SeatId } from '../../game';
@@ -29,6 +30,7 @@ function orologio(ms: number): string {
 
 export function Schermo({ partita }: { partita: PartitaLocale }) {
   const { state, content, dispatch } = partita;
+  useTitolo(state.phase === 'finita' ? 'Classifica finale' : 'Partita a squadre');
   const adesso = useAdesso(250);
   const [menu, setMenu] = useState(false);
   /** La squadra di cui si stanno guardando i dettagli nella colonna laterale (una alla volta). */

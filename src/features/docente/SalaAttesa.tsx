@@ -1,6 +1,7 @@
 // La sala d'attesa sulla lavagna: codice e QR per entrare, pedine e nickname di chi è entrato.
 // Si vedono solo i nickname. Toccando un nickname il docente può rinominare, spostare, togliere.
 
+import { useTitolo } from '../../lib/finestre';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { vai } from '../../lib/percorso';
 import {
@@ -35,6 +36,7 @@ type Dialogo =
 
 export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre: AvviaSquadre }) {
   const [partita, setPartita] = useState<PartitaDb | null | undefined>(undefined);
+  useTitolo("Sala d'attesa");
   const pubblico = usePubblico<Pubblico>(id);
   const [membri, setMembri] = useState<MembroDocente[]>([]);
   const [studenti, setStudenti] = useState<Studente[]>([]);
