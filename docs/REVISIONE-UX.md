@@ -47,6 +47,7 @@ Priorità 1 = disturba la partita in classe. 2 = gerarchia e coerenza. 3 = rifin
 | 12 | Classifica finale | In Individuale mancano grafico, commenti e "Vai ai risultati"; metà schermo è vuota. "Torna alla partita" a partita finita non è chiaro. | Stessa schermata nelle due modalità. |
 | 13 | Lavagna, asta | In alto c'è "Tocca a Squadra 1" anche se l'asta è di tutti. Sui pulsanti c'è solo la cifra. | "Asta fra tutte le squadre"; "Offri 3.000 €". |
 | 14 | Classifica e risultati | Le partite hanno solo la data: due nello stesso giorno sono uguali. Gli argomenti hanno le barre in una pagina e solo testo nell'altra. "0 su 0". | Ora e codice; stesse barre; "—" quando non ci sono risposte. |
+| 24 | Classifica finale, podio (3D e 2D) | Il podio non si riconosce. I gradini del 2° e del 3° sono blu scuro come i tetti e le porte dei negozi dietro, quindi sembrano un altro edificio. Tutti i gradini sono larghi uguale e poco più alti l'uno dell'altro, e i negozi arrivano alla stessa altezza dei gradini. (Segnalato dal docente.) | Negozi più lontani, più piccoli e più chiari, come uno sfondo sfumato, oppure niente negozi e solo cielo e piazza. Gradini oro, argento e bronzo su una base comune, con altezze ben diverse, il numero grande sulla faccia e un bordo chiaro che li stacca dal fondo. |
 
 ### Priorità 3
 
@@ -71,7 +72,7 @@ Cinque tappe, ognuna pubblicabile da sola. Nessuna richiede modifiche al databas
 | **U1. Lavagna leggibile** | Misure dei testi, lotti dell'asta, intestazione e pulsanti dell'asta, conto del Via, pannello del lancio, pulsanti disattivati | 1, 2, 13, 19, 20, 21 |
 | **U2. Schermo del giocatore** | Asta in busta, esito subito, attese utili, fine partita, "Chi sei?" | 3, 4, 5, 17, 22 |
 | **U3. Gestione e Banca** | Due schede, parole al posto delle sigle, due pulsanti in banca | 6, 7 |
-| **U4. Area docente** | Pagina iniziale, menu del docente, azioni pericolose, Nuova partita, classifica finale, risultati, sala d'attesa, elenco studenti | 8, 9, 10, 11, 12, 14, 16, 18 |
+| **U4. Area docente e finale** | Pagina iniziale, menu del docente, azioni pericolose, Nuova partita, classifica finale e podio, risultati, sala d'attesa, elenco studenti | 8, 9, 10, 11, 12, 14, 16, 18, 24 |
 | **U5. Rifiniture** | Icona, titoli, contrasto, finestre | 15, 23 |
 
 Vincoli da rispettare in ogni tappa: `src/game/simulate.test.ts` verde (durata), nessun numero calcolato accanto a una domanda aperta, poche cose sulla lavagna.
