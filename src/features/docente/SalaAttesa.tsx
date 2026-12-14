@@ -1,4 +1,7 @@
-// La sala d'attesa sulla lavagna: codice e QR per entrare, pedine e nickname di chi è entrato.
+// La sala d'attesa sulla lavagna.
+// Individuale: codice e QR per entrare, pedine e nickname di chi è entrato.
+// Squadre: gli alunni non entrano da nessun dispositivo; a sinistra c'è l'elenco della classe e il docente
+// mette ogni nickname in una squadra (si sceglie la squadra, poi si toccano i nomi), oppure li divide a caso.
 // Si vedono solo i nickname. Toccando un nickname il docente può rinominare, spostare, togliere.
 
 import { useTitolo } from '../../lib/finestre';
@@ -30,7 +33,6 @@ const SchermoHost = lazy(() => import('../individuale/SchermoHost').then((m) => 
 
 type Dialogo =
   | { tipo: 'membro'; membro: MembroPubblico; pedina: PedinaPubblica }
-  | { tipo: 'aggiungi'; pedina: PedinaPubblica }
   | { tipo: 'squadra'; pedina: PedinaPubblica }
   | { tipo: 'annulla' };
 
@@ -43,6 +45,8 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
   const [errore, setErrore] = useState('');
   const [occupato, setOccupato] = useState(false);
+  /** Squadre: la squadra in cui finiscono i nomi toccati nell'elenco della classe. */
+  const [destinazione, setDestinazione] = useState<string | null>(null);
 
   useEffect(() => {
     leggiPartita(id).then(
@@ -123,6 +127,19 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
   const fuori = studenti.filter((s) => !membri.some((m) => m.student_id === s.id));
 
   const conGiocatori = pedine.filter((p) => p.membri.length > 0).length;
+  const scelta = pedine.find((p) => p.id === destinazione) ?? pedine[0];
+
+  /** Divide a caso chi non è ancora in squadra, riempiendo prima le squadre con meno persone. */
+  const dividiACaso = () =>
+    prova(async () => {
+      const conta = new Map(pedine.map((p) => [p.id, p.membri.length]));
+      const mescolati = [...fuori].sort(() => Math.random() - 0.5);
+      for (const s of mescolati) {
+        const [meno] = [...conta.entries()].sort((a, b) => a[1] - b[1] || Math.random() - 0.5);
+        await aggiungiMembro(partita.id, meno[0], s.id);
+        conta.set(meno[0], meno[1] + 1);
+      }
+    });
   const inizia = () =>
     prova(async () => {
       await cambiaStato(partita.id, 'in_corso');
@@ -154,21 +171,57 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
           </div>
         </header>
 
-        <aside className="sala-ingresso">
-          <p className="sala-passo">Dal telefono inquadra il codice</p>
-          <CodiceQR testo={indirizzo} lato={330} etichetta={`Codice QR per entrare nella partita ${partita.code}`} />
-          <p className="sala-passo">
+        {squadre ? (
+          <aside className={fuori.length === 0 ? 'sala-classe finita' : 'sala-classe'}>
+            <h2>Alunni della classe</h2>
+            {studenti.length === 0 ? (
+              <p className="sala-passo">La classe non ha ancora studenti: aggiungili dalla pagina della classe.</p>
+            ) : fuori.length === 0 ? (
+              <p className="sala-passo">Tutti gli alunni sono in una squadra.</p>
+            ) : (
+              <>
+                <p className="sala-passo">
+                  Tocca un nome: va in <strong>{scelta ? nomeDi(scelta) : ''}</strong>.
+                </p>
+                <ul className="sala-elenco">
+                  {[...fuori]
+                    .sort((a, b) => a.nickname.localeCompare(b.nickname, 'it'))
+                    .map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          className="pulsante sala-nick"
+                          disabled={occupato || !scelta}
+                          onClick={() => scelta && void prova(() => aggiungiMembro(partita.id, scelta.id, s.id))}
+                        >
+                          {s.nickname}
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+                <button type="button" className="pulsante secondario sala-caso" disabled={occupato} onClick={() => void dividiACaso()}>
+                  Dividi a caso {fuori.length === 1 ? "l'ultimo" : `i ${fuori.length} rimasti`}
+                </button>
+              </>
+            )}
+          </aside>
+        ) : (
+          <aside className="sala-ingresso">
+            <p className="sala-passo">Dal telefono inquadra il codice</p>
+            <CodiceQR testo={indirizzo} lato={330} etichetta={`Codice QR per entrare nella partita ${partita.code}`} />
+            <p className="sala-passo">
             dal PC apri <strong>{sito}</strong> e scrivi
-          </p>
-          <p className="sala-codice" aria-label={`Codice ${partita.code.split('').join(' ')}`}>
+            </p>
+            <p className="sala-codice" aria-label={`Codice ${partita.code.split('').join(' ')}`}>
             {partita.code}
-          </p>
-        </aside>
+            </p>
+            </aside>
+        )}
 
         <section className={squadre ? 'sala-pedine a-squadre' : 'sala-pedine'}>
           {pedine.length === 0 && <p className="sala-nessuno">Ancora nessuno. Chi entra compare qui.</p>}
           {pedine.map((p) => (
-            <article key={p.id} className="sala-pedina">
+            <article key={p.id} className={squadre && fuori.length > 0 && p.id === scelta?.id ? 'sala-pedina sala-destinazione' : 'sala-pedina'}>
               <header>
                 <Personaggio indice={p.posizione} size={squadre ? 52 : 40} />
                 {squadre ? (
@@ -196,11 +249,15 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
                     </button>
                   </li>
                 ))}
-                {squadre && (
+                {squadre && fuori.length > 0 && (
                   <li>
-                    <button type="button" className="pulsante sala-nick sala-piu" disabled={fuori.length === 0} onClick={() => setDialogo({ tipo: 'aggiungi', pedina: p })}>
-                      + Aggiungi
-                    </button>
+                    {p.id === scelta?.id ? (
+                      <span className="sala-qui">◀ I nomi vanno qui</span>
+                    ) : (
+                      <button type="button" className="pulsante sala-nick sala-piu" onClick={() => setDestinazione(p.id)}>
+                        Metti qui
+                      </button>
+                    )}
                   </li>
                 )}
               </ul>
@@ -210,7 +267,8 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
 
         <footer className="sala-piede">
           <p>
-            <strong className="sala-quanti">{entrati}</strong> {entrati === 1 ? 'entrato' : 'entrati'}
+            <strong className="sala-quanti">{entrati}</strong>{' '}
+            {squadre ? 'in squadra' : entrati === 1 ? 'entrato' : 'entrati'}
             {entrati > 0 && <span className="sala-aiuto">Tocca un nickname per rinominarlo, spostarlo o toglierlo.</span>}
             {errore && (
               <span className="avviso-palco" role="alert">
@@ -253,34 +311,6 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
             onSposta={(pedina) => prova(() => spostaMembro(dialogo.membro.id, pedina))}
             onTogli={() => prova(() => espelliMembro(dialogo.membro.id))}
           />
-        )}
-
-        {dialogo?.tipo === 'aggiungi' && (
-          <div className="velo">
-            <div className="dialogo">
-              <h2>Aggiungi a {nomeDi(dialogo.pedina)}</h2>
-              <p className="testo-medio">Per chi non ha un PC o un telefono. Tocca un nickname della classe.</p>
-              <div className="sala-scelte">
-                {fuori.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className="pulsante scelta"
-                    disabled={occupato}
-                    onClick={() => void prova(() => aggiungiMembro(partita.id, dialogo.pedina.id, s.id))}
-                  >
-                    {s.nickname}
-                  </button>
-                ))}
-              </div>
-              {errore && <p className="avviso-palco">{errore}</p>}
-              <div className="dialogo-azioni">
-                <button type="button" className="pulsante secondario" onClick={() => setDialogo(null)}>
-                  Chiudi
-                </button>
-              </div>
-            </div>
-          </div>
         )}
 
         {dialogo?.tipo === 'squadra' && (
@@ -387,7 +417,7 @@ function DialogoMembro({
         {errore && <p className="avviso-palco">{errore}</p>}
         <div className="dialogo-azioni">
           <button type="button" className="pulsante pericolo" disabled={occupato} onClick={onTogli}>
-            Togli dalla partita
+            {squadre ? 'Togli dalla squadra' : 'Togli dalla partita'}
           </button>
           <button type="button" className="pulsante secondario" onClick={onChiudi}>
             Chiudi

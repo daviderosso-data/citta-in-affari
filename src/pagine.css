@@ -1671,3 +1671,14 @@ input[type='text'].codice-grande::placeholder {
 .avviso.elenco-errori li::before {
   content: '! ';
 }
+
+/* "Chi sei?" sul PC della scuola: colonna più larga, così tutta la classe sta in vista senza scorrere */
+@media (min-width: 960px) {
+  .colonna:has(.elenco-nomi-griglia) {
+    max-width: 900px;
+  }
+
+  .elenco-nomi-griglia {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}

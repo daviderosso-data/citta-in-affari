@@ -3386,3 +3386,77 @@ td.totale {
   font-size: 20px;
   color: var(--tenue);
 }
+
+/* Sala d'attesa a squadre: a sinistra l'elenco della classe, si sceglie la squadra e si toccano i nomi */
+.sala:has(.sala-classe) {
+  grid-template-columns: 560px 1fr;
+}
+
+.sala-classe {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 18px;
+  background: var(--carta);
+  border: 4px solid var(--inchiostro);
+  border-radius: 20px;
+}
+
+.sala-classe h2 {
+  font-size: 30px;
+}
+
+.sala-elenco {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* con classi molto numerose si scorre: l'elenco si accorcia man mano che si assegnano i nomi */
+  overflow-y: auto;
+}
+
+.pulsante.sala-caso {
+  flex: none;
+}
+
+.sala-pedina.sala-destinazione {
+  border-color: var(--inchiostro);
+  box-shadow: 0 0 0 5px var(--segnale);
+}
+
+.sala-qui {
+  display: inline-flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  background: var(--segnale);
+  border-radius: 12px;
+}
+
+/* Classe tutta assegnata: la colonna si stringe e le squadre si allargano */
+.sala:has(.sala-classe.finita) {
+  grid-template-columns: 340px 1fr;
+}
+
+/* Nelle squadre i nomi sono un po' più piccoli: ne stanno 7-8 per squadra senza tagli */
+.a-squadre .pulsante.sala-nick {
+  padding: 0 10px;
+  font-size: 21px;
+}
+
+.a-squadre .sala-matita {
+  margin-left: 6px;
+}
+
+.a-squadre .sala-pedina ul {
+  min-height: 0;
+  overflow-y: auto;
+}
