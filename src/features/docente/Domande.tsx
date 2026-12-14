@@ -349,7 +349,7 @@ export function PaginaDomande() {
                               <button type="button" className="pulsante" onClick={() => setInModifica(d.id)}>
                                 Modifica
                               </button>
-                              <button type="button" className="pulsante" onClick={() => setDaCancellare(d.id)}>
+                              <button type="button" className="pulsante pulsante-elimina" onClick={() => setDaCancellare(d.id)}>
                                 Elimina
                               </button>
                             </div>

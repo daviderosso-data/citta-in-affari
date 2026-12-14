@@ -1,6 +1,7 @@
 // Gli studenti di una classe. È l'unica pagina con nomi e cognomi: non va proiettata.
 
 import { useCallback, useEffect, useState } from 'react';
+import { leggiElenco } from '../../lib/elenco';
 import { vai } from '../../lib/percorso';
 import {
   aggiornaStudente,
@@ -25,6 +26,8 @@ export function PaginaClasse({ id }: { id: string }) {
   const [modifica, setModifica] = useState<(typeof VUOTO & { id: string }) | null>(null);
   const [conferma, setConferma] = useState<string | null>(null); // id dello studente, oppure "classe"
   const [nome, setNome] = useState('');
+  const [incollato, setIncollato] = useState('');
+  const [esitoElenco, setEsitoElenco] = useState('');
 
   const carica = useCallback(async () => {
     try {
@@ -140,7 +143,7 @@ export function PaginaClasse({ id }: { id: string }) {
                         <button type="button" className="pulsante" onClick={() => setModifica({ id: s.id, nickname: s.nickname, first_name: s.first_name, last_name: s.last_name })}>
                           Modifica
                         </button>
-                        <button type="button" className="pulsante" onClick={() => setConferma(s.id)}>
+                        <button type="button" className="pulsante pulsante-elimina" onClick={() => setConferma(s.id)}>
                           Elimina
                         </button>
                       </>
@@ -188,6 +191,32 @@ export function PaginaClasse({ id }: { id: string }) {
         </div>
       </form>
 
+      <ElencoIncollato
+        testo={incollato}
+        onTesto={(t) => {
+          setIncollato(t);
+          setEsitoElenco('');
+        }}
+        esito={esitoElenco}
+        onAggiungi={(righe) =>
+          void prova(async () => {
+            // Uno alla volta: se un nickname è già usato, gli altri entrano lo stesso.
+            const saltati: string[] = [];
+            for (const r of righe) {
+              try {
+                await aggiungiStudente(id, r);
+              } catch (e) {
+                saltati.push(`${r.nickname}: ${messaggioDocente(e)}`);
+              }
+            }
+            setIncollato('');
+            setEsitoElenco(
+              `Aggiunti: ${righe.length - saltati.length}.` + (saltati.length ? ` Non aggiunti: ${saltati.join(' ')}` : ''),
+            );
+          })
+        }
+      />
+
       <section className="foglio">
         <h2>La classe</h2>
         <form
@@ -233,13 +262,71 @@ export function PaginaClasse({ id }: { id: string }) {
               </button>
             </>
           ) : (
-            <button type="button" className="pulsante" onClick={() => setConferma('classe')}>
+            <button type="button" className="pulsante pulsante-elimina" onClick={() => setConferma('classe')}>
               Elimina la classe
             </button>
           )}
         </div>
       </section>
     </Pagina>
+  );
+}
+
+/** Tanti studenti in un colpo: si incolla un elenco (anche da Excel) e si controlla prima di aggiungere. */
+function ElencoIncollato({
+  testo,
+  onTesto,
+  esito,
+  onAggiungi,
+}: {
+  testo: string;
+  onTesto: (t: string) => void;
+  esito: string;
+  onAggiungi: (righe: ReturnType<typeof leggiElenco>['studenti']) => void;
+}) {
+  const letto = leggiElenco(testo);
+  return (
+    <details className="foglio elenco-incollato">
+      <summary>
+        <h2>Aggiungi tanti studenti insieme</h2>
+      </summary>
+      <p className="nota">
+        Una riga per studente: <strong>nickname; nome; cognome</strong>. Vanno bene anche tre colonne copiate da Excel o
+        Fogli Google.
+      </p>
+      <textarea
+        rows={6}
+        value={testo}
+        placeholder={'Ambra53; Ambra; Rossi\nBruno70; Bruno; Verdi'}
+        aria-label="Elenco degli studenti"
+        onChange={(e) => onTesto(e.target.value)}
+      />
+      {letto.errori.length > 0 && (
+        <ul className="avviso elenco-errori">
+          {letto.errori.slice(0, 6).map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+          {letto.errori.length > 6 && <li>…e altre {letto.errori.length - 6} righe.</li>}
+        </ul>
+      )}
+      {esito && (
+        <p className="avviso neutro" role="status">
+          {esito}
+        </p>
+      )}
+      <button
+        type="button"
+        className="pulsante primario"
+        disabled={letto.studenti.length === 0 || letto.errori.length > 0}
+        onClick={() => onAggiungi(letto.studenti)}
+      >
+        {letto.studenti.length === 0
+          ? 'Aggiungi'
+          : letto.studenti.length === 1
+            ? 'Aggiungi 1 studente'
+            : `Aggiungi ${letto.studenti.length} studenti`}
+      </button>
+    </details>
   );
 }
 

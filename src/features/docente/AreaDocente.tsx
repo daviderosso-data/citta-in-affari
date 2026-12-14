@@ -353,7 +353,7 @@ function Cruscotto({ email }: { email: string }) {
                       Apri
                     </button>
                   )}
-                  <button type="button" className="pulsante" onClick={() => setDaCancellare(p.id)}>
+                  <button type="button" className="pulsante pulsante-elimina" onClick={() => setDaCancellare(p.id)}>
                     Elimina
                   </button>
                 </div>

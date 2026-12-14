@@ -60,12 +60,12 @@ function Cornice({ children, codice }: { children: React.ReactNode; codice?: str
   );
 }
 
-function SenzaCodice({ errore }: { errore?: string }) {
+function SenzaCodice({ errore, codice }: { errore?: string; codice?: string }) {
   return (
     <Cornice>
       <section className="foglio">
         <h2>Entra nella partita</h2>
-        <CampoCodice errore={errore} />
+        <CampoCodice errore={errore} iniziale={codice} />
       </section>
     </Cornice>
   );
@@ -145,7 +145,7 @@ function ConCodice({ codice }: { codice: string }) {
       </Cornice>
     );
 
-  if (passo.tipo === 'errore') return <SenzaCodice errore={passo.messaggio} />;
+  if (passo.tipo === 'errore') return <SenzaCodice errore={passo.messaggio} codice={codice} />;
 
   if (passo.tipo === 'iniziata')
     return (

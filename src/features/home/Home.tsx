@@ -1,7 +1,6 @@
 // La pagina iniziale: funziona sia sul telefono degli studenti sia sul PC del docente.
 
 import { useState } from 'react';
-import { scegliGraficaSemplice, useGraficaSemplice } from '../../lib/grafica';
 import { vai } from '../../lib/percorso';
 import { databaseAttivo } from '../../net/config';
 
@@ -12,8 +11,9 @@ export function pulisciCodice(testo: string): string {
 }
 
 /** Il campo dove si scrive il codice della partita. */
-export function CampoCodice({ errore }: { errore?: string }) {
-  const [codice, setCodice] = useState('');
+export function CampoCodice({ errore, iniziale = '' }: { errore?: string; iniziale?: string }) {
+  // Dopo un codice sbagliato il campo resta pieno: si corregge una lettera invece di riscrivere tutto.
+  const [codice, setCodice] = useState(() => pulisciCodice(iniziale));
   const pronto = codice.length === LUNGHEZZA_CODICE;
   return (
     <form
@@ -47,15 +47,19 @@ export function CampoCodice({ errore }: { errore?: string }) {
       <button type="submit" className="pulsante primario largo" disabled={!pronto}>
         Entra
       </button>
+      {!pronto && (
+        <p className="nota centrata">
+          {codice.length === 0 ? 'Scrivi le 6 lettere e cifre del codice.' : `Mancano ${LUNGHEZZA_CODICE - codice.length} caratteri.`}
+        </p>
+      )}
     </form>
   );
 }
 
-export function Home({ partitaInCorso }: { partitaInCorso: boolean }) {
-  const semplice = useGraficaSemplice();
+export function Home({ partitaInCorso, sconosciuto = false }: { partitaInCorso: boolean; sconosciuto?: boolean }) {
   return (
     <div className="pagina">
-      <main className="colonna">
+      <main className="colonna home">
         <header className="insegna">
           <h1>Città in Affari</h1>
           <p>Apri un'attività, fai i conti, fai crescere la tua città.</p>
@@ -68,31 +72,28 @@ export function Home({ partitaInCorso }: { partitaInCorso: boolean }) {
           </section>
         )}
 
-        <section className="foglio">
-          <h2>Sei uno studente?</h2>
+        {sconosciuto && (
+          <p className="avviso neutro" role="status">
+            Questa pagina non esiste: ecco la pagina iniziale.
+          </p>
+        )}
+
+        {/* Quasi tutti quelli che arrivano qui sono studenti: il loro riquadro viene prima e pesa di più. */}
+        <section className="foglio home-studente">
+          <h2>Entra nella partita</h2>
           <CampoCodice />
         </section>
 
-        <section className="foglio">
-          <h2>Sei il docente?</h2>
-          <div className="pila">
-            {partitaInCorso && (
-              <button type="button" className="pulsante primario largo" onClick={() => vai('/squadre')}>
-                Riprendi la partita a squadre
-              </button>
-            )}
-            <button type="button" className={partitaInCorso ? 'pulsante largo' : 'pulsante primario largo'} onClick={() => vai('/docente')}>
-              Area docente
+        <section className="home-docente">
+          {partitaInCorso && (
+            <button type="button" className="pulsante primario largo" onClick={() => vai('/squadre')}>
+              Riprendi la partita a squadre
             </button>
-            <p className="nota">Dall'area docente crei la partita: a squadre sulla lavagna, oppure individuale con il codice.</p>
-            <label className="spunta">
-              <input type="checkbox" checked={semplice} onChange={(e) => scegliGraficaSemplice(e.target.checked)} />
-              <span>
-                Grafica semplificata
-                <small>Niente 3D per dadi e podio. Utile su un computer lento.</small>
-              </span>
-            </label>
-          </div>
+          )}
+          <p>Sei il docente?</p>
+          <button type="button" className="pulsante largo" onClick={() => vai('/docente')}>
+            Area docente
+          </button>
         </section>
       </main>
     </div>

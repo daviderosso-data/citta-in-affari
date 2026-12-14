@@ -146,7 +146,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
             <button type="button" className="pulsante secondario" onClick={schermoIntero}>
               Schermo intero
             </button>
-            <button type="button" className="pulsante secondario" onClick={() => setDialogo({ tipo: 'annulla' })}>
+            <button type="button" className="pulsante pericolo-tenue" onClick={() => setDialogo({ tipo: 'annulla' })}>
               Annulla partita
             </button>
           </div>
@@ -181,8 +181,16 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
               <ul>
                 {p.membri.map((m) => (
                   <li key={m.id}>
-                    <button type="button" className="pulsante sala-nick" onClick={() => setDialogo({ tipo: 'membro', membro: m, pedina: p })}>
+                    <button
+                      type="button"
+                      className="pulsante sala-nick"
+                      aria-label={`${m.nickname}: rinomina, sposta o togli`}
+                      onClick={() => setDialogo({ tipo: 'membro', membro: m, pedina: p })}
+                    >
                       {m.nickname}
+                      <span className="sala-matita" aria-hidden="true">
+                        ✎
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -201,6 +209,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
         <footer className="sala-piede">
           <p>
             <strong className="sala-quanti">{entrati}</strong> {entrati === 1 ? 'entrato' : 'entrati'}
+            {entrati > 0 && <span className="sala-aiuto">Tocca un nickname per rinominarlo, spostarlo o toglierlo.</span>}
             {errore && (
               <span className="avviso-palco" role="alert">
                 {errore}

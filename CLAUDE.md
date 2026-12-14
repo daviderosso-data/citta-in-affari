@@ -23,7 +23,8 @@ Monopoly educativo di classe per un CFP (studenti 14-18 anni): allena percentual
 src/game/      MOTORE PURO: stato + azione = nuovo stato. Test accanto ai file (*.test.ts).
                public.ts = vista dello stato senza risposte; regia.ts = quando l'host muove da solo (Individuale)
 src/content/   CONTENUTI E NUMERI: tabellone, attività, carte, domande, eventi, regole di default
-src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine, grafica.ts = 3D o semplificata)
+src/lib/       utilità (formato "1.000 €", salvataggio nel browser, navigazione fra le pagine, grafica.ts = 3D o semplificata,
+               elenco.ts = elenco di studenti incollato nella pagina della classe)
 src/feedback/  risultati di una partita (risultati.ts) e commento finale generato da regole (commento.ts);
                testi e soglie del commento stanno in src/content/commenti.ts
 src/net/       rete: config (c'è il database?), client (ClientDb: tabelle, funzioni, accesso, campanello), docente, giocatore,
@@ -37,8 +38,9 @@ src/features/  schermate: squadre/ (impostazioni, schermo LIM, pannelli, gestion
                individuale/ (useHost.ts = host della partita, SchermoHost.tsx = lavagna)
 src/ui/        componenti condivisi: Palco 16:9, Tabellone, Dado, Passo, Avanza, identità colore+forma, grafico;
                Dadi.tsx e Podio.tsx scelgono fra 2D e 3D, Ripiego.tsx torna al 2D se il 3D si rompe, Illustrazione.tsx,
-               Effetti.tsx (contanti che scorrono, coriandoli, timbro; stili in src/effetti.css, in em)
-src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio + negozi sullo sfondo), Citta3D (la città della partita),
+               Effetti.tsx (contanti che scorrono, coriandoli, timbro; stili in src/effetti.css, in em),
+               Sportello.tsx (banca: prima "Chiedi un prestito" o "Restituisci", poi l'importo; lavagna e telefono)
+src/three/     scene 3D (react-three-fiber): Dadi3D, Podio3D (podio oro, argento e bronzo, città chiara sullo sfondo), Citta3D (la città della partita),
                pedina.tsx (la pedina solida con la faccia, usata da podio e città), disegni.ts (texture disegnate al volo).
                Si importano SOLO con lazy(): three pesa ~240 kB compressi e non deve finire nel pacchetto principale
 public/illustrazioni/  disegni di attività, caselle speciali, eventi (ev-…), investimenti (inv-…), banca e asta (<id>.webp);
@@ -159,9 +161,9 @@ Tutto su **Railway** (scelta del docente, dicembre 2026: niente Supabase). Due s
 ## Grafica (tappa f)
 
 - **Il 3D è solo sulla lavagna e solo un abbellimento:** dadi della modalità Squadre (`Dadi`), città nel pannello del lancio in Squadre (`Citta`) e podio della schermata finale (`Podio`, usato da entrambe le modalità). Telefono e dado piccolo della lavagna individuale restano 2D. Il numero del dado lo decide sempre il motore: la scena lo mostra soltanto.
-- **Scelta 2D/3D:** `useGrafica3D()` in `src/lib/grafica.ts` = scelta del docente (`localStorage`, chiave `citta-in-affari/grafica`; pulsante nel menu del docente e spunta in pagina iniziale) **e** WebGL presente. Senza scelta salvata: 3D, tranne con "riduci animazioni" del sistema. Mentre il 3D si scarica, o se si rompe (`Ripiego`), si vede il 2D.
+- **Scelta 2D/3D:** `useGrafica3D()` in `src/lib/grafica.ts` = scelta del docente (`localStorage`, chiave `citta-in-affari/grafica`; pulsante nel menu del docente, gruppo Schermo) **e** WebGL presente. Senza scelta salvata: 3D, tranne con "riduci animazioni" del sistema. Mentre il 3D si scarica, o se si rompe (`Ripiego`), si vede il 2D.
 - **Camera ortografica** in tutte le scene: così i cartellini HTML con nome e punti si allineano ai gradini (`PASSO × zoom` px; le misure sono ripetute in `src/ui/Podio.tsx` per non importare la scena). Nessun testo da leggere dentro la scena, a parte la posizione sul gradino.
-- Finito l'ingresso delle pedine il podio passa a `frameloop="demand"`: la schermata finale resta aperta a lungo e non deve scaldare il PC.
+- Podio: gradini oro, argento e bronzo attaccati su una base, altezze ben diverse, dietro solo sagome chiare (niente negozi: si confondevano con i gradini). Finito l'ingresso delle pedine il podio passa a `frameloop="demand"`: la schermata finale resta aperta a lungo e non deve scaldare il PC.
 - **Effetti animati** (tappa f4, `src/ui/Effetti.tsx`): `Contanti` fa scorrere il numero e mostra per un attimo la variazione con una moneta (colonna laterale della lavagna, intestazione del telefono); `Coriandoli` dopo una risposta giusta (riepilogo della lavagna, verdetto sul telefono); `Timbro` "Venduto" nella riga del riepilogo di un'asta vinta; saltello di pedine e caselle comprate in CSS. Sono solo decorazione: non spostano nessun tempo di gioco (durate in `TEMPI_UI`: `contatore`, `variazione`, `coriandoli`), non portano informazioni che non siano anche scritte, e si spengono con `useEffetti()` = niente grafica semplificata **e** niente "riduci animazioni".
 - **Città 3D** (tappa f7, `src/ui/Citta.tsx` → `src/three/Citta3D.tsx`): nel pannello "Tira i dadi" della modalità Squadre, sopra il pulsante. Due file da 8 lotti, uno per attività nell'ordine del tabellone: lotto libero = prato con il disegno spento; comprata = negozio con il disegno in vetrina, tenda a righe del colore del proprietario e il suo personaggio sul tetto. Chi è stato comprato dall'ultima volta spunta con un rimbalzo (meno di un secondo, poi `frameloop="demand"`). Non aggiunge informazioni (il proprietario si legge sulle caselle) e senza 3D non compare: il pannello torna quello di prima. Con la città il pulsante dei dadi è alto 108 px invece di 124.
 - **Personaggi** (tappa f5): tre espressioni (`Umore`: sereno, felice, triste) disegnate in SVG, senza immagini. `useUmori` (in `Effetti.tsx`) le decide dal **patrimonio**: sale = felice, scende = triste per `TEMPI_UI.umore`, poi sereno; con gli effetti spenti sono sempre sereni. Fissi: felice chi è in testa all'asta, chi è appena entrato in sala d'attesa e il primo sul podio (anche in 3D: `Faccia` in `Podio3D.tsx`, stesse misure di `misureFaccia`). Nessuno è mai triste sul podio. Tutti i personaggi si vedono in `bozzetti/personaggi.html`.

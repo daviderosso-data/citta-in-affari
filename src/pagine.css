@@ -1579,3 +1579,95 @@ input[type='text'].codice-grande::placeholder {
   background: var(--inchiostro);
   color: var(--carta);
 }
+
+/* ───────── Tappa U4: pagina iniziale ───────── */
+.colonna.home {
+  min-height: 100%;
+}
+
+@media (min-height: 700px) {
+  /* Su un PC il riquadro non resta appiccicato in alto in mezzo al cielo vuoto */
+  .colonna.home {
+    padding-bottom: 12vh;
+  }
+}
+
+.home-studente {
+  box-shadow: var(--rilievo);
+}
+
+.home-docente {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.home-docente p {
+  color: var(--tenue);
+}
+
+.nota.centrata {
+  text-align: center;
+}
+
+/* "Elimina" accanto a "Modifica" o "Risultati": si vede che è un'altra cosa, e sta in fondo alla riga */
+.pulsante.pulsante-elimina {
+  margin-left: auto;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--negativo);
+  text-decoration: underline;
+}
+
+.pulsante.pericolo-tenue {
+  background: var(--carta);
+  color: var(--negativo);
+  border-color: var(--negativo);
+}
+
+/* Elenco incollato nella pagina della classe */
+.elenco-incollato summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.elenco-incollato summary::-webkit-details-marker {
+  display: none;
+}
+
+.elenco-incollato summary h2::before {
+  content: '+ ';
+}
+
+.elenco-incollato[open] summary h2::before {
+  content: '− ';
+}
+
+.elenco-incollato[open] {
+  gap: 12px;
+}
+
+.elenco-incollato textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 18px;
+  padding: 10px;
+  border: 2px solid var(--inchiostro);
+  border-radius: 10px;
+}
+
+.avviso.elenco-errori {
+  list-style: none;
+  margin: 0;
+}
+
+.avviso.elenco-errori::before {
+  content: '';
+}
+
+.avviso.elenco-errori li::before {
+  content: '! ';
+}

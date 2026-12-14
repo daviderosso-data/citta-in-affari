@@ -62,7 +62,8 @@ export function App() {
       </Suspense>
     );
 
-  return <Home partitaInCorso={squadre !== null} />;
+  // Un indirizzo sconosciuto porta alla pagina iniziale, ma lo dice.
+  return <Home partitaInCorso={squadre !== null} sconosciuto={parti.length > 0} />;
 }
 
 /**

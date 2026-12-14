@@ -2096,7 +2096,7 @@ input[type='text']:focus {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 68px;
+  min-height: 66px;
   border-top: 2px solid var(--linea);
   font-size: 24px;
   font-weight: 700;
@@ -2131,7 +2131,7 @@ input[type='text']:focus {
 
 .impostazioni-regole .enorme {
   margin-top: auto;
-  min-height: 96px;
+  min-height: 84px;
 }
 
 /* ───────────── Schermata finale ───────────── */
@@ -2172,7 +2172,8 @@ input[type='text']:focus {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 14px;
+  /* gradini attaccati: un podio solo */
+  gap: 0;
   min-height: 0;
 }
 
@@ -2201,25 +2202,29 @@ input[type='text']:focus {
   margin-top: 6px;
   display: grid;
   place-items: center;
-  background: var(--inchiostro);
-  color: #ffffff;
-  border-radius: 12px 12px 0 0;
-  font-size: 44px;
-  font-weight: 700;
-  height: 84px;
-}
-
-.podio-1 .podio-gradino {
-  height: 150px;
-  background: var(--segnale);
+  /* bronzo; argento e oro qui sotto. Numero sempre scuro, bordo scuro: si legge su ogni colore */
+  background: #d9955b;
   color: var(--inchiostro);
   border: 4px solid var(--inchiostro);
   border-bottom: 0;
-  font-size: 64px;
+  border-top-width: 8px;
+  border-top-color: #ffffff;
+  box-shadow: inset 0 4px 0 var(--inchiostro);
+  border-radius: 6px 6px 0 0;
+  font-size: 48px;
+  font-weight: 700;
+  height: 80px;
+}
+
+.podio-1 .podio-gradino {
+  height: 190px;
+  background: var(--segnale);
+  font-size: 68px;
 }
 
 .podio-2 .podio-gradino {
-  height: 110px;
+  height: 130px;
+  background: #c9d3df;
 }
 
 .finale-grafico {
@@ -3332,4 +3337,52 @@ td.totale {
   background: var(--carta);
   color: var(--negativo);
   border-color: var(--negativo);
+}
+
+/* Finale individuale: la tabella riempie la colonna invece di lasciare mezzo schermo vuoto */
+.finale-individuale .finale-tabella td {
+  font-size: 24px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.dialogo-commenti .scelta-squadra {
+  flex-wrap: wrap;
+}
+
+/* Nuova partita: il livello delle domande sta con le scelte di sempre, le regole salvate sopra le regole */
+.nuova-livelli {
+  margin-top: 4px;
+}
+
+.nuova-livelli .pulsante {
+  min-width: 180px;
+}
+
+.nuova-preset-regole {
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.nuova-preset-regole h2 {
+  margin: 0;
+}
+
+/* Sala d'attesa individuale: carte compatte in alto, nickname grande con la matita */
+.sala-pedine:not(.a-squadre) {
+  grid-auto-rows: 116px;
+  align-content: start;
+}
+
+.sala-matita {
+  margin-left: 10px;
+  font-size: 0.8em;
+  color: var(--tenue);
+}
+
+.sala-aiuto {
+  display: block;
+  font-size: 20px;
+  color: var(--tenue);
 }

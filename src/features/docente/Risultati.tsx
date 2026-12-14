@@ -18,7 +18,10 @@ import { Pagina } from './AreaDocente';
 const MODO = { squadre: 'Squadre', individuale: 'Individuale' } as const;
 
 function giorno(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  // Anche l'ora: due partite dello stesso giorno devono potersi distinguere.
+  return iso
+    ? new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : '';
 }
 
 /** Chi c'è dietro una pedina, con i soli nickname. */
@@ -142,9 +145,7 @@ export function RisultatiPartita({ id }: { id: string }) {
                         </div>
                         <div>
                           <dt>Risposte corrette</dt>
-                          <dd>
-                            {r.correct} su {r.asked}
-                          </dd>
+                          <dd>{r.asked > 0 ? `${r.correct} su ${r.asked}` : '—'}</dd>
                         </div>
                         <div>
                           <dt>Punti ragionamento</dt>
@@ -352,7 +353,7 @@ export function ClassificaClasse({ id }: { id: string }) {
                     {numero(r.vittorie)}
                   </td>
                   <td className="numero" data-etichetta="Risposte giuste">
-                    {numero(r.corrette)} su {numero(r.domande)}
+                    {r.domande > 0 ? `${numero(r.corrette)} su ${numero(r.domande)}` : '—'}
                   </td>
                 </tr>
               ))}
@@ -375,7 +376,9 @@ export function ClassificaClasse({ id }: { id: string }) {
             <li key={p.id}>
               <div>
                 <strong>{MODO[p.mode]}</strong>
-                <span className="dettaglio">{giorno(p.ended_at ?? p.created_at)}</span>
+                <span className="dettaglio">
+                  {giorno(p.ended_at ?? p.created_at)}. Codice {p.code}
+                </span>
               </div>
               <button type="button" className="pulsante" onClick={() => vai(`/docente/risultati/${p.id}`)}>
                 Risultati

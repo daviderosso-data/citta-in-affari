@@ -153,7 +153,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
     annulla: () => undefined,
     puoAnnullare: false,
     abbandona: () => {
-      if (state.phase === 'finita') vai('/docente');
+      if (state.phase === 'finita') vai(`/docente/risultati/${partita.id}`);
       else void cancellaPartita(partita.id).finally(() => vai('/docente'));
     },
   };

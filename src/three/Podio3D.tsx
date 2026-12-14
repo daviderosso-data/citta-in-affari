@@ -1,13 +1,13 @@
-// Il podio in 3D: tre gradini in una piazzetta, le pedine (stessa forma e colore di sempre) che
-// ci cadono sopra, i negozi con la tenda a righe sullo sfondo. Nomi e punti restano scritti in HTML,
-// sotto la scena: qui dentro non c'è nessun testo da leggere oltre alla posizione.
+// Il podio in 3D: tre gradini oro, argento e bronzo uniti in un solo blocco, le pedine (stessa forma
+// e colore di sempre) che ci cadono sopra, e dietro solo la sagoma chiara di una città.
+// Prima c'erano negozi veri dello stesso blu dei gradini e il podio non si riconosceva (dicembre 2026).
+// Nomi e punti restano scritti in HTML, sotto la scena: qui dentro c'è solo la posizione.
 
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
 import { movimentoRidotto } from '../lib/grafica';
-import { identita } from '../ui/identita';
-import { CARATTERE_GRADINO, COLORI, righeTenda, scrittaGradino } from './disegni';
+import { CARATTERE_GRADINO, COLORI, scrittaGradino } from './disegni';
 import { PedinaSolida } from './pedina';
 
 export interface PostoPodio {
@@ -23,20 +23,27 @@ export const PASSO = 2.6;
 export const ALTEZZA_SCENA = 3.75;
 export const LARGHEZZA_SCENA = 3 * PASSO + 0.9;
 
-const LATO_GRADINO = 1.5;
-const ALTEZZE: Record<number, number> = { 1: 1.3, 2: 0.95, 3: 0.65 };
+/** I gradini si toccano: larghi quasi quanto il passo, così si legge un podio solo. */
+const LATO_GRADINO = PASSO - 0.04;
+const PROFONDITA = 1.6;
+/** Altezze ben diverse: si capisce al primo sguardo chi è primo, secondo e terzo. */
+const ALTEZZE: Record<number, number> = { 1: 1.55, 2: 1.05, 3: 0.65 };
+const COLORE_GRADINO: Record<number, string> = { 1: '#ffc400', 2: '#c9d3df', 3: '#d9955b' };
 
-/** I negozi sullo sfondo: posizione, larghezza, altezza. Al centro è basso: dietro al primo c'è cielo. */
-const NEGOZI = [
-  { x: -5.0, l: 1.5, a: 1.6 },
-  { x: -3.3, l: 1.4, a: 2.15 },
-  { x: -1.65, l: 1.5, a: 1.45 },
-  { x: 0, l: 1.4, a: 1.2 },
-  { x: 1.65, l: 1.5, a: 1.7 },
-  { x: 3.3, l: 1.4, a: 2.2 },
-  { x: 5.0, l: 1.5, a: 1.5 },
+/** La città sullo sfondo: solo sagome piatte e chiare, lontane e basse, che non si confondono con il podio. */
+const SAGOME = [
+  { x: -5.2, l: 1.3, a: 1.7 },
+  { x: -3.8, l: 1.1, a: 2.4 },
+  { x: -2.5, l: 1.4, a: 1.5 },
+  { x: -1.1, l: 1.0, a: 2.0 },
+  { x: 0.2, l: 1.3, a: 1.4 },
+  { x: 1.5, l: 1.1, a: 2.3 },
+  { x: 2.8, l: 1.4, a: 1.6 },
+  { x: 4.1, l: 1.0, a: 2.1 },
+  { x: 5.3, l: 1.3, a: 1.5 },
 ];
-const Z_NEGOZI = -2.6;
+const Z_SAGOME = -4.5;
+const COLORE_SAGOME = '#cfe2f5';
 
 function Pedina({ indice, cima, ritardo, fermo, ride }: { indice: number; cima: number; ritardo: number; fermo: boolean; ride: boolean }) {
   const gruppo = useRef<Group>(null);
@@ -76,18 +83,24 @@ function Gradino({ posto, x, ritardo, fermo, scritte }: { posto: PostoPodio; x: 
   const primo = posto.posizione === 1;
   // "scritte" cambia quando il carattere è pronto: la scritta si ridisegna con quello giusto.
   const numero = useMemo(
-    () => scrittaGradino(`${posto.posizione}°`, primo ? COLORI.inchiostro : COLORI.carta),
+    () => scrittaGradino(`${posto.posizione}°`, COLORI.inchiostro),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [posto.posizione, primo, scritte],
+    [posto.posizione, scritte],
   );
+  const lato = Math.min(1.0, a * 0.8);
   return (
     <group position={[x, 0, 0]}>
       <mesh position={[0, a / 2, 0]}>
-        <boxGeometry args={[LATO_GRADINO, a, LATO_GRADINO]} />
-        <meshLambertMaterial color={primo ? COLORI.segnale : COLORI.inchiostro} />
+        <boxGeometry args={[LATO_GRADINO, a, PROFONDITA]} />
+        <meshLambertMaterial color={COLORE_GRADINO[posto.posizione] ?? COLORE_GRADINO[3]} />
       </mesh>
-      <mesh position={[0, a / 2, LATO_GRADINO / 2 + 0.01]}>
-        <planeGeometry args={[Math.min(0.82, a), Math.min(0.82, a)]} />
+      {/* bordo bianco in cima: il piano del gradino si stacca dal fronte e dallo sfondo */}
+      <mesh position={[0, a + 0.04, 0]}>
+        <boxGeometry args={[LATO_GRADINO, 0.08, PROFONDITA]} />
+        <meshLambertMaterial color={COLORI.carta} />
+      </mesh>
+      <mesh position={[0, a / 2, PROFONDITA / 2 + 0.01]}>
+        <planeGeometry args={[lato, lato]} />
         <meshBasicMaterial map={numero} transparent />
       </mesh>
       <Pedina indice={posto.indice} cima={a} ritardo={ritardo} fermo={fermo} ride={primo} />
@@ -95,36 +108,12 @@ function Gradino({ posto, x, ritardo, fermo, scritte }: { posto: PostoPodio; x: 
   );
 }
 
-function Negozio({ x, l, a, colore }: { x: number; l: number; a: number; colore: string }) {
-  const finestre = Math.max(0, Math.floor((a - 1.0) / 0.5));
+function Sagoma({ x, l, a }: { x: number; l: number; a: number }) {
   return (
-    <group position={[x, 0, Z_NEGOZI]}>
-      <mesh position={[0, a / 2, 0]}>
-        <boxGeometry args={[l, a, 1.2]} />
-        <meshLambertMaterial color={COLORI.carta} />
-      </mesh>
-      <mesh position={[0, a + 0.07, 0]}>
-        <boxGeometry args={[l + 0.14, 0.14, 1.34]} />
-        <meshLambertMaterial color={COLORI.inchiostro} />
-      </mesh>
-      {/* la porta e la tenda a righe, come sulle caselle del tabellone */}
-      <mesh position={[0, 0.3, 0.61]}>
-        <planeGeometry args={[0.36, 0.6]} />
-        <meshBasicMaterial color={COLORI.inchiostro} />
-      </mesh>
-      <mesh position={[0, 0.82, 0.82]} rotation={[0.5, 0, 0]}>
-        <boxGeometry args={[l * 0.92, 0.06, 0.5]} />
-        <meshLambertMaterial map={righeTenda(colore)} />
-      </mesh>
-      {Array.from({ length: finestre }, (_, riga) =>
-        [-1, 1].map((lato) => (
-          <mesh key={`${riga}${lato}`} position={[lato * l * 0.22, 1.28 + riga * 0.5, 0.61]}>
-            <planeGeometry args={[0.3, 0.32]} />
-            <meshBasicMaterial color={COLORI.vetro} />
-          </mesh>
-        )),
-      )}
-    </group>
+    <mesh position={[x, a / 2, Z_SAGOME]}>
+      <planeGeometry args={[l, a]} />
+      <meshBasicMaterial color={COLORE_SAGOME} />
+    </mesh>
   );
 }
 
@@ -150,7 +139,6 @@ export default function Podio3D({ posti, zoom }: { posti: PostoPodio[]; zoom: nu
     };
   }, [scritte]);
 
-  const colori = posti.map((p) => identita(p.indice).colore);
   // Entra per ultimo chi ha vinto.
   const ritardo = (posizione: number) => 0.25 + (3 - Math.min(3, posizione)) * 0.4;
 
@@ -175,9 +163,14 @@ export default function Podio3D({ posti, zoom }: { posti: PostoPodio[]; zoom: nu
         <boxGeometry args={[12.4, 0.1, 4.7]} />
         <meshLambertMaterial color={COLORI.selciato} />
       </mesh>
-      {NEGOZI.map((n, i) => (
-        <Negozio key={n.x} {...n} colore={colori.length ? colori[i % colori.length] : COLORI.tenda} />
+      {SAGOME.map((n) => (
+        <Sagoma key={n.x} {...n} />
       ))}
+      {/* la base comune dei tre gradini */}
+      <mesh position={[0, 0.06, 0]}>
+        <boxGeometry args={[posti.length * PASSO + 0.3, 0.12, PROFONDITA + 0.3]} />
+        <meshLambertMaterial color={COLORI.inchiostro} />
+      </mesh>
       {posti.map((p, i) => (
         <Gradino
           key={p.seatId}

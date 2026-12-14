@@ -147,6 +147,29 @@ export function NuovaPartita() {
           </div>
           <p className="nuova-nota">{MODI.find((m) => m.id === modo)!.nota}</p>
 
+          <div className="nuova-livelli">
+            <span className="etichetta">Domande</span>
+            <div className="quante" role="group" aria-label="Livello delle domande">
+              {LIVELLI_PARTITA.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  className={l === livello ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                  aria-pressed={l === livello}
+                  onClick={() => setLivello(l)}
+                >
+                  {NOME_DIFFICOLTA[l]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="nuova-nota">
+            {livello === 'normale'
+              ? 'Soprattutto domande normali, qualcuna facile e poche difficili.'
+              : 'Soprattutto domande difficili, qualcuna normale e pochissime facili.'}
+          </p>
+
+
           {modo === 'squadre' ? (
             <>
               <h2>Squadre</h2>
@@ -192,10 +215,18 @@ export function NuovaPartita() {
             </>
           )}
 
-          <div className="nuova-riga nuova-preset">
+          {errore && (
+            <p className="avviso-palco" role="alert">
+              {errore}
+            </p>
+          )}
+        </section>
+
+        <section className="impostazioni-regole">
+          <div className="nuova-riga nuova-preset-regole">
+            <h2>Regole</h2>
             <label className="nuova-classe">
-              <span className="etichetta">Regole salvate</span>
-              <select value={presetScelto} onChange={(e) => scegliPreset(e.target.value)}>
+              <select aria-label="Regole di partenza" value={presetScelto} onChange={(e) => scegliPreset(e.target.value)}>
                 <option value="">Regole consigliate</option>
                 {preset.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -215,36 +246,6 @@ export function NuovaPartita() {
               Salva queste regole
             </button>
           </div>
-          <div className="nuova-livelli">
-            <span className="etichetta">Livello delle domande</span>
-            <div className="quante" role="group" aria-label="Livello delle domande">
-              {LIVELLI_PARTITA.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  className={l === livello ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
-                  aria-pressed={l === livello}
-                  onClick={() => setLivello(l)}
-                >
-                  {NOME_DIFFICOLTA[l]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="nuova-nota">
-            {livello === 'normale'
-              ? 'Soprattutto domande normali, qualcuna facile e poche difficili.'
-              : 'Soprattutto domande difficili, qualcuna normale e pochissime facili.'}
-          </p>
-          {errore && (
-            <p className="avviso-palco" role="alert">
-              {errore}
-            </p>
-          )}
-        </section>
-
-        <section className="impostazioni-regole">
-          <h2>Regole</h2>
           <RegoleEditor regole={regole} setRegole={setRegole} />
           <button type="button" className="pulsante primario enorme" disabled={!classe || occupato} onClick={() => void apri()}>
             Apri la sala d'attesa

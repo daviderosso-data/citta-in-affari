@@ -92,9 +92,7 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
                   </td>
                   <td>{euro(r.netWorth)}</td>
                   <td>{numero(r.wealthPoints)}</td>
-                  <td>
-                    {r.correct} su {r.asked}
-                  </td>
+                  <td>{r.asked > 0 ? `${r.correct} su ${r.asked}` : '—'}</td>
                   <td>{numero(r.answerPoints)}</td>
                   <td className="totale">{numero(r.total)}</td>
                 </tr>
@@ -128,22 +126,20 @@ export function Finale({ partita, individuale = false }: { partita: PartitaLocal
             Riprova
           </button>
         )}
-        {!individuale && (
-          <button type="button" className="pulsante secondario" onClick={() => setCommenti(true)}>
-            Commenti delle squadre
-          </button>
-        )}
         {state.endReason === 'admin' && partita.puoAnnullare && (
           <button type="button" className="pulsante secondario" onClick={partita.annulla}>
-            Torna alla partita
+            Annulla la fine e torna a giocare
           </button>
         )}
+        <button type="button" className="pulsante secondario" onClick={() => setCommenti(true)}>
+          {individuale ? 'Commenti dei giocatori' : 'Commenti delle squadre'}
+        </button>
         <button type="button" className="pulsante primario" onClick={partita.abbandona}>
-          {individuale ? 'Torna all\'area docente' : partita.gameId ? 'Vai ai risultati' : 'Nuova partita'}
+          {partita.gameId ? 'Vai ai risultati' : 'Nuova partita'}
         </button>
       </footer>
 
-      {commenti && <Commenti partita={partita} onChiudi={() => setCommenti(false)} />}
+      {commenti && <Commenti partita={partita} individuale={individuale} onChiudi={() => setCommenti(false)} />}
     </div>
   );
 }
@@ -176,9 +172,9 @@ function useSalvataggio(partita: PartitaLocale, individuale: boolean): { esito: 
 }
 
 /** Il commento finale di ogni squadra, da leggere insieme alla lavagna. */
-function Commenti({ partita, onChiudi }: { partita: PartitaLocale; onChiudi: () => void }) {
+function Commenti({ partita, individuale, onChiudi }: { partita: PartitaLocale; individuale: boolean; onChiudi: () => void }) {
   const { state, content } = partita;
-  const risultati = useMemo(() => risultatiCommentati(state, content, () => 'voi'), [state, content]);
+  const risultati = useMemo(() => risultatiCommentati(state, content, () => (individuale ? 'tu' : 'voi')), [state, content, individuale]);
   const [scelta, setScelta] = useState(risultati.pedine[0]?.seatId ?? '');
   const r = risultati.pedine.find((p) => p.seatId === scelta) ?? risultati.pedine[0];
   if (!r) return null;
