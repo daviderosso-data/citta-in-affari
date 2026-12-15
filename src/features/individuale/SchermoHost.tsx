@@ -21,6 +21,7 @@ import { rigaEsito } from '../squadre/testi';
 import { useAdesso, type PartitaLocale } from '../squadre/usePartitaLocale';
 import { useHost } from './useHost';
 import { useUmori } from '../../ui/Effetti';
+import { EffettiLavagna } from '../../ui/EffettiPartita';
 import { Illustrazione } from '../../ui/Illustrazione';
 
 function orologio(ms: number): string {
@@ -163,6 +164,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
   if (state.phase === 'finita')
     return (
       <Palco>
+        <EffettiLavagna state={state} posizioni={{}} />
         <Finale partita={comeLocale} individuale />
       </Palco>
     );
@@ -214,6 +216,7 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
 
   return (
     <Palco>
+      <EffettiLavagna state={state} posizioni={posizioni} />
       <div className="schermo">
         <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={null} umori={umori}>
           <section className="pannello" aria-live="polite">

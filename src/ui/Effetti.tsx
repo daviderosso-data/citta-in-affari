@@ -62,7 +62,39 @@ export function Contanti({ valore, className }: { valore: number; className?: st
           {euroConSegno(variazione.importo)}
         </span>
       )}
+      {attivi && variazione && <Monete key={`m${variazione.chiave}`} entrano={variazione.importo > 0} />}
     </strong>
+  );
+}
+
+/**
+ * Le monete sui contanti: quando i soldi entrano ne cade una manciata dall'alto con qualche
+ * scintilla dorata; quando escono ne volano via tre. Solo decorazione.
+ */
+function Monete({ entrano }: { entrano: boolean }) {
+  const quante = entrano ? 7 : 3;
+  return (
+    <span className={entrano ? 'monete monete-entrano' : 'monete monete-escono'} style={{ '--durata': `${TEMPI_UI.monete}ms` } as CSSProperties} aria-hidden="true">
+      {Array.from({ length: quante }, (_, i) => (
+        <span
+          key={i}
+          className="moneta-volante"
+          style={
+            {
+              left: `${10 + ((i * 29) % 80)}%`,
+              '--ritardo': `${i * 70}ms`,
+              '--deriva': `${((i * 37) % 5) - 2}em`,
+            } as CSSProperties
+          }
+        >
+          €
+        </span>
+      ))}
+      {entrano &&
+        Array.from({ length: 6 }, (_, i) => (
+          <span key={`s${i}`} className="scintilla" style={{ left: `${(i * 19) % 100}%`, top: `${(i * 31) % 80}%`, '--ritardo': `${250 + i * 90}ms` } as CSSProperties} />
+        ))}
+    </span>
   );
 }
 

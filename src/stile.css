@@ -409,6 +409,145 @@ ul {
   }
 }
 
+/* ───────────── Caselle vive (solo con gli effetti accesi) ─────────────
+   Movimenti piccoli e lenti, sfasati con --ordine: la lavagna resta tranquilla da leggere. */
+
+/* La casella dove è arrivata la pedina "accusa il colpo" e poi il suo anello giallo respira */
+.tabellone-vivo .casella-attiva {
+  animation:
+    casella-tocco 240ms ease-out,
+    casella-respira 1.8s ease-in-out 240ms infinite;
+}
+
+@keyframes casella-tocco {
+  0% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes casella-respira {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 5px var(--segnale),
+      0 0 0 7px var(--inchiostro);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9px var(--segnale),
+      0 0 0 11px var(--inchiostro);
+  }
+}
+
+/* Gli imprevisti ogni tanto dondolano */
+.tabellone-vivo .casella-imprevisto .casella-glifo {
+  animation: imprevisto-dondola 7s ease-in-out calc(var(--ordine) * -1.3s) infinite;
+}
+
+@keyframes imprevisto-dondola {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  84% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  88% {
+    transform: rotate(10deg) scale(1.08);
+  }
+  92% {
+    transform: rotate(-6deg);
+  }
+  96% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Il Via batte piano, come un invito a ripassarci */
+.tabellone-vivo .casella-via .casella-glifo {
+  animation: via-batte 2.4s ease-in-out infinite;
+}
+
+@keyframes via-batte {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  80% {
+    transform: scale(0.98);
+  }
+}
+
+/* Il fornitore ogni tanto fa un piccolo salto */
+.tabellone-vivo .casella-fornitore .casella-glifo {
+  animation: fornitore-salta 9s ease-out calc(var(--ordine) * -2s) infinite;
+}
+
+@keyframes fornitore-salta {
+  0%,
+  90%,
+  100% {
+    transform: none;
+  }
+  94% {
+    transform: translateY(-8px);
+  }
+  97% {
+    transform: translateY(1px);
+  }
+}
+
+/* Le attività comprate sono "aperte": il disegno ondeggia appena e ogni tanto passa un riflesso */
+.tabellone-vivo .casella-venduta .casella-disegno {
+  animation: negozio-ondeggia 5s ease-in-out calc(var(--ordine) * -0.9s) infinite;
+}
+
+@keyframes negozio-ondeggia {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-3px) rotate(-1.5deg);
+  }
+}
+
+.tabellone-vivo .casella-venduta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+  animation: casella-riflesso 8s ease-in-out calc(var(--ordine) * -1.7s) infinite;
+}
+
+@keyframes casella-riflesso {
+  0%,
+  85% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabellone-vivo .casella,
+  .tabellone-vivo .casella *,
+  .tabellone-vivo .casella::after {
+    animation: none !important;
+  }
+}
+
 /* Più pedine sulla stessa casella si sovrappongono un po', come gettoni impilati */
 .pedina + .pedina {
   margin-left: -8px;

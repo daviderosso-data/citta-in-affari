@@ -3,6 +3,7 @@ import { businessById, ownerOf } from '../game';
 import type { Content, GameState, SeatId, TileKind } from '../game';
 import { Forma, identita, Personaggio, type Umore } from './identita';
 import { Illustrazione, haIllustrazione } from './Illustrazione';
+import { useEffetti } from '../lib/grafica';
 
 // Il tabellone 2D: le 24 caselle formano un anello di 9 × 5 attorno al pannello centrale.
 // Su ogni casella c'è il minimo: disegno e nome. Prezzi e scontrini si leggono nel pannello
@@ -61,14 +62,17 @@ export function Tabellone({
   evidenzia: number | null;
   children: ReactNode;
 }) {
+  // Con gli effetti accesi le caselle si muovono un po' (vedi "Caselle vive" in stile.css).
+  const vivo = useEffetti();
   return (
-    <div className="tabellone">
+    <div className={vivo ? 'tabellone tabellone-vivo' : 'tabellone'}>
       {content.board.map((t, i) => {
         const { col, riga } = cella((i + POSTO_DEL_VIA) % content.board.length);
         const qui = state.seats.filter((s) => posizioni[s.id] === i);
         const classi = ['casella', `casella-${t.kind}`];
         if (evidenzia === i) classi.push('casella-attiva');
-        const stile: CSSProperties & Record<string, string | number> = { gridColumn: col, gridRow: riga };
+        // "--ordine" sfasa le animazioni delle caselle: non si muovono mai tutte insieme.
+        const stile: CSSProperties & Record<string, string | number> = { gridColumn: col, gridRow: riga, '--ordine': i };
 
         let corpo: ReactNode;
         if (t.kind === 'attivita' && t.businessId) {

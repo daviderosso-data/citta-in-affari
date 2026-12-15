@@ -160,6 +160,178 @@
   }
 }
 
+/* ───────────── Monete sui contanti ───────────── */
+
+/* Il riquadro delle monete copre il numero e un po' di spazio sopra: le monete cadono dentro il numero */
+.monete {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3.2em;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.moneta-volante {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c2 0 18%, #ffd23f 40%, #e0a100 100%);
+  border: 0.08em solid #8a5a00;
+  font-size: 0.7em;
+  font-weight: 700;
+  line-height: 1;
+  color: #6b4500;
+  opacity: 0;
+  animation: moneta-cade var(--durata, 1300ms) cubic-bezier(0.45, 0, 0.8, 0.6) var(--ritardo, 0ms) forwards;
+}
+
+@keyframes moneta-cade {
+  0% {
+    opacity: 0;
+    transform: translateY(-1.5em) rotateY(0deg) scale(0.8);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(3.4em) rotateY(540deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(3.6em) rotateY(720deg) scale(0.6);
+  }
+}
+
+/* Soldi che escono: le monete partono dal numero e volano via verso l'alto */
+.monete-escono .moneta-volante {
+  top: auto;
+  bottom: 0.4em;
+  filter: saturate(0.6);
+  animation-name: moneta-vola-via;
+}
+
+@keyframes moneta-vola-via {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--deriva, 1em), -3em) rotate(200deg) scale(0.5);
+  }
+}
+
+/* Una scintilla dorata: una stellina che si accende e si spegne */
+.scintilla {
+  position: absolute;
+  width: 0.7em;
+  height: 0.7em;
+  background: #ffd23f;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 0.15em #fff3a0);
+  opacity: 0;
+  pointer-events: none;
+  animation: scintilla-brilla 700ms ease-out var(--ritardo, 0ms) forwards;
+}
+
+@keyframes scintilla-brilla {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.3) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(90deg);
+  }
+}
+
+/* ───────────── La festa: festoni, coriandoli e scintille ───────────── */
+
+.festa {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 24px;
+}
+
+.festone {
+  position: absolute;
+  top: 0;
+  width: 52%;
+  height: 160px;
+  transform-origin: 50% 0;
+  animation: festone-scende var(--durata, 2800ms) ease-out forwards;
+}
+
+.festone-sinistra {
+  left: 0;
+}
+
+.festone-destra {
+  right: 0;
+  animation-delay: 120ms;
+}
+
+@keyframes festone-scende {
+  0% {
+    transform: translateY(-170px);
+  }
+  18% {
+    transform: translateY(0) rotate(1.5deg);
+  }
+  30% {
+    transform: rotate(-1.2deg);
+  }
+  42% {
+    transform: rotate(0.6deg);
+  }
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+.bandierina {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: bandierina-sventola 900ms ease-in-out var(--ritardo, 0ms) infinite alternate;
+}
+
+@keyframes bandierina-sventola {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+.festa .scintilla {
+  width: 1.6em;
+  height: 1.6em;
+  animation-duration: 900ms;
+}
+
 /* ───────────── Chi ha chiesto meno animazioni vede tutto fermo ───────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -170,7 +342,9 @@
     animation: none;
   }
 
-  .coriandoli {
+  .coriandoli,
+  .monete,
+  .festa {
     display: none;
   }
 }

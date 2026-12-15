@@ -205,6 +205,10 @@ export const TEMPI_UI = {
   coriandoli: 1500,
   /** Effetti: per quanto un personaggio resta contento o triste dopo che il suo patrimonio è cambiato. */
   umore: 2500,
+  /** Effetti: festoni, coriandoli e scintille quando si vince un'asta e a fine partita. */
+  festa: 2800,
+  /** Effetti: monete che cadono sui contanti che salgono (o volano via da quelli che scendono). */
+  monete: 1300,
 };
 
 /**

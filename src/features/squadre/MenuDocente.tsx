@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { euro, euroConSegno } from '../../lib/formato';
 import { scegliGraficaSemplice, useGraficaSemplice } from '../../lib/grafica';
+import { scegliSuoni, useSuoniAccesi } from '../../lib/suoni';
 import { Personaggio } from '../../ui/identita';
 import { schermoIntero } from '../../ui/Palco';
 import { Passo } from '../../ui/Passo';
@@ -16,6 +17,7 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
   const [squadra, setSquadra] = useState(state.seats[0].id);
   const [importo, setImporto] = useState(0);
   const semplice = useGraficaSemplice();
+  const suoni = useSuoniAccesi();
 
   const riprendi = () => {
     dispatch({ type: 'RESUME' });
@@ -172,6 +174,9 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
               onClick={() => scegliGraficaSemplice(!semplice)}
             >
               {semplice ? 'Grafica semplificata: sì' : 'Grafica semplificata: no'}
+            </button>
+            <button type="button" className="pulsante secondario" aria-pressed={suoni} onClick={() => scegliSuoni(!suoni)}>
+              {suoni ? 'Suoni: sì' : 'Suoni: no'}
             </button>
           </div>
         </section>

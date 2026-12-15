@@ -6,6 +6,7 @@ import { activeEvent, businessById, elapsedAt, netWorth, seatById } from '../../
 import type { SeatId } from '../../game';
 import { euro } from '../../lib/formato';
 import { Contanti, useUmori } from '../../ui/Effetti';
+import { EffettiLavagna } from '../../ui/EffettiPartita';
 import { Personaggio } from '../../ui/identita';
 import { Illustrazione } from '../../ui/Illustrazione';
 import { Tabellone } from '../../ui/Tabellone';
@@ -85,7 +86,13 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
     if (domandaAperta) setGestione(chiaveTurno);
   }, [domandaAperta, chiaveTurno]);
 
-  if (state.phase === 'finita') return <Finale partita={partita} />;
+  if (state.phase === 'finita')
+    return (
+      <>
+        <EffettiLavagna state={state} posizioni={{}} />
+        <Finale partita={partita} />
+      </>
+    );
 
   const seat = seatById(state, state.active[0]);
   if (!seat) return null;
@@ -195,6 +202,8 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
   }
 
   return (
+    <>
+    <EffettiLavagna state={state} posizioni={posizioni} />
     <div className="schermo">
       <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={posizioni[seat.id]} umori={umori}>
         <section className="pannello" aria-live="polite">
@@ -400,5 +409,6 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
 
       {menu && <MenuDocente partita={partita} onChiudi={() => setMenu(false)} />}
     </div>
+    </>
   );
 }
