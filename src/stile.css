@@ -270,7 +270,6 @@ ul {
 }
 
 .tabellone {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   /* Le righe in alto e in basso sono più basse: lo spazio va al pannello centrale */
@@ -3739,8 +3738,8 @@ td.totale {
    Una tela trasparente stesa sopra le caselle: non prende i tocchi. Quando è pronta, le pedine 2D
    delle caselle si nascondono (se il 3D si rompe tornano da sole). */
 .pedine-3d {
+  /* posizione e misure le scrive PedineTabellone: sono quelle del tabellone */
   position: absolute;
-  inset: 0;
   z-index: 3;
   pointer-events: none;
 }

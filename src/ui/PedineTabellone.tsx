@@ -13,19 +13,28 @@ export type { PedinaInScena };
 
 interface Misure {
   celle: Rettangolo[];
+  /** Dove sta il tabellone dentro il palco: la tela si stende esattamente lì sopra. */
+  x: number;
+  y: number;
   larghezza: number;
   altezza: number;
 }
 
-/** Le caselle sono i figli `.casella` del tabellone, nell'ordine del percorso. */
+/**
+ * Le caselle sono i figli `.casella` del tabellone, nell'ordine del percorso.
+ * Il tabellone NON è "position: relative" (lo usano come riferimento il conto del Via e gli altri
+ * riquadri che lo coprono): tabellone, caselle e tela si misurano tutti dallo stesso antenato.
+ */
 function misura(tabellone: HTMLElement): Misure {
+  const x = tabellone.offsetLeft;
+  const y = tabellone.offsetTop;
   const celle = Array.from(tabellone.querySelectorAll<HTMLElement>(':scope > .casella')).map((c) => ({
-    x: c.offsetLeft,
-    y: c.offsetTop,
+    x: c.offsetLeft - x,
+    y: c.offsetTop - y,
     l: c.offsetWidth,
     a: c.offsetHeight,
   }));
-  return { celle, larghezza: tabellone.offsetWidth, altezza: tabellone.offsetHeight };
+  return { celle, x, y, larghezza: tabellone.offsetWidth, altezza: tabellone.offsetHeight };
 }
 
 export function PedineTabellone({
@@ -61,7 +70,11 @@ export function PedineTabellone({
   if (!treD || !misure || misure.celle.length === 0) return null;
   return (
     <Ripiego alternativa={<Spenta onPronta={onPronta} />}>
-      <div className="pedine-3d" aria-hidden="true">
+      <div
+        className="pedine-3d"
+        aria-hidden="true"
+        style={{ left: misure.x, top: misure.y, width: misure.larghezza, height: misure.altezza }}
+      >
         <Suspense fallback={null}>
           <Pedine3D
             pedine={pedine}
