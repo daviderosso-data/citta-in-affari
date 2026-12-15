@@ -3387,9 +3387,9 @@ td.totale {
   color: var(--tenue);
 }
 
-/* Sala d'attesa a squadre: a sinistra l'elenco della classe, si sceglie la squadra e si toccano i nomi */
+/* Sala d'attesa a squadre: a sinistra si scrivono i nomi, che vanno nella squadra evidenziata */
 .sala:has(.sala-classe) {
-  grid-template-columns: 560px 1fr;
+  grid-template-columns: 420px 1fr;
 }
 
 .sala-classe {
@@ -3407,22 +3407,32 @@ td.totale {
   font-size: 30px;
 }
 
-.sala-elenco {
+.sala-scrivi {
   display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 8px;
-  flex: 1;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  /* con classi molto numerose si scorre: l'elenco si accorcia man mano che si assegnano i nomi */
-  overflow-y: auto;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.pulsante.sala-caso {
-  flex: none;
+.sala-scrivi input {
+  min-height: 72px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 30px;
+  color: var(--inchiostro);
+  background: #fff;
+  border: 4px solid var(--inchiostro);
+  border-radius: 14px;
+}
+
+.sala-scrivi input:focus-visible {
+  outline: 5px solid var(--segnale);
+  outline-offset: 2px;
+}
+
+.sala-nota {
+  margin-top: auto;
+  font-size: 20px;
+  color: var(--tenue);
 }
 
 .sala-pedina.sala-destinazione {
@@ -3441,11 +3451,6 @@ td.totale {
   border-radius: 12px;
 }
 
-/* Classe tutta assegnata: la colonna si stringe e le squadre si allargano */
-.sala:has(.sala-classe.finita) {
-  grid-template-columns: 340px 1fr;
-}
-
 /* Nelle squadre i nomi sono un po' più piccoli: ne stanno 7-8 per squadra senza tagli */
 .a-squadre .pulsante.sala-nick {
   padding: 0 10px;
@@ -3459,4 +3464,24 @@ td.totale {
 .a-squadre .sala-pedina ul {
   min-height: 0;
   overflow-y: auto;
+}
+
+/* «Metti qui» e «◀ Qui» stanno nell'intestazione: si vedono anche con la squadra piena */
+.sala-pedina > header .pulsante.sala-piu {
+  flex: none;
+  min-height: 64px;
+  padding: 0 14px;
+  font-size: 21px;
+  border-width: 2px;
+  border-radius: 12px;
+}
+
+.sala-pedina > header .sala-qui {
+  flex: none;
+}
+
+/* con l'intestazione alta 64 px servono qualche px in meno attorno: 3 righe di nomi (8 alunni) senza scorrere */
+.a-squadre .sala-pedina {
+  padding: 6px 14px;
+  gap: 2px;
 }

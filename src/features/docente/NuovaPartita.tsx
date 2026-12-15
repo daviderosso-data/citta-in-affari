@@ -205,7 +205,7 @@ export function NuovaPartita() {
                   </li>
                 ))}
               </ul>
-              <p className="nuova-nota">Nella sala d'attesa metti tu gli alunni della classe nelle squadre (o li dividi a caso).</p>
+              <p className="nuova-nota">Nella sala d'attesa scrivi il nome di ogni alunno presente e scegli la sua squadra.</p>
             </>
           ) : (
             <>
