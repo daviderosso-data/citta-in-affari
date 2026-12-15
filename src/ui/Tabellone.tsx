@@ -1,9 +1,10 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { businessById, ownerOf } from '../game';
 import type { Content, GameState, SeatId, TileKind } from '../game';
 import { Forma, identita, Personaggio, type Umore } from './identita';
 import { Illustrazione, haIllustrazione } from './Illustrazione';
 import { useEffetti } from '../lib/grafica';
+import { PedineTabellone } from './PedineTabellone';
 
 // Il tabellone 2D: le 24 caselle formano un anello di 9 × 5 attorno al pannello centrale.
 // Su ogni casella c'è il minimo: disegno e nome. Prezzi e scontrini si leggono nel pannello
@@ -50,6 +51,7 @@ export function Tabellone({
   posizioni,
   evidenzia,
   umori,
+  diTurno,
   children,
 }: {
   state: GameState;
@@ -60,12 +62,20 @@ export function Tabellone({
   umori?: Record<SeatId, Umore>;
   /** Casella da evidenziare (quella della pedina di turno). */
   evidenzia: number | null;
+  /** Le pedine di turno: in 3D hanno un anello giallo attorno alla base. */
+  diTurno?: SeatId[];
   children: ReactNode;
 }) {
   // Con gli effetti accesi le caselle si muovono un po' (vedi "Caselle vive" in stile.css).
   const vivo = useEffetti();
+  const radice = useRef<HTMLDivElement>(null);
+  // Quando le pedine 3D sono disegnate, quelle 2D sulle caselle si nascondono.
+  const [treD, setTreD] = useState(false);
+  const classi = ['tabellone'];
+  if (vivo) classi.push('tabellone-vivo');
+  if (treD) classi.push('con-pedine-3d');
   return (
-    <div className={vivo ? 'tabellone tabellone-vivo' : 'tabellone'}>
+    <div ref={radice} className={classi.join(' ')}>
       {content.board.map((t, i) => {
         const { col, riga } = cella((i + POSTO_DEL_VIA) % content.board.length);
         const qui = state.seats.filter((s) => posizioni[s.id] === i);
@@ -128,6 +138,17 @@ export function Tabellone({
         );
       })}
       <div className="tabellone-centro">{children}</div>
+      <PedineTabellone
+        tabellone={radice}
+        onPronta={setTreD}
+        pedine={state.seats.map((s) => ({
+          id: s.id,
+          indice: s.color,
+          casella: posizioni[s.id] ?? s.position,
+          ride: umori?.[s.id] === 'felice',
+          diTurno: diTurno?.includes(s.id) ?? false,
+        }))}
+      />
     </div>
   );
 }

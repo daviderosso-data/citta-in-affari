@@ -16,12 +16,14 @@ export interface PedinaHost {
   id: SeatId;
   nome: string;
   conTelefono: boolean;
+  /** Pedina scelta (personaggio + 9 × colore). */
+  pedina: number;
 }
 
 /** Le pedine di una partita, in ordine, con il nome da mostrare a tutti (solo nickname). */
 export async function pedineDellaPartita(gameId: string): Promise<PedinaHost[]> {
-  const pedine: Array<{ id: string; position: number; name: string }> = esito(
-    await db().from('game_seats').select('id, position, name').eq('game_id', gameId).order('position'),
+  const pedine: Array<{ id: string; position: number; name: string; pedina: number | null }> = esito(
+    await db().from('game_seats').select('id, position, name, pedina').eq('game_id', gameId).order('position'),
   );
   const membri: Array<{ seat_id: string; student_id: string; token_hash: string | null }> = esito(
     await db().from('game_members').select('seat_id, student_id, token_hash, joined_at').eq('game_id', gameId).order('joined_at'),
@@ -47,10 +49,11 @@ export async function pedineDellaPartita(gameId: string): Promise<PedinaHost[]> 
         quanti: suoi.length,
         nome: p.name || suoi.map((m) => nickname(m.student_id)).join(' + '),
         conTelefono: suoi.some((m) => m.token_hash !== null),
+        pedina: p.pedina ?? p.position,
       };
     })
     .filter((p) => p.quanti > 0)
-    .map(({ id, nome, conTelefono }) => ({ id, nome, conTelefono }));
+    .map(({ id, nome, conTelefono, pedina }) => ({ id, nome, conTelefono, pedina }));
 }
 
 export async function leggiSalvataggio(gameId: string): Promise<SalvataggioHost | null> {

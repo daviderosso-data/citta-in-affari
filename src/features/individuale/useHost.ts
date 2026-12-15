@@ -103,7 +103,7 @@ export function useHost(partita: PartitaDb): Conduzione {
         const seme = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
         const gioco = createGame(
           partita.rules,
-          pedine.map((p) => ({ id: p.id, name: p.nome })),
+          pedine.map((p) => ({ id: p.id, name: p.nome, color: p.pedina })),
           content,
           seme,
           Date.now(),

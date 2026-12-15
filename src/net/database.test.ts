@@ -202,7 +202,10 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (database locale)
       { difficolta: 'media' },
     ];
     for (const x of sbagliate) expect((await docente.from('domande').insert({ ...domanda, ...x })).error, JSON.stringify(x)).not.toBeNull();
-    expect((await docente.from('domande').insert({ ...domanda, tipo: 'imprevisto', testo: 'x'.repeat(200) })).error).toBeNull();
+    const lunga = await docente.from('domande').insert({ ...domanda, tipo: 'imprevisto', testo: 'x'.repeat(200) }).select('id').single();
+    expect(lunga.error).toBeNull();
+    // La domanda di prova non resta nell'archivio del docente di prova (finirebbe nelle sue partite).
+    expect((await docente.from('domande').delete().eq('id', lunga.data!.id).select('id')).data).toHaveLength(1);
     // Le domande scelte si salvano con la partita e le legge solo il suo docente.
     const g = await docente
       .from('games')
@@ -294,6 +297,42 @@ describe.skipIf(!pronto)('database: sicurezza e sala d\'attesa (database locale)
     const pubblico = (await anon.rpc('stato_pubblico', { p_game: g.id })).data;
     expect(pubblico.pedine).toHaveLength(2);
     expect(pubblico.pedine.map((p: { membri: unknown[] }) => p.membri.length).sort()).toEqual([1, 2]);
+  });
+
+  it('Individuale: ognuno sceglie la sua pedina, ma un personaggio preso non si può prendere', async () => {
+    const g = await partita('individuale', 9);
+    const tLeo = token();
+    const tSara = token();
+    await entra(g.code, 'Leo', tLeo);
+    await entra(g.code, 'Sara', tSara);
+    const scegli = (t: string, pedina: number) => anon.rpc('scegli_pedina', { p_codice: g.code, p_token: t, p_pedina: pedina });
+    const pedine = async () => (await anon.rpc('stato_pubblico', { p_game: g.id })).data.pedine as Array<{ pedina: number; membri: Array<{ nickname: string }> }>;
+    // Senza scelta: il primo personaggio libero, nel colore di base.
+    expect((await pedine()).map((p) => p.pedina)).toEqual([0, 1]);
+
+    // Leo prende la stella (4) nel terzo colore: 4 + 9 × 2 = 22.
+    expect((await scegli(tLeo, 22)).error).toBeNull();
+    // Sara non può prendere la stella, in nessun colore; un altro personaggio sì.
+    expect((await scegli(tSara, 4)).error?.message).toContain('pedina_occupata');
+    expect((await scegli(tSara, 31)).error?.message).toContain('pedina_occupata');
+    expect((await scegli(tSara, 8)).error).toBeNull();
+    const dopo = await pedine();
+    expect(dopo.find((p) => p.membri[0].nickname === 'Leo')!.pedina).toBe(22);
+    expect(dopo.find((p) => p.membri[0].nickname === 'Sara')!.pedina).toBe(8);
+
+    // Numeri inventati, token sbagliato, partita già iniziata: niente da fare.
+    expect((await scegli(tLeo, 36)).error?.message).toContain('pedina_non_valida');
+    expect((await scegli(token(), 3)).error?.message).toContain('partita_non_trovata');
+    // Un nuovo arrivato riceve il primo personaggio ancora libero.
+    await entra(g.code, 'Mati', token());
+    expect((await pedine()).map((p) => p.pedina % 9).sort()).toEqual([0, 4, 8]);
+    // Anche il docente non può dare a due pedine lo stesso personaggio.
+    const seats = (await docente.from('game_seats').select('id, pedina').eq('game_id', g.id)).data as Array<{ id: string; pedina: number }>;
+    const altra = seats.find((s) => s.pedina !== 22)!;
+    expect((await docente.from('game_seats').update({ pedina: 13 }).eq('id', altra.id).select('id')).error?.message).toContain('game_seats_personaggio_unico');
+
+    await docente.from('games').update({ status: 'in_corso' }).eq('id', g.id);
+    expect((await scegli(tLeo, 5)).error?.message).toContain('partita_non_trovata');
   });
 
   it('Squadre: si entra nella squadra scelta, e solo in una squadra di questa partita', async () => {

@@ -205,7 +205,7 @@ export function Schermo({ partita }: { partita: PartitaLocale }) {
     <>
     <EffettiLavagna state={state} posizioni={posizioni} />
     <div className="schermo">
-      <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={posizioni[seat.id]} umori={umori}>
+      <Tabellone state={state} content={content} posizioni={posizioni} evidenzia={posizioni[seat.id]} umori={umori} diTurno={[seat.id]}>
         <section className="pannello" aria-live="polite">
           <header className="pannello-testa">
             {state.phase === 'asta' && lotto ? (

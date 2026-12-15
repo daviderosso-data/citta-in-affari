@@ -29,8 +29,53 @@ export const IDENTITA: Identita[] = [
   { colore: '#37474f', forma: 'anello' },
 ];
 
+/**
+ * Pedine a scelta (dicembre 2026): 9 personaggi × 4 colori. L'indice di una pedina va da 0 a 35:
+ * personaggio = indice % 9, colore = indice ÷ 9 (0-3). Da 0 a 8 sono le pedine di sempre.
+ * In una partita il personaggio è diverso per ogni pedina (lo garantisce il database): così due
+ * giocatori non si distinguono mai solo per il colore. Il colore invece si può ripetere.
+ * I 4 colori di ogni personaggio sono presi dai 9 colori di base, tutti scuri abbastanza per la
+ * faccia bianca: il primo è il suo colore di sempre, gli altri sono spostati di 2, 4 e 6 posti.
+ */
+export const PERSONAGGI = IDENTITA.length;
+export const COLORI_PER_PEDINA = 4;
+const SPOSTAMENTO_COLORE = [0, 2, 4, 6];
+
+/** Il nome del personaggio, per chi usa un lettore di schermo e per le etichette di scelta. */
+export const NOMI_PERSONAGGIO: Record<FormaTipo, string> = {
+  cerchio: 'Cerchio',
+  triangolo: 'Triangolo',
+  quadrato: 'Quadrato',
+  rombo: 'Rombo',
+  stella: 'Stella',
+  esagono: 'Esagono',
+  croce: 'Croce',
+  pentagono: 'Pentagono',
+  anello: 'Anello',
+};
+
+/** I nomi dei 9 colori di base, nello stesso ordine di IDENTITA. */
+const NOMI_COLORE = ['blu', 'arancione', 'verde', 'viola', 'fucsia', 'turchese', 'ocra', 'marrone', 'grigio'];
+
+export const personaggioDi = (indice: number) => ((indice % PERSONAGGI) + PERSONAGGI) % PERSONAGGI;
+export const coloreDi = (indice: number) => Math.floor(indice / PERSONAGGI) % COLORI_PER_PEDINA;
+export const pedinaDi = (personaggio: number, colore: number) => personaggio + PERSONAGGI * colore;
+
+function baseColore(indice: number): number {
+  return (personaggioDi(indice) + SPOSTAMENTO_COLORE[coloreDi(indice)]) % PERSONAGGI;
+}
+
 export function identita(indice: number): Identita {
-  return IDENTITA[indice % IDENTITA.length];
+  return { forma: IDENTITA[personaggioDi(indice)].forma, colore: IDENTITA[baseColore(indice)].colore };
+}
+
+/** "Stella fucsia": come si chiama una pedina a voce. */
+export function descriviPedina(indice: number): string {
+  const nome = NOMI_PERSONAGGIO[identita(indice).forma];
+  const colore = NOMI_COLORE[baseColore(indice)];
+  // "Stella grigia", "Croce grigia": l'unico colore che cambia con il genere.
+  const femminile = nome.endsWith('a') || nome === 'Croce';
+  return `${nome} ${femminile && colore === 'grigio' ? 'grigia' : colore}`;
 }
 
 function poligono(lati: number, raggio: number, rotazione = -90): string {

@@ -12,6 +12,7 @@ import {
   aggiornaStudente,
   aggiungiMembro,
   aggiungiStudente,
+  cambiaPedina,
   cambiaStato,
   cancellaPartita,
   elencoMembri,
@@ -26,7 +27,8 @@ import {
 import { usePubblico } from '../../net/pubblico';
 import type { MembroPubblico, PartitaDb, PedinaPubblica, Pubblico, Studente } from '../../net/tipi';
 import { CodiceQR } from '../../ui/CodiceQR';
-import { Personaggio } from '../../ui/identita';
+import { Personaggio, personaggioDi } from '../../ui/identita';
+import { SceltaPedina } from '../../ui/SceltaPedina';
 import { Palco, schermoIntero } from '../../ui/Palco';
 import type { AvviaSquadre } from './AreaDocente';
 
@@ -36,6 +38,7 @@ const SchermoHost = lazy(() => import('../individuale/SchermoHost').then((m) => 
 type Dialogo =
   | { tipo: 'membro'; membro: MembroPubblico; pedina: PedinaPubblica }
   | { tipo: 'squadra'; pedina: PedinaPubblica }
+  | { tipo: 'pedina'; pedina: PedinaPubblica }
   | { tipo: 'annulla' };
 
 export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre: AvviaSquadre }) {
@@ -77,12 +80,12 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
   // A ogni cambiamento della sala d'attesa si rilegge chi c'è dietro ogni nickname.
   useEffect(() => void ricarica(), [ricarica, pubblico]);
 
-  const prova = async (azione: () => Promise<unknown>) => {
+  const prova = async (azione: () => Promise<unknown>, chiudi = true) => {
     setErrore('');
     setOccupato(true);
     try {
       await azione();
-      setDialogo(null);
+      if (chiudi) setDialogo(null);
       await ricarica();
     } catch (e) {
       setErrore(messaggioDocente(e));
@@ -155,7 +158,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
       // Individuale: al cambio di stato questa pagina diventa lo schermo di gioco.
       if (!squadre) return;
       onAvviaSquadre(
-        pedine.map((p) => ({ id: p.id, name: nomeDi(p), members: p.membri.map((m) => m.nickname).join(', ') })),
+        pedine.map((p) => ({ id: p.id, name: nomeDi(p), members: p.membri.map((m) => m.nickname).join(', '), color: indiceDi(p) })),
         partita.rules,
         partita.id,
         partita.domande ?? null,
@@ -228,7 +231,14 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
           {pedine.map((p) => (
             <article key={p.id} className={squadre && p.id === scelta?.id ? 'sala-pedina sala-destinazione' : 'sala-pedina'}>
               <header>
-                <Personaggio indice={p.posizione} size={squadre ? 52 : 40} />
+                <button
+                  type="button"
+                  className="sala-avatar"
+                  aria-label={`Cambia la pedina di ${squadre ? nomeDi(p) : p.membri.map((m) => m.nickname).join(' e ') || 'questo giocatore'}`}
+                  onClick={() => setDialogo({ tipo: 'pedina', pedina: p })}
+                >
+                  <Personaggio indice={indiceDi(p)} size={squadre ? 52 : 40} />
+                </button>
                 {squadre ? (
                   <button type="button" className="sala-nome" onClick={() => setDialogo({ tipo: 'squadra', pedina: p })}>
                     {nomeDi(p)}
@@ -278,7 +288,7 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
           <p>
             <strong className="sala-quanti">{entrati}</strong>{' '}
             {squadre ? 'in squadra' : entrati === 1 ? 'entrato' : 'entrati'}
-            {entrati > 0 && <span className="sala-aiuto">Tocca un nickname per rinominarlo, spostarlo o toglierlo.</span>}
+            {entrati > 0 && <span className="sala-aiuto">Tocca un nickname per rinominarlo, spostarlo o toglierlo; tocca la pedina per cambiarla.</span>}
             {errore && (
               <span className="avviso-palco" role="alert">
                 {errore}
@@ -331,6 +341,30 @@ export function SalaAttesa({ id, onAvviaSquadre }: { id: string; onAvviaSquadre:
             onChiudi={() => setDialogo(null)}
             onSalva={(nome) => prova(() => rinominaPedina(dialogo.pedina.id, nome))}
           />
+        )}
+
+        {dialogo?.tipo === 'pedina' && (
+          <div className="velo">
+            <div className="dialogo dialogo-pedina">
+              <h2>Pedina di {squadre ? nomeDi(dialogo.pedina) : dialogo.pedina.membri.map((m) => m.nickname).join(' e ')}</h2>
+              <SceltaPedina
+                valore={indiceDi(pedine.find((x) => x.id === dialogo.pedina.id) ?? dialogo.pedina)}
+                presi={new Set(pedine.filter((x) => x.id !== dialogo.pedina.id).map((x) => personaggioDi(indiceDi(x))))}
+                occupato={occupato}
+                onScegli={(n) => void prova(() => cambiaPedina(dialogo.pedina.id, n), false)}
+              />
+              {errore && (
+                <p className="avviso-palco" role="alert">
+                  {errore}
+                </p>
+              )}
+              <div className="dialogo-azioni">
+                <button type="button" className="pulsante primario" onClick={() => setDialogo(null)}>
+                  Fatto
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {dialogo?.tipo === 'annulla' && (
@@ -416,7 +450,7 @@ function DialogoMembro({
             <div className="sala-scelte">
               {altre.map((p) => (
                 <button key={p.id} type="button" className="pulsante scelta" disabled={occupato} onClick={() => onSposta(p.id)}>
-                  <Personaggio indice={p.posizione} size={32} />
+                  <Personaggio indice={indiceDi(p)} size={32} />
                   {squadre ? nomeDi(p) : p.membri.map((m) => m.nickname).join(' + ')}
                 </button>
               ))}
@@ -475,4 +509,9 @@ function DialogoNome({
       </form>
     </div>
   );
+}
+
+/** La pedina scelta (personaggio + 9 × colore); le sale d'attesa di prima usavano la posizione. */
+function indiceDi(p: PedinaPubblica): number {
+  return p.pedina ?? p.posizione;
 }

@@ -243,7 +243,7 @@ export type FlowKind =
 export interface SeatState {
   id: SeatId;
   name: string;
-  /** Indice del colore (0-8). Nell'interfaccia è sempre accompagnato da un simbolo. */
+  /** Pedina: personaggio (forma) + 9 × colore, da 0 a 35. Nell'interfaccia colore e forma vanno sempre insieme. */
   color: number;
   position: number;
   /** Giri completati (passaggi dal Via). */
@@ -628,4 +628,6 @@ export type Action =
 export interface SeatInit {
   id: SeatId;
   name: string;
+  /** Pedina scelta (personaggio + 9 × colore, 0-35). Senza scelta: l'ordine della pedina. */
+  color?: number;
 }

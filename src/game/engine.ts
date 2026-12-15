@@ -87,7 +87,7 @@ function newSeat(init: SeatInit, index: number, rules: Rules): SeatState {
   return {
     id: init.id,
     name: init.name,
-    color: index,
+    color: init.color ?? index,
     position: 0,
     laps: 0,
     cash: rules.startingCash,

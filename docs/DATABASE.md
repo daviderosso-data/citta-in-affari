@@ -26,7 +26,7 @@ Fino alla tappa f il database era su Supabase; con la tappa g il docente ha scel
 | `students` | Nickname, nome, cognome, classe | **solo il docente** |
 | `rule_presets` | Regole salvate con un nome ("Partita corta") | il docente |
 | `games` | Codice partita, modalità, classe, regole usate, stato (`attesa`, `in_corso`, `finita`), date; in `domande` la copia delle domande scelte alla creazione (null = quelle già pronte) | il docente |
-| `game_seats` | Le pedine di una partita: giocatore, coppia o squadra. `position` decide ordine, colore e forma | il docente |
+| `game_seats` | Le pedine di una partita: giocatore, coppia o squadra. `position` decide l'ordine; `pedina` (0-35) personaggio e colore: personaggio = `pedina % 9`, unico nella partita (alla creazione il primo libero) | il docente |
 | `game_members` | Le persone dietro ogni pedina; impronta del token di riconnessione | il docente |
 | `game_public` | Quello che tutti possono vedere di una partita: **solo nickname e numeri**. Ha un numero di versione che cresce a ogni pubblicazione | il docente; i giocatori con la funzione `vista_pubblica` |
 | `blocked_words` | Parole non ammesse nei nickname | nessuno (solo la funzione di controllo) |
@@ -67,6 +67,7 @@ Tutte le tabelle hanno la Row Level Security attiva.
    - `entra_in_partita(codice, nickname, nome, cognome, token, pedina)`: controlla il codice, valida il nickname (2-16 caratteri: lettere, numeri, spazio, punto, trattino) e rifiuta quelli offensivi, ritrova lo studente o lo crea (in questo caso servono nome e cognome), assegna la pedina. In Squadre si entra nella squadra scelta; in Individuale si riceve una pedina e, quando sono finite, si va in coppia;
    - `riprendi_partita(codice, token)`: chi era già entrato da quel telefono ritrova la sua pedina, anche a partita iniziata;
    - `esci_dalla_partita(codice, token)`: esce dalla sala d'attesa;
+   - `scegli_pedina(codice, token, pedina)`: in Individuale, finché la sala d'attesa è aperta, cambia personaggio e colore della propria pedina (ricavata dal token); un personaggio già preso da un altro è rifiutato (`pedina_occupata`);
    - `vista_pubblica(partita, dopo)`: come `stato_pubblico`, con il numero di versione e da quanti millisecondi è stata pubblicata (serve ai conti alla rovescia). Se la versione è ancora `dopo`, risponde solo con il numero;
    - `invia_azione(codice, token, mossa)`: lascia una mossa per l'host, solo a partita in corso. La pedina la ricava il database dal token: quello che il giocatore scrive nella mossa su chi è, o sull'orario, viene buttato. Passano solo le mosse da giocatore (pronto, risposta, banca, prezzo, investimento, offerta, rinuncia): mai i comandi del docente. Al massimo 12 mosse in 3 secondi per pedina;
    - `mio_risultato(codice, token)`: a partita finita, posizione, punteggio, commento e risposte per argomento **della propria pedina**. Quello degli altri non si può chiedere.

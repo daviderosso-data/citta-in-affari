@@ -11,12 +11,14 @@ import {
   esciDallaPartita,
   messaggioErrore,
   riprendiPartita,
+  scegliPedina,
   trovaPartita,
   type PartitaTrovata,
 } from '../../net/giocatore';
 import { usePubblico, useVista, type Vista } from '../../net/pubblico';
 import { nomePedina, type Identita, type PedinaPubblica, type Pubblico, type PubblicoGioco } from '../../net/tipi';
-import { Personaggio } from '../../ui/identita';
+import { Personaggio, personaggioDi } from '../../ui/identita';
+import { SceltaPedina } from '../../ui/SceltaPedina';
 import { CampoCodice } from '../home/Home';
 import { RisultatoSquadra } from './Risultato';
 
@@ -338,7 +340,7 @@ function ScegliSquadra({
         {pedine.map((p) => (
           <li key={p.id}>
             <button type="button" className="pulsante largo con-forma" disabled={occupato} onClick={() => onScelta(p.id)}>
-              <Personaggio indice={p.posizione} size={40} />
+              <Personaggio indice={p.pedina ?? p.posizione} size={40} />
               <span>{p.nome || `Squadra ${p.posizione + 1}`}</span>
             </button>
           </li>
@@ -360,6 +362,10 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
   const vista = useVista<Pubblico>(io.game_id);
   const pubblico = vista ? vista.stato : vista;
   const [conferma, setConferma] = useState(false);
+  // La pedina appena scelta si vede subito, prima che arrivi la sala d'attesa aggiornata.
+  const [scelta, setScelta] = useState<number | null>(null);
+  const [sceglie, setSceglie] = useState(false);
+  const [errorePedina, setErrorePedina] = useState('');
 
   const inAttesa = pubblico && pubblico.fase === 'attesa' ? pubblico : null;
   const mia = inAttesa?.pedine.find((p) => p.membri.some((m) => m.id === io.member_id)) ?? null;
@@ -415,7 +421,7 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
       <section className="foglio centrato">
         <p className="etichetta">Sei dentro</p>
         <div className="mia-pedina">
-          <Personaggio indice={mia!.posizione} size={72} umore="felice" />
+          <Personaggio indice={scelta ?? mia!.pedina ?? mia!.posizione} size={72} umore="felice" />
           <div>
             <strong>{io_nick}</strong>
             <span>{descrizione(mia!, inAttesa.modo)}</span>
@@ -423,6 +429,33 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
         </div>
         <p className="attesa-testo">Aspetta che il docente faccia partire la partita.</p>
       </section>
+
+      {inAttesa.modo === 'individuale' && mia!.pedina !== undefined && (
+        <section className="foglio">
+          <h2>Scegli la tua pedina</h2>
+          <SceltaPedina
+            valore={scelta ?? mia!.pedina}
+            presi={new Set(inAttesa.pedine.filter((p) => p.id !== mia!.id && p.pedina !== undefined).map((p) => personaggioDi(p.pedina!)))}
+            occupato={sceglie}
+            onScegli={(n) => {
+              setScelta(n);
+              setSceglie(true);
+              setErrorePedina('');
+              scegliPedina(codice, n)
+                .catch((e: unknown) => {
+                  setScelta(null);
+                  setErrorePedina(messaggioErrore(e));
+                })
+                .finally(() => setSceglie(false));
+            }}
+          />
+          {errorePedina && (
+            <p className="avviso" role="alert">
+              {errorePedina}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="foglio">
         <h2>
@@ -433,7 +466,7 @@ function Dentro({ codice, io, onFuori }: { codice: string; io: Identita; onFuori
             .filter((p) => inAttesa.modo === 'squadre' || p.membri.length > 0)
             .map((p) => (
               <li key={p.id} className={p.id === mia!.id ? 'mia' : undefined}>
-                <Personaggio indice={p.posizione} size={36} />
+                <Personaggio indice={p.pedina ?? p.posizione} size={36} />
                 <div>
                   {p.nome && <strong>{p.nome}</strong>}
                   <span>{p.membri.length > 0 ? p.membri.map((m) => m.nickname).join(', ') : 'ancora nessuno'}</span>

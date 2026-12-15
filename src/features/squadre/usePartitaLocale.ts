@@ -17,6 +17,8 @@ export interface Squadra {
   name: string;
   /** Nickname dei componenti, facoltativi (serviranno per attribuire i risultati ai singoli). */
   members: string;
+  /** Pedina scelta nella sala d'attesa (personaggio + 9 × colore). */
+  color?: number;
 }
 
 interface Salvataggio {
@@ -68,7 +70,7 @@ export function usePartitaLocale(): {
     const seme = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
     const state = createGame(
       regole,
-      squadre.map((s) => ({ id: s.id, name: s.name })),
+      squadre.map((s) => ({ id: s.id, name: s.name, color: s.color })),
       contenutoPartita(regole.deckId, domande),
       seme,
       Date.now(),

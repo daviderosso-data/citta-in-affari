@@ -51,6 +51,8 @@ export interface MembroPubblico {
 export interface PedinaPubblica {
   id: string;
   posizione: number;
+  /** Pedina scelta: personaggio + 9 × colore (0-35). Manca solo nelle sale d'attesa di prima. */
+  pedina?: number;
   /** Nome della squadra; vuoto per giocatori e coppie. */
   nome: string;
   membri: MembroPubblico[];

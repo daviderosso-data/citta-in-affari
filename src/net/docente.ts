@@ -65,6 +65,7 @@ export function messaggioDocente(e: unknown): string {
   if (testo.includes('classes_nome_unico')) return 'Hai già una classe con questo nome.';
   if (testo.includes('rule_presets_nome_unico')) return 'Hai già un preset con questo nome.';
   if (testo.includes('game_members_game_id_student_id_key')) return 'Questo studente è già nella partita.';
+  if (testo.includes('game_seats_personaggio_unico') || testo.includes('pedina_occupata')) return 'Questo personaggio è già di un altro giocatore: scegline un altro.';
   if (testo.includes('domande_troppe')) return 'Hai già 3.000 domande: cancellane qualcuna prima di aggiungerne altre.';
   if (testo.includes('domande_')) return 'Una domanda non rispetta i limiti (testo, risposte o spiegazione troppo lunghi).';
   if (testo.includes('rete_assente') || testo.includes('database_assente')) return 'Non riesco a collegarmi al server. Controlla la connessione.';
@@ -270,6 +271,11 @@ export async function spostaMembro(memberId: string, seatId: string): Promise<vo
 /** Il docente aggiunge a una squadra uno studente che non usa il telefono. */
 export async function aggiungiMembro(gameId: string, seatId: string, studentId: string): Promise<void> {
   esito(await db().from('game_members').insert({ game_id: gameId, seat_id: seatId, student_id: studentId }).select('id'));
+}
+
+/** Il docente cambia personaggio e colore di una pedina (personaggio + 9 × colore). */
+export async function cambiaPedina(seatId: string, pedina: number): Promise<void> {
+  esito(await db().from('game_seats').update({ pedina }).eq('id', seatId).select('id'));
 }
 
 export async function rinominaPedina(seatId: string, name: string): Promise<void> {

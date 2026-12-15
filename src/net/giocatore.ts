@@ -22,6 +22,8 @@ const MESSAGGI: Record<string, string> = {
   partita_non_in_corso: 'La partita non è in corso.',
   troppe_azioni: 'Piano! Aspetta un momento e riprova.',
   azione_non_valida: 'Questa mossa non è valida.',
+  pedina_occupata: 'Questo personaggio l\'ha appena preso un altro: scegline un altro.',
+  pedina_non_valida: 'Questa pedina non esiste.',
 };
 
 export function messaggioErrore(e: unknown): string {
@@ -98,6 +100,14 @@ export async function esciDallaPartita(codice: string): Promise<void> {
   const token = tokenSalvato(codice);
   if (token) await db().rpc('esci_dalla_partita', { p_codice: codicePulito(codice), p_token: token });
   cancella(chiaveToken(codice));
+}
+
+/** In sala d'attesa (partita individuale) il giocatore sceglie personaggio e colore della sua pedina. */
+export async function scegliPedina(codice: string, pedina: number): Promise<void> {
+  const token = tokenSalvato(codice);
+  if (!token) throw new Error('token_non_valido');
+  const { error } = await db().rpc('scegli_pedina', { p_codice: codicePulito(codice), p_token: token, p_pedina: pedina });
+  if (error) throw error;
 }
 
 export function dimenticaPartita(codice: string): void {

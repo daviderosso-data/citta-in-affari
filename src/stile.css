@@ -270,6 +270,7 @@ ul {
 }
 
 .tabellone {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   /* Le righe in alto e in basso sono più basse: lo spazio va al pannello centrale */
@@ -3623,4 +3624,133 @@ td.totale {
 .a-squadre .sala-pedina {
   padding: 6px 14px;
   gap: 2px;
+}
+
+/* ───────────── Scelta della pedina (sala d'attesa: lavagna e PC dell'alunno) ─────────────
+   Misure in em: sulla lavagna valgono i px del palco, sul PC o telefono i px veri. */
+
+.scelta-pedina {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+
+.scelta-pedina-titolo {
+  margin: 0.2em 0 0;
+  font-weight: 700;
+}
+
+.scelta-personaggi,
+.scelta-colori {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.6em, 1fr));
+  gap: 0.45em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scelta-colori {
+  grid-template-columns: repeat(4, minmax(3.6em, 5em));
+}
+
+.scelta-tasto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3.6em;
+  padding: 0.3em;
+  font: inherit;
+  color: var(--inchiostro);
+  background: #fff;
+  border: 0.12em solid var(--linea);
+  border-radius: 0.7em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.scelta-tasto svg {
+  width: 2.5em;
+  height: 2.5em;
+}
+
+/* La scelta di adesso: bordo d'inchiostro e anello giallo (non solo un colore diverso) */
+.scelta-tasto[aria-pressed='true'] {
+  border-color: var(--inchiostro);
+  box-shadow: 0 0 0 0.22em var(--segnale);
+}
+
+.scelta-tasto:disabled svg {
+  opacity: 0.3;
+}
+
+.scelta-tasto:disabled {
+  cursor: default;
+}
+
+.scelta-preso {
+  position: absolute;
+  bottom: 0.15em;
+  padding: 0 0.3em;
+  font-size: 0.62em;
+  font-weight: 700;
+  background: var(--carta);
+  border-radius: 0.3em;
+}
+
+.scelta-pedina-nome {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Sulla lavagna il dialogo è largo: i 9 personaggi stanno su una riga */
+.dialogo-pedina {
+  width: 980px;
+  max-width: 100%;
+}
+
+.dialogo-pedina .scelta-personaggi {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.dialogo-pedina .scelta-tasto {
+  min-height: 88px;
+}
+
+/* La faccia della pedina in sala d'attesa è un pulsante: si tocca per cambiarla */
+.sala-avatar {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.sala-avatar:focus-visible {
+  outline: 4px solid var(--segnale);
+}
+
+/* ───────────── Pedine 3D sul tabellone ─────────────
+   Una tela trasparente stesa sopra le caselle: non prende i tocchi. Quando è pronta, le pedine 2D
+   delle caselle si nascondono (se il 3D si rompe tornano da sole). */
+.pedine-3d {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.pedine-3d,
+.pedine-3d * {
+  pointer-events: none !important;
+}
+
+.con-pedine-3d .casella-pedine {
+  /* trasparenti e non nascoste: chi usa un lettore di schermo sente ancora chi c'è sulla casella */
+  opacity: 0;
 }
