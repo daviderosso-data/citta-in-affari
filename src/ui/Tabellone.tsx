@@ -52,6 +52,7 @@ export function Tabellone({
   evidenzia,
   umori,
   diTurno,
+  semplice = false,
   children,
 }: {
   state: GameState;
@@ -64,10 +65,12 @@ export function Tabellone({
   evidenzia: number | null;
   /** Le pedine di turno: in 3D hanno un anello giallo attorno alla base. */
   diTurno?: SeatId[];
+  /** Sul dispositivo dell'alunno: niente 3D e caselle ferme (il 3D è solo sulla lavagna). */
+  semplice?: boolean;
   children: ReactNode;
 }) {
   // Con gli effetti accesi le caselle si muovono un po' (vedi "Caselle vive" in stile.css).
-  const vivo = useEffetti();
+  const vivo = useEffetti() && !semplice;
   const radice = useRef<HTMLDivElement>(null);
   // Quando le pedine 3D sono disegnate, quelle 2D sulle caselle si nascondono.
   const [treD, setTreD] = useState(false);
@@ -138,6 +141,7 @@ export function Tabellone({
         );
       })}
       <div className="tabellone-centro">{children}</div>
+      {!semplice && (
       <PedineTabellone
         tabellone={radice}
         onPronta={setTreD}
@@ -149,6 +153,7 @@ export function Tabellone({
           diTurno: diTurno?.includes(s.id) ?? false,
         }))}
       />
+      )}
     </div>
   );
 }

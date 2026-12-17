@@ -41,6 +41,12 @@ export function checkInvariants(s: GameState, content: Content): string[] {
     rentReceived += seat.flows.scontrinoIncassato;
   }
 
+  // Anche le pedine tolte hanno pagato o incassato scontrini quando erano in gioco.
+  for (const seat of s.retired ?? []) {
+    rentPaid += seat.flows.scontrinoPagato;
+    rentReceived += seat.flows.scontrinoIncassato;
+  }
+
   // Ogni scontrino pagato da qualcuno è incassato da qualcun altro.
   if (rentPaid + rentReceived !== 0) errors.push(`Scontrini pagati (${rentPaid}) e incassati (${rentReceived}) non coincidono`);
 

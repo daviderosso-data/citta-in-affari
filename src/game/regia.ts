@@ -17,6 +17,15 @@ export interface Pronto {
   seatId: SeatId;
 }
 
+/**
+ * Il docente toglie un giocatore. Il motore lo toglie solo prima del lancio: fino ad allora la
+ * pedina è "in uscita" e la regia non la aspetta più.
+ */
+export interface Togli {
+  type: 'TOGLI';
+  seatId: SeatId;
+}
+
 export interface Regia {
   v: 1;
   gioco: GameState;
@@ -30,6 +39,8 @@ export interface Regia {
   visti: SeatId[];
   /** Round consecutivi senza segni di vita, per pedina. */
   assenze: Record<SeatId, number>;
+  /** Pedine che il docente ha tolto e che usciranno al prossimo lancio (facoltativo: i salvataggi di prima non ce l'hanno). */
+  inUscita?: SeatId[];
 }
 
 /** Tempi della regia in millisecondi (arrivano dai contenuti). */
@@ -61,7 +72,8 @@ export function nuovaRegia(gioco: GameState, tempi: TempiRegia, senzaTelefono: S
 
 /** Le pedine che la regia aspetta: quelle che non risultano assenti. */
 export function attesi(r: Regia, tempi: TempiRegia): SeatId[] {
-  return r.gioco.seats.filter((s) => (r.assenze[s.id] ?? 0) < tempi.roundDiAssenza).map((s) => s.id);
+  const uscita = r.inUscita ?? [];
+  return r.gioco.seats.filter((s) => (r.assenze[s.id] ?? 0) < tempi.roundDiAssenza && !uscita.includes(s.id)).map((s) => s.id);
 }
 
 /** Chi deve ancora leggere il conto del Via (fase di movimento). */
@@ -72,6 +84,10 @@ function leggonoIlVia(r: Regia, tempi: TempiRegia): SeatId[] {
 
 /** Aggiorna i dati della regia dopo un cambio di stato del motore. */
 function conGioco(r: Regia, gioco: GameState, visto: SeatId | null): Regia {
+  // Chi è uscito davvero non è più "in uscita".
+  if (r.inUscita?.some((id) => !gioco.seats.some((x) => x.id === id))) {
+    r = { ...r, inUscita: r.inUscita.filter((id) => gioco.seats.some((x) => x.id === id)) };
+  }
   let visti = visto !== null && !r.visti.includes(visto) ? [...r.visti, visto] : r.visti;
   let assenze = r.assenze;
   // Chi si fa vivo torna subito tra i presenti.
@@ -96,7 +112,18 @@ function conGioco(r: Regia, gioco: GameState, visto: SeatId | null): Regia {
  * pedina (le mosse del docente e quelle automatiche no).
  * Se non cambia niente restituisce lo stesso oggetto.
  */
-export function muovi(r: Regia, mossa: Mossa | Pronto, at: number, content: Content, daGiocatore = false): Regia {
+export function muovi(r: Regia, mossa: Mossa | Pronto | Togli, at: number, content: Content, daGiocatore = false): Regia {
+  if (mossa.type === 'TOGLI') {
+    const g = r.gioco;
+    const uscita = r.inUscita ?? [];
+    // Resta sempre almeno un giocatore; un comando ripetuto non cambia niente.
+    if (daGiocatore || !g.seats.some((x) => x.id === mossa.seatId) || uscita.includes(mossa.seatId)) return r;
+    if (g.seats.length - uscita.length <= 1) return r;
+    const conUscita = { ...r, inUscita: [...uscita, mossa.seatId] };
+    // Prima del lancio (anche in pausa) esce subito; altrimenti al prossimo lancio, con prossima().
+    const gioco = reduce(g, { type: 'REMOVE_SEAT', seatId: mossa.seatId, at }, content);
+    return gioco === g ? conUscita : conGioco(conUscita, gioco, null);
+  }
   const chi = daGiocatore && 'seatId' in mossa ? mossa.seatId : null;
   if (mossa.type === 'PRONTO') {
     const g = r.gioco;
@@ -120,6 +147,9 @@ export function muovi(r: Regia, mossa: Mossa | Pronto, at: number, content: Cont
 export function prossima(r: Regia, tempi: TempiRegia): { mossa: Mossa; quando: number } | null {
   const g = r.gioco;
   if (g.clock.paused || g.phase === 'finita') return null;
+  // Chi il docente ha tolto esce appena si torna al lancio.
+  const esce = g.phase === 'lancio' ? (r.inUscita ?? []).find((id) => g.seats.some((x) => x.id === id)) : undefined;
+  if (esce) return { mossa: { type: 'REMOVE_SEAT', seatId: esce }, quando: g.clock.elapsedMs };
   const fase = mossaDiFase(r, tempi);
   // Una domanda d'investimento scaduta si chiude come "non risposta" (per il motore una
   // risposta arrivata a tempo scaduto vale così), senza aspettare la fine del round.

@@ -1124,6 +1124,7 @@ function apply(s: GameState, a: Action, content: Content): boolean {
       return true;
     }
     if (a.type === 'ADJUST_CASH') return adjustCash(s, a.seatId, a.delta);
+    if (a.type === 'REMOVE_SEAT') return removeSeat(s, content, a.seatId);
     return false;
   }
 
@@ -1213,7 +1214,38 @@ function apply(s: GameState, a: Action, content: Content): boolean {
     case 'END_NOW':
       finish(s, 'admin');
       return true;
+    case 'REMOVE_SEAT':
+      return removeSeat(s, content, a.seatId);
   }
+}
+
+/**
+ * Toglie una pedina dalla partita. Solo prima del lancio: in quel momento non ci sono decisioni,
+ * aste o quiz aperti che la riguardano, e il riepilogo del turno è già passato.
+ * Le attività tornano libere (con prezzo e investimenti di partenza), contanti e prestiti spariscono
+ * con la pedina, le sue risposte non contano più. La pedina finisce in "retired".
+ */
+function removeSeat(s: GameState, content: Content, seatId: SeatId): boolean {
+  const i = s.seats.findIndex((x) => x.id === seatId);
+  if (i < 0 || s.seats.length <= 1 || s.phase !== 'lancio') return false;
+  const seat = s.seats[i];
+  for (const b of seat.businesses) delete s.shops[b];
+  s.retired = [...(s.retired ?? []), { ...seat, businesses: [] }];
+  s.seats.splice(i, 1);
+  s.active = s.active.filter((id) => id !== seatId);
+  delete s.turns[seatId];
+  delete s.preRoll[seatId];
+  delete s.investing[seatId];
+  s.answers = s.answers.filter((x) => x.seatId !== seatId);
+  if (sequential(s)) {
+    if (i < s.turnIndex) s.turnIndex -= 1;
+    else if (i === s.turnIndex) {
+      // Toccava a lei: il turno passa a chi viene dopo (o il round finisce).
+      s.turnIndex = i - 1;
+      advance(s, content);
+    }
+  }
+  return true;
 }
 
 function adjustCash(s: GameState, seatId: SeatId, delta: number): boolean {

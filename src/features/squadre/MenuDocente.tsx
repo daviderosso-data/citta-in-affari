@@ -7,15 +7,23 @@ import { scegliSuoni, useSuoniAccesi } from '../../lib/suoni';
 import { Personaggio } from '../../ui/identita';
 import { schermoIntero } from '../../ui/Palco';
 import { Passo } from '../../ui/Passo';
+import type { SeatId } from '../../game';
 import type { PartitaLocale } from './usePartitaLocale';
 
-type Vista = 'menu' | 'contanti' | 'termina' | 'abbandona';
+type Vista = 'menu' | 'contanti' | 'termina' | 'abbandona' | 'togli';
 
-export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onChiudi: () => void }) {
+/** Solo in Individuale: togliere un giocatore che esce dalla partita. */
+export interface TogliGiocatore {
+  inUscita: SeatId[];
+  onTogli: (seatId: SeatId) => void;
+}
+
+export function MenuDocente({ partita, onChiudi, togli }: { partita: PartitaLocale; onChiudi: () => void; togli?: TogliGiocatore }) {
   const { state, dispatch } = partita;
   const [vista, setVista] = useState<Vista>('menu');
   const [squadra, setSquadra] = useState(state.seats[0].id);
   const [importo, setImporto] = useState(0);
+  const [daTogliere, setDaTogliere] = useState<SeatId | null>(null);
   const semplice = useGraficaSemplice();
   const suoni = useSuoniAccesi();
 
@@ -71,6 +79,63 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
               }}
             >
               Applica la correzione
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (vista === 'togli' && togli) {
+    const restano = state.seats.filter((s) => !togli.inUscita.includes(s.id));
+    const scelto = restano.find((s) => s.id === daTogliere) ?? null;
+    return (
+      <div className="velo">
+        <div className="dialogo">
+          <h2>Togli un giocatore</h2>
+          <p className="testo-medio">Chi esce dalla partita?</p>
+          <div className="scelta-squadra">
+            {restano.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={s.id === scelto?.id ? 'pulsante scelta scelta-attiva' : 'pulsante scelta'}
+                aria-pressed={s.id === scelto?.id}
+                onClick={() => setDaTogliere(s.id)}
+              >
+                <Personaggio indice={s.color} size={30} />
+                <span>{s.name}</span>
+              </button>
+            ))}
+          </div>
+          {scelto && (
+            <p className="testo-medio">
+              <strong>{scelto.name}</strong> esce dalla partita: le sue attività tornano libere e non sarà in classifica. Non si può
+              annullare.
+            </p>
+          )}
+          <div className="dialogo-azioni">
+            <button
+              type="button"
+              className="pulsante secondario"
+              onClick={() => {
+                setDaTogliere(null);
+                setVista('menu');
+              }}
+            >
+              Indietro
+            </button>
+            <button
+              type="button"
+              className="pulsante pericolo"
+              disabled={!scelto}
+              onClick={() => {
+                if (scelto) togli.onTogli(scelto.id);
+                setDaTogliere(null);
+                setVista('menu');
+              }}
+            >
+              {scelto ? `Togli ${scelto.name}` : 'Togli il giocatore'}
             </button>
           </div>
         </div>
@@ -158,7 +223,27 @@ export function MenuDocente({ partita, onChiudi }: { partita: PartitaLocale; onC
             <button type="button" className="pulsante secondario" onClick={() => setVista('contanti')}>
               Correggi i contanti
             </button>
+            {togli && (
+              <button
+                type="button"
+                className="pulsante secondario"
+                disabled={state.seats.length - togli.inUscita.length <= 1}
+                onClick={() => setVista('togli')}
+              >
+                Togli un giocatore
+              </button>
+            )}
           </div>
+          {togli && togli.inUscita.length > 0 && (
+            <p className="testo-medio">
+              Esce all'inizio del prossimo round:{' '}
+              {state.seats
+                .filter((s) => togli.inUscita.includes(s.id))
+                .map((s) => s.name)
+                .join(', ')}
+              . La partita non lo aspetta più.
+            </p>
+          )}
         </section>
 
         <section className="menu-gruppo" aria-label="Schermo">

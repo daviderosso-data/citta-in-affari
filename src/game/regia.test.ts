@@ -124,6 +124,36 @@ describe('regia della partita individuale', () => {
     expect(r.visti.filter((id) => id === 'p1').length).toBeLessThanOrEqual(1);
   });
 
+  it('il docente toglie un giocatore: prima del lancio esce subito, altrimenti al prossimo lancio', () => {
+    const togli = (r: Regia, id: string, daGiocatore = false) => muovi(r, { type: 'TOGLI', seatId: id }, r.gioco.clock.lastAt, C, daGiocatore);
+    // Prima del lancio: esce subito, e nessuno lo aspetta più.
+    let r = togli(nuovaRegia(newGame('individuale', 3), T), 'p2');
+    expect(r.gioco.seats.map((s) => s.id)).toEqual(['p1', 'p3']);
+    expect(r.inUscita).toEqual([]);
+    expect(attesi(r, T)).toEqual(['p1', 'p3']);
+    // Da un telefono il comando non vale.
+    const base = nuovaRegia(newGame('individuale', 3), T);
+    expect(togli(base, 'p2', true)).toBe(base);
+
+    // A dadi tirati: resta in gioco fino al prossimo lancio, ma non viene aspettato.
+    r = nuovaRegia(rollTo(newGame('individuale', 3), {}, 100), T);
+    expect(r.gioco.phase).toBe('movimento');
+    r = togli(r, 'p3');
+    expect(r.gioco.seats).toHaveLength(3);
+    expect(r.inUscita).toEqual(['p3']);
+    expect(attesi(r, T)).toEqual(['p1', 'p2']);
+    for (let i = 0; i < 10 && r.gioco.phase !== 'lancio'; i++) r = avanti(r);
+    expect(r.gioco.phase).toBe('lancio');
+    expect(prossima(r, T)!.mossa).toEqual({ type: 'REMOVE_SEAT', seatId: 'p3' });
+    r = avanti(r);
+    expect(r.gioco.seats.map((s) => s.id)).toEqual(['p1', 'p2']);
+    expect(r.inUscita).toEqual([]);
+    expect(checkInvariants(r.gioco, C)).toEqual([]);
+    // L'ultimo giocatore non si può togliere.
+    const due = togli(nuovaRegia(newGame('individuale', 2), T), 'p1');
+    expect(togli(due, 'p2')).toBe(due);
+  });
+
   it('in pausa e a partita finita la regia non fa niente', () => {
     let r = nuovaRegia(newGame('individuale', 2), T);
     r = muovi(r, { type: 'PAUSE' }, 1000, C);

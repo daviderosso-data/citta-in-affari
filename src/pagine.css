@@ -754,11 +754,12 @@ input[type='text'].codice-grande::placeholder {
 
 .strumenti {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .strumenti .pulsante {
-  flex: 1;
+  flex: 1 1 40%;
   min-width: 0;
   padding: 0 10px;
 }
@@ -1680,5 +1681,96 @@ input[type='text'].codice-grande::placeholder {
 
   .elenco-nomi-griglia {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* ───────────── Tabellone sul dispositivo dell'alunno ─────────────
+   È il tabellone della lavagna (misure in px del palco, 1180 × 860) rimpicciolito alla larghezza
+   della colonna: la cornice ha l'altezza già scalata, dentro il tabellone vero è scalato da sinistra in alto. */
+.tabellone-giocatore {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tabellone-giocatore h2 {
+  margin: 0;
+}
+
+.tabellone-cornice {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.tabellone-scalato {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.tabellone-scalato .tabellone {
+  width: 100%;
+  height: 100%;
+}
+
+/* Il centro del tabellone (misure del palco: viene rimpicciolito) */
+.tabellone-giocatore-centro {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 30px 60px;
+  text-align: center;
+  font-size: 30px;
+  color: var(--tenue);
+}
+
+.tabellone-giocatore-centro strong {
+  font-size: 64px;
+  color: var(--inchiostro);
+}
+
+.tabellone-giocatore-elenco {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabellone-giocatore-elenco li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 2px solid var(--piazza-scura);
+}
+
+.tabellone-giocatore-elenco .elenco-nome {
+  font-weight: 700;
+}
+
+.tabellone-giocatore-elenco li.io .elenco-nome {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+}
+
+.tabellone-giocatore-elenco .elenco-dove {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Su un PC largo il tabellone prende più spazio della colonna delle decisioni */
+@media (min-width: 960px) {
+  .gioco-griglia:has(.tabellone-giocatore) {
+    grid-template-columns: 300px minmax(0, 1180px);
   }
 }

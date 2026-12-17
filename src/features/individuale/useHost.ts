@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { contenutoPartita, TEMPI_REGIA } from '../../content';
 import { attesaProssima, attesi, createGame, elapsedAt, muovi, nuovaRegia, publicState, resumeSaved, ripresa } from '../../game';
-import type { Content, Mossa, Pronto, Regia } from '../../game';
+import type { Content, Mossa, Pronto, Regia, SeatId, Togli } from '../../game';
 import { chiConduce, leggiAzioni, leggiSalvataggio, pedineDellaPartita, prendiConduzione, pubblica, pulisciAzioni, salvaStato } from '../../net/host';
 import { salvaRisultati } from '../../net/risultati';
 import { db } from '../../net/client';
@@ -39,6 +39,8 @@ export interface Conduzione {
   content: Content;
   /** Una mossa del docente (pausa, correzioni, fine). */
   dispatch: (mossa: Mossa) => void;
+  /** Il docente toglie un giocatore: esce subito se si è prima del lancio, altrimenti al prossimo. */
+  togli: (seatId: SeatId) => void;
   /** false quando l'ultimo salvataggio non è riuscito (si riprova da soli). */
   inRete: boolean;
   messaggio: string;
@@ -74,7 +76,7 @@ export function useHost(partita: PartitaDb): Conduzione {
   });
 
   const applica = useCallback(
-    (mossa: Mossa | Pronto, daGiocatore: boolean) => {
+    (mossa: Mossa | Pronto | Togli, daGiocatore: boolean) => {
       const prima = rif.current.regia;
       if (!prima || rif.current.ferma) return;
       const dopo = muovi(prima, mossa, Date.now(), content, daGiocatore);
@@ -260,6 +262,7 @@ export function useHost(partita: PartitaDb): Conduzione {
   }, [stato, regia, applica]);
 
   const dispatch = useCallback((mossa: Mossa) => applica(mossa, false), [applica]);
+  const togli = useCallback((seatId: SeatId) => applica({ type: 'TOGLI', seatId }, false), [applica]);
 
-  return { stato, regia, content, dispatch, inRete, messaggio };
+  return { stato, regia, content, dispatch, togli, inRete, messaggio };
 }

@@ -338,7 +338,10 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
                 <li key={r.seatId}>
                   <span className="viva-posto">{r.position}°</span>
                   <Personaggio indice={s.color} size={stretta ? 26 : 32} umore={umori[s.id]} />
-                  <span className="viva-nome">{s.name}</span>
+                  <span className="viva-nome">
+                    {s.name}
+                    {regia.inUscita?.includes(s.id) && <span className="etichetta"> esce</span>}
+                  </span>
                   <span className="viva-cifra">
                     <strong>
                       {numero(r.total)} <small>punti</small>
@@ -380,7 +383,13 @@ export function SchermoHost({ partita }: { partita: PartitaDb }) {
           </div>
         )}
 
-        {menu && <MenuDocente partita={comeLocale} onChiudi={() => setMenu(false)} />}
+        {menu && (
+          <MenuDocente
+            partita={comeLocale}
+            onChiudi={() => setMenu(false)}
+            togli={{ inUscita: regia.inUscita ?? [], onTogli: host.togli }}
+          />
+        )}
       </div>
     </Palco>
   );

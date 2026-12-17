@@ -286,6 +286,8 @@ In modalità Squadre ogni componente riceve il punteggio della propria squadra.
 
 Pausa (il tempo si ferma), salta turno, correzione manuale dei contanti di un giocatore, annulla ultima mossa, termina ora.
 
+Nella partita individuale il docente può anche **togliere un giocatore** che esce dalla partita (vedi la scelta 94).
+
 ---
 
 ## Scelte fatte dove il regolamento era ambiguo
@@ -392,3 +394,5 @@ Qui sono annotate le decisioni prese scegliendo l'opzione più semplice. Si poss
     - **Domande proprie e già pronte**: finché per un tipo il docente ne ha meno di 4 (10 per la raffica), la partita usa anche quelle già pronte. Con il pulsante "Copia le domande già pronte" il docente le porta nel suo archivio e può modificarle o cancellarle.
     - **Una partita non cambia a metà**: le domande si copiano nella partita quando la si crea. Modificare l'archivio dopo vale per le partite nuove.
     - **Risposte da 2 a 4**, di al massimo 24 caratteri (stanno nei pulsanti della lavagna); testo di al massimo 80 caratteri per la raffica e 210 per gli altri tipi, come la domanda più lunga di oggi.
+94. **Un giocatore può uscire a partita iniziata** (partita individuale, dicembre 2026). Il docente lo toglie dal suo menu ("Togli un giocatore", gruppo Correzioni). Da quel momento la partita non lo aspetta più; esce davvero all'inizio del round successivo (subito, se si deve ancora tirare il dado), così non resta a metà un'asta o un conto del Via. Le sue attività tornano alla banca, libere e con prezzi e investimenti azzerati; contanti e prestito spariscono con lui; le sue risposte non contano e non compare in classifica. Non si può annullare. Il suo telefono mostra "Sei uscito dalla partita". Deve restare almeno un giocatore.
+95. **Anche gli studenti vedono il tabellone** (partita individuale, dicembre 2026). Sul PC o sul telefono, il pulsante "Tabellone" (accanto a Banca e Attività) apre il tabellone della lavagna in piccolo, in 2D e senza animazioni: la propria casella è evidenziata e sotto c'è l'elenco dei giocatori con la casella in cui si trovano e quante attività hanno. Non mostra niente che non sia già sulla lavagna.

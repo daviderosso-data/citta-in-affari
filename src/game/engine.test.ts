@@ -1631,3 +1631,69 @@ describe('annulla ultima mossa e orologio', () => {
     expect(storia).toHaveLength(3);
   });
 });
+
+describe('togliere una pedina a partita in corso', () => {
+  /** Individuale a 3: p2 possiede il bar, p1 ci arriva e paga lo scontrino; poi si torna al lancio. */
+  function conScontrino(): GameState {
+    let s = give(newGame('individuale', 3), 'p2', 'bar');
+    s = rollTo(s, { p1: tile('bar') }, 100);
+    s = run(s, [{ type: 'ARRIVE', at: 200 }]);
+    for (let i = 0; i < 5 && s.phase !== 'lancio'; i++) {
+      const dopo = reduce(s, { type: s.phase === 'riepilogo' ? 'NEXT' : 'SKIP_TURN', at: 300 + i }, C);
+      if (dopo === s) break;
+      s = dopo;
+    }
+    return s;
+  }
+
+  it('prima del lancio: le attività tornano libere, la pedina esce e i conti tornano', () => {
+    const prima = conScontrino();
+    expect(prima.phase).toBe('lancio');
+    expect(seat(prima, 'p2').flows.scontrinoIncassato).toBeGreaterThan(0);
+    const s = reduce(prima, { type: 'REMOVE_SEAT', at: 1000, seatId: 'p2' }, C);
+    expect(s.seats.map((x) => x.id)).toEqual(['p1', 'p3']);
+    expect(s.active).toEqual(['p1', 'p3']);
+    expect(s.retired?.map((x) => x.id)).toEqual(['p2']);
+    expect(s.retired?.[0].businesses).toEqual([]);
+    expect(s.answers.some((a) => a.seatId === 'p2')).toBe(false);
+    expect(checkInvariants(s, C)).toEqual([]);
+    // Il bar si può ricomprare: nessuno lo possiede più.
+    expect(s.seats.some((x) => x.businesses.includes('bar'))).toBe(false);
+    // La partita va avanti con gli altri due.
+    const dopo = rollTo(s, { p1: tile('edicola') }, 2000);
+    expect(dopo.phase).toBe('movimento');
+    expect(Object.keys(dopo.turns).sort()).toEqual(['p1', 'p3']);
+  });
+
+  it('funziona anche in pausa, ma mai a turno in corso, mai per l\'ultima pedina e mai per chi non c\'è', () => {
+    const s = newGame('individuale', 2);
+    const inPausa = reduce(s, { type: 'PAUSE', at: 10 }, C);
+    expect(reduce(inPausa, { type: 'REMOVE_SEAT', at: 20, seatId: 'p1' }, C).seats.map((x) => x.id)).toEqual(['p2']);
+    const inMovimento = rollTo(s, {}, 100);
+    expect(reduce(inMovimento, { type: 'REMOVE_SEAT', at: 200, seatId: 'p1' }, C)).toBe(inMovimento);
+    expect(reduce(s, { type: 'REMOVE_SEAT', at: 20, seatId: 'nessuno' }, C)).toBe(s);
+    const solo = reduce(s, { type: 'REMOVE_SEAT', at: 20, seatId: 'p1' }, C);
+    expect(reduce(solo, { type: 'REMOVE_SEAT', at: 30, seatId: 'p2' }, C)).toBe(solo);
+  });
+
+  it('Squadre: il turno passa alla squadra giusta', () => {
+    const s = newGame('squadre', 3);
+    // Tocca a p1: si toglie p1 e il turno passa a p2, sempre nello stesso round.
+    const a = reduce(s, { type: 'REMOVE_SEAT', at: 10, seatId: 'p1' }, C);
+    expect(a).toMatchObject({ active: ['p2'], turnIndex: 0, round: 1, phase: 'lancio' });
+    // Tocca a p1: si toglie p3 (dopo nel giro), non cambia niente per p1.
+    const b = reduce(s, { type: 'REMOVE_SEAT', at: 10, seatId: 'p3' }, C);
+    expect(b).toMatchObject({ active: ['p1'], turnIndex: 0 });
+    // Tocca all'ultima squadra del giro e si toglie proprio lei: comincia il round dopo.
+    const ultima = patch(s, (x) => {
+      x.turnIndex = 2;
+      x.active = ['p3'];
+    });
+    const c = reduce(ultima, { type: 'REMOVE_SEAT', at: 10, seatId: 'p3' }, C);
+    expect(c).toMatchObject({ active: ['p1'], turnIndex: 0, round: 2 });
+    // Tocca a p3 e si toglie p1 (già passata): l'indice scala di uno.
+    const d = reduce(ultima, { type: 'REMOVE_SEAT', at: 10, seatId: 'p1' }, C);
+    expect(d).toMatchObject({ active: ['p3'], turnIndex: 1 });
+    for (const x of [a, b, c, d]) expect(checkInvariants(x, C)).toEqual([]);
+  });
+});

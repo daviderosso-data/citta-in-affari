@@ -555,6 +555,13 @@ export interface GameState {
   /** Evento di mercato in vigore (null nel primo giro). */
   eventId: string | null;
   seats: SeatState[];
+  /**
+   * Pedine tolte dal docente a partita in corso: non giocano più e non vanno in classifica.
+   * Restano qui solo per far tornare i conti degli scontrini pagati e incassati (e per dire al
+   * telefono di chi è uscito che non è più in partita). Le loro attività sono tornate libere.
+   * Facoltativo: i salvataggi di prima non ce l'hanno.
+   */
+  retired?: SeatState[];
   /** Pedine che giocano adesso: una in Squadre, tutte in Individuale. */
   active: SeatId[];
   turns: Record<SeatId, TurnInfo>;
@@ -623,7 +630,13 @@ export type Action =
   | { type: 'RESUME'; at: number }
   | { type: 'SKIP_TURN'; at: number }
   | { type: 'ADJUST_CASH'; at: number; seatId: SeatId; delta: number }
-  | { type: 'END_NOW'; at: number };
+  | { type: 'END_NOW'; at: number }
+  /**
+   * Il docente toglie una pedina (un giocatore che esce). Vale solo prima del lancio, quando
+   * nessuna decisione, asta o quiz è aperta: le sue attività tornano libere, i suoi soldi spariscono
+   * con lei, e la partita prosegue con gli altri. Non si può togliere l'ultima pedina.
+   */
+  | { type: 'REMOVE_SEAT'; at: number; seatId: SeatId };
 
 export interface SeatInit {
   id: SeatId;

@@ -21,12 +21,13 @@ import { righeAsta, rigaEsito, type RigaEsito } from '../squadre/testi';
 import { useAdesso } from '../squadre/usePartitaLocale';
 import { vai } from '../../lib/percorso';
 import { Attivita, Banca, DomandaInvestimento } from './Gestione';
+import { TabelloneGiocatore } from './TabelloneGiocatore';
 import { Commento, useMioRisultato } from './Risultato';
 
 const LETTERE = ['A', 'B', 'C', 'D'];
 const NOME_CASELLA = { via: 'Via', imprevisto: 'Imprevisto', fornitore: 'Fornitore', sosta: 'Sosta libera' } as const;
 
-function nomeCasella(content: Content, indice: number): string {
+export function nomeCasella(content: Content, indice: number): string {
   const t = content.board[indice];
   if (t.kind === 'attivita' && t.businessId) return businessById(content, t.businessId).name;
   return NOME_CASELLA[t.kind as keyof typeof NOME_CASELLA] ?? t.name;
@@ -80,28 +81,45 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
   };
 
   // Banca e attività si aprono sopra la schermata del momento.
-  const [sopra, setSopra] = useState<'banca' | 'attivita' | null>(null);
+  // Il tabellone si può guardare in qualsiasi momento della partita.
+  const [sopra, setSopra] = useState<'banca' | 'attivita' | 'tabellone' | null>(null);
 
   const seat = stato.seats.find((s) => s.id === io.seat_id);
   // Il personaggio sorride quando il patrimonio sale e si rattrista quando scende.
   const umori = useUmori(seat ? { [seat.id]: netWorth(seat, content) } : {});
+
+  // A ogni cambio di schermata si riparte dall'alto (la pagina può essere rimasta scorsa in basso).
+  // Sta prima del "return" qui sotto: React vuole sempre gli stessi hook, anche quando la pedina
+  // non c'è più (il docente l'ha tolta dalla partita).
+  const finita = stato.phase === 'finita';
+  const inPausa = stato.clock.paused && !finita;
+  const investimento = seat ? stato.investing[seat.id] : undefined;
+  const domandaAperta = investimento !== undefined && investimento.answer === null && trascorso <= investimento.deadlineMs;
+  const schermata = finita ? 'fine' : inPausa ? 'pausa' : domandaAperta ? 'domanda' : (sopra ?? `${stato.round}/${stato.phase}`);
+  useEffect(() => {
+    document.querySelector('.pagina.gioco')?.scrollTo(0, 0);
+  }, [schermata]);
+
   if (!seat)
     return (
       <div className="pagina">
         <main className="colonna">
-          <section className="foglio">
-            <h2>Non sei in questa partita</h2>
-            <p>Chiedi al docente.</p>
-          </section>
+          {stato.retired?.some((s) => s.id === io.seat_id) ? (
+            <section className="foglio">
+              <h2>Sei uscito dalla partita</h2>
+              <p>Il docente ti ha tolto dalla partita: gli altri continuano senza di te.</p>
+            </section>
+          ) : (
+            <section className="foglio">
+              <h2>Non sei in questa partita</h2>
+              <p>Chiedi al docente.</p>
+            </section>
+          )}
         </main>
       </div>
     );
 
   const tavolo: Tavolo = { stato, content, seat, trascorso, occupato, manda };
-  const finita = stato.phase === 'finita';
-  const inPausa = stato.clock.paused && !finita;
-  const investimento = stato.investing[seat.id];
-  const domandaAperta = investimento !== undefined && investimento.answer === null && trascorso <= investimento.deadlineMs;
   const bancaAperta = !finita && !inPausa && (stato.phase === 'lancio' || stato.phase === 'decisione');
   const { ownerPricing, investments } = stato.rules.features;
   const attivitaAperte = !finita && !inPausa && seat.businesses.length > 0 && (ownerPricing || investments);
@@ -119,15 +137,10 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
   else if (domandaAperta) corpo = <DomandaInvestimento tavolo={tavolo} inCorso={investimento} />;
   else if (sopra === 'banca' && bancaAperta) corpo = <Banca tavolo={tavolo} onChiudi={() => setSopra(null)} />;
   else if (sopra === 'attivita' && attivitaAperte) corpo = <Attivita tavolo={tavolo} onChiudi={() => setSopra(null)} />;
+  else if (sopra === 'tabellone') corpo = <TabelloneGiocatore tavolo={tavolo} onChiudi={() => setSopra(null)} />;
   else corpo = <Fase key={`${stato.round}/${stato.phase}`} tavolo={tavolo} pronti={pubblico.pronti} attesi={pubblico.attesi} />;
 
   const inPrimoPiano = finita || inPausa || domandaAperta || sopra !== null;
-
-  // A ogni cambio di schermata si riparte dall'alto (la pagina può essere rimasta scorsa in basso).
-  const schermata = finita ? 'fine' : inPausa ? 'pausa' : domandaAperta ? 'domanda' : (sopra ?? `${stato.round}/${stato.phase}`);
-  useEffect(() => {
-    document.querySelector('.pagina.gioco')?.scrollTo(0, 0);
-  }, [schermata]);
 
   return (
     <div className="pagina gioco">
@@ -165,8 +178,8 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
               )}
             </dl>
           </header>
-          {!inPrimoPiano && (bancaAperta || attivitaAperte) && (
-            <nav className="strumenti" aria-label="Banca e attività">
+          {!inPrimoPiano && (
+            <nav className="strumenti" aria-label="Banca, attività e tabellone">
               {bancaAperta && (
                 <button type="button" className="pulsante largo" onClick={() => setSopra('banca')}>
                   Banca
@@ -177,6 +190,9 @@ export function Gioco({ codice, io, vista }: { codice: string; io: Identita; vis
                   Le mie attività
                 </button>
               )}
+              <button type="button" className="pulsante largo" onClick={() => setSopra('tabellone')}>
+                Tabellone
+              </button>
             </nav>
           )}
         </aside>
